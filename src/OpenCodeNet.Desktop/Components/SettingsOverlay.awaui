@@ -21,6 +21,10 @@
                 {
                     <PreferencesPanel Vm="Vm" />
                 }
+                else if (Vm.SettingsTab == "permissions")
+                {
+                    <PermissionsPanel Vm="Vm" />
+                }
                 else if (Vm.SettingsTab == "providers")
                 {
                     <ProvidersPanel Vm="Vm" />

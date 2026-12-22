@@ -1,3 +1,55 @@
+.composer-wrap {
+display: flex;
+        flex-direction: column;
+}
+
+.slash-suggestions {
+display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 16px;
+        border-top: 1px solid var(--aw-border, #e2e8f0);
+        background-color: var(--aw-surface-subtle, #f8fafc);
+}
+
+.slash-title {
+font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.slash-item {
+display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background-color: transparent;
+        font-size: 12px;
+}
+
+.slash-usage {
+font-family: var(--aw-font-family);
+        font-weight: 700;
+        color: #4f46e5;
+}
+
+.slash-desc {
+color: var(--aw-text-muted, #64748b);
+}
+
+.queue-hint {
+padding: 4px 8px;
+        border-radius: 999px;
+        background-color: #fef3c7;
+        color: #92400e;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+}
+
 .composer {
 display: flex;
         align-items: center;

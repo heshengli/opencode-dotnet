@@ -1,0 +1,42 @@
+.perm-panel {
+display: flex;
+        flex-direction: column;
+}
+
+.perm-empty {
+padding: 18px;
+        font-size: 12px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.perm-badge {
+min-width: 62px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background-color: #eef2ff;
+        color: #4f46e5;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+}
+
+.accent {
+height: 42px;
+        padding: 0 18px;
+        border-radius: 10px;
+        color: #ffffff;
+        background-color: #4f46e5;
+        font-size: 13px;
+        font-weight: 700;
+}
+
+.danger {
+height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        background-color: #fef2f2;
+        font-size: 12px;
+        font-weight: 600;
+}

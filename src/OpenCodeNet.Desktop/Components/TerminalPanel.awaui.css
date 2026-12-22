@@ -69,6 +69,13 @@ flex: 1;
         font-size: 11px;
 }
 
+.terminal-running {
+color: #34d399;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+}
+
 .terminal-line {
 color: #e2e8f0;
         white-space: pre-wrap;

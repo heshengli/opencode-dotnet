@@ -2,6 +2,10 @@
     <div class="terminal-head">
         <text class="terminal-title">@Vm.T("terminal.title")</text>
         <text class="terminal-hint">@Vm.T("terminal.hint")</text>
+        @if (Vm.TerminalRunning)
+        {
+            <text class="terminal-running">● @Vm.T("terminal.runActive")</text>
+        }
         <Button Class="ghost" @onclick="Vm.ClearTerminal">@Vm.T("terminal.clear")</Button>
     </div>
 
@@ -18,7 +22,7 @@
                @bind="Vm.TerminalCommand"
                placeholder="@Vm.TerminalPlaceholder"
                @onsubmit="Vm.RunTerminalCommand" />
-        <Button Class="accent" @onclick="Vm.RunTerminalCommand">@Vm.T("terminal.run")</Button>
+        <Button Class="accent" @onclick="Vm.RunTerminalCommand">@Vm.TerminalRunLabel</Button>
         <Button Class="danger" @onclick="Vm.CancelTerminalCommand">@Vm.T("terminal.stop")</Button>
     </div>
 </div>

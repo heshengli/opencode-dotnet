@@ -49,9 +49,15 @@ public sealed class MainViewModel
 
     public readonly IReadOnlyList<string> _settingsTabs =
     [
-        "preferences", "appearance", "notifications", "shortcuts", "providers", "models", "extensions", "projects",
+        "preferences", "permissions", "appearance", "notifications", "shortcuts", "providers", "models", "extensions", "projects",
         "workspaces", "servers", "pairing", "browser", "experiments", "about",
     ];
+
+    public readonly State<List<SavedPermissionRule>> _permissionRules = new([]);
+    public readonly State<string> _permTool = new("");
+    public readonly State<string> _permPattern = new("");
+    public readonly State<string> _permBehavior = new("allow");
+    public PermissionRuleStore? _permissionRuleStore;
     private SessionRunCoordinator _coordinator;
     public DesktopSettings _settings = new();
 
@@ -130,6 +136,7 @@ public sealed class MainViewModel
     public State<string> TerminalCommand => _terminalCommand;
     public IReadOnlyList<TerminalLine> TerminalLines => _terminalLines.Value;
     public bool TerminalRunning => _terminalRunning.Value;
+    public string TerminalRunLabel => _terminalRunning.Value ? T("terminal.runActive") : T("terminal.run");
     public string TerminalPlaceholder => T("terminal.placeholder");
     public string TerminalPrompt => Path.GetFileName(_workspace.Value.TrimEnd(Path.DirectorySeparatorChar)) + " ❯";
     public IReadOnlyList<string> SettingsTabs => _settingsTabs;
@@ -209,6 +216,18 @@ public sealed class MainViewModel
 
     public string PromptPlaceholder => T("placeholder.prompt");
 
+    public IReadOnlyList<SavedPermissionRule> PermissionRules => _permissionRules.Value;
+    public State<string> PermTool => _permTool;
+    public State<string> PermPattern => _permPattern;
+    public string PermBehavior => _permBehavior.Value;
+    public string PermBehaviorLabel => T("perm.behavior." + _permBehavior.Value);
+    public string PermBehaviorLabelFor(PermissionBehavior behavior) => T("perm.behavior." + behavior.ToString().ToLowerInvariant());
+
+    public IReadOnlyList<SlashCommand> SlashSuggestions => SlashCommandCatalog.Filter(_draft.Value);
+    public bool ShowSlashSuggestions => _draft.Value.TrimStart().StartsWith('/') && SlashSuggestions.Count > 0;
+    public string SlashCommandLabel(SlashCommand command) => T(command.DescriptionKey);
+    public string QueuedLabel => Tf("queue.label", _queuedCount.Value);
+
     public string ModelLabel(string id) => ProviderCatalog.ModelLabel(id);
 
     public bool IsOpenCodeFree => _providerId.Value == "opencode-free";
@@ -236,6 +255,8 @@ public sealed class MainViewModel
         var workspace = ResolveWorkspace();
         _workspace.Value = workspace;
         _store = new SessionStore(workspace);
+        _permissionRuleStore = new PermissionRuleStore(workspace);
+        RefreshPermissionRules();
         LoadSettings();
         _ = InitializeRunStoreAsync(workspace);
 
@@ -808,8 +829,139 @@ public sealed class MainViewModel
         _streamingLineId = null;
     }
 
+    public void RefreshPermissionRules()
+    {
+        _permissionRules.Value = _permissionRuleStore?.List().ToList() ?? [];
+    }
+
+    public void AddPermissionRule()
+    {
+        var tool = _permTool.Value.Trim();
+        var pattern = _permPattern.Value.Trim();
+        if (tool.Length == 0 || pattern.Length == 0)
+        {
+            _status.Value = T("perm.invalid");
+            return;
+        }
+        if (!PermissionService.TryParse(_permBehavior.Value, out var behavior))
+            behavior = PermissionBehavior.Ask;
+
+        _permissionRuleStore?.Add(tool, pattern, behavior);
+        _permTool.Value = "";
+        _permPattern.Value = "";
+        RefreshPermissionRules();
+        _status.Value = T("perm.added");
+    }
+
+    public void RemovePermissionRule(string id)
+    {
+        _permissionRuleStore?.Remove(id);
+        RefreshPermissionRules();
+    }
+
+    public void CyclePermissionBehavior()
+    {
+        _permBehavior.Value = _permBehavior.Value switch
+        {
+            "allow" => "ask",
+            "ask" => "deny",
+            _ => "allow",
+        };
+    }
+
+    public void ExecuteSlashCommand(string command)
+    {
+        if (!SlashCommandCatalog.TryParse(command, out var name, out var args)) return;
+
+        switch (name)
+        {
+            case "/help":
+                foreach (var cmd in SlashCommandCatalog.All)
+                    AppendLine("system", Tf("slash.helpLine", cmd.Usage, T(cmd.DescriptionKey)));
+                break;
+            case "/clear":
+                _lines.Value = [];
+                _streamingLineId = null;
+                _status.Value = T("slash.cleared");
+                break;
+            case "/new":
+                NewSession();
+                break;
+            case "/mode":
+                if (args.Equals("build", StringComparison.OrdinalIgnoreCase)) SetMode(AgentKind.Build);
+                else if (args.Equals("plan", StringComparison.OrdinalIgnoreCase)) SetMode(AgentKind.Plan);
+                else _status.Value = T("slash.modeUsage");
+                break;
+            case "/terminal":
+                ToggleTerminal();
+                break;
+            case "/settings":
+                OpenSettings();
+                break;
+            case "/permissions":
+                OpenSettings();
+                SelectSettingsTab("permissions");
+                break;
+            case "/status":
+                _status.Value = Tf("slash.statusLine",
+                    Truncate(_sessionId.Value, 8),
+                    ModeLabel,
+                    Model,
+                    _queuedCount.Value);
+                break;
+            case "/export":
+                ExportSession();
+                break;
+            default:
+                _status.Value = Tf("slash.unknown", name);
+                break;
+        }
+    }
+
+    private void ExportSession()
+    {
+        if (_session is null || _session.Messages.Count == 0)
+        {
+            _status.Value = T("slash.exportEmpty");
+            return;
+        }
+        try
+        {
+            var dir = Path.Combine(_workspace.Value, ".opencode-net", "exports");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, $"session-{_session.Id[..8]}.md");
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"# {_session.Title}");
+            sb.AppendLine();
+            foreach (var message in _session.Messages)
+            {
+                if (message.Role == ChatRole.System) continue;
+                sb.AppendLine($"## {message.Role}");
+                sb.AppendLine(message.Content ?? "");
+                sb.AppendLine();
+            }
+            File.WriteAllText(path, sb.ToString());
+            _status.Value = Tf("slash.exportSaved", path);
+        }
+        catch (Exception ex)
+        {
+            _status.Value = Tf("slash.exportFailed", ex.Message);
+        }
+    }
+
     public void Send()
     {
+        var text = _draft.Value.Trim();
+        if (text.Length == 0) return;
+
+        // 斜杠命令是本地命令，无需模型就绪即可执行。
+        if (text.StartsWith('/'))
+        {
+            _draft.Value = "";
+            ExecuteSlashCommand(text);
+            return;
+        }
+
         if (!_serverMode.Value && (_loop is null || _session is null || _store is null || _systemPrompt is null))
         {
             _status.Value = T("status.notReady");
@@ -820,9 +972,6 @@ public sealed class MainViewModel
             _status.Value = T("status.notReady");
             return;
         }
-
-        var text = _draft.Value.Trim();
-        if (text.Length == 0) return;
 
         _draft.Value = "";
 

@@ -1,0 +1,56 @@
+<div class="perm-panel">
+    <div class="settings-section-title">@Vm.T("perm.title")</div>
+    <div class="settings-lead">@Vm.T("perm.lead")</div>
+
+    <div class="settings-card">
+        @if (Vm.PermissionRules.Count == 0)
+        {
+            <div class="perm-empty">@Vm.T("perm.empty")</div>
+        }
+        else
+        {
+            @foreach (var rule in Vm.PermissionRules)
+            {
+                <div @key="rule.Id" class="setting-row">
+                    <div class="setting-copy">
+                        <text class="setting-name">@rule.Tool · @rule.Pattern</text>
+                        <text class="setting-desc">@Vm.PermBehaviorLabelFor(rule.Behavior)@(string.IsNullOrWhiteSpace(rule.Note) ? "" : " · " + rule.Note)</text>
+                    </div>
+                    <div class="perm-badge">@Vm.PermBehaviorLabelFor(rule.Behavior)</div>
+                    <Button Class="danger" @onclick="() => Vm.RemovePermissionRule(rule.Id)">@Vm.T("perm.remove")</Button>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="settings-section-title spaced">@Vm.T("perm.add")</div>
+    <div class="settings-card">
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("perm.tool")</text>
+                <text class="setting-desc">bash / read / write / edit / glob / grep</text>
+            </div>
+            <input class="setting-input" @bind="Vm.PermTool" placeholder="bash" />
+        </div>
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("perm.pattern")</text>
+                <text class="setting-desc">* 通配符，例如 git status*</text>
+            </div>
+            <input class="setting-input wide" @bind="Vm.PermPattern" placeholder="git status*" />
+        </div>
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("perm.behavior")</text>
+                <text class="setting-desc">allow / ask / deny</text>
+            </div>
+            <Button Class="select-btn" @onclick="Vm.CyclePermissionBehavior">@Vm.PermBehaviorLabel</Button>
+        </div>
+        <div class="setting-row actions-row">
+            <Button Class="accent" @onclick="Vm.AddPermissionRule">@Vm.T("perm.add")</Button>
+        </div>
+    </div>
+</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}
