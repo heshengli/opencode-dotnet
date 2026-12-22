@@ -101,6 +101,7 @@ public sealed class MainViewModel
     public readonly State<bool> _connectionConfigExpanded = new(false);
     public readonly State<bool> _showModelPicker = new(false);
     public readonly State<string> _effort = new("high");
+    public readonly State<HashSet<string>> _disabledModels = new([]);
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
@@ -480,15 +481,16 @@ public sealed class MainViewModel
         }
     }
 
-    public bool IsModelEnabled(string id) => !_settings.DisabledModels.Contains(id);
+    public bool IsModelEnabled(string id) => !_disabledModels.Value.Contains(id);
     public string ModelToggleClass(string id) => IsModelEnabled(id) ? "model-toggle on" : "model-toggle off";
 
     public void ToggleModelEnabled(string id)
     {
-        if (_settings.DisabledModels.Contains(id))
-            _settings.DisabledModels.Remove(id);
-        else
-            _settings.DisabledModels.Add(id);
+        // 必须替换 State 值（而非原地修改集合），才能触发 AwAUI 重渲染
+        var next = new HashSet<string>(_disabledModels.Value);
+        if (!next.Add(id)) next.Remove(id);
+        _disabledModels.Value = next;
+        _settings.DisabledModels = next.ToList();
         SaveSettings();
     }
 
@@ -732,6 +734,7 @@ public sealed class MainViewModel
         _terminalOptionAsMeta.Value = _settings.TerminalOptionAsMeta;
         _pinchZoom.Value = _settings.PinchZoom;
         _titleGenerationModel.Value = _settings.TitleGenerationModel;
+        _disabledModels.Value = new HashSet<string>(_settings.DisabledModels);
         ApplyFontSize();
     }
 
@@ -763,6 +766,7 @@ public sealed class MainViewModel
         _settings.TerminalOptionAsMeta = _terminalOptionAsMeta.Value;
         _settings.PinchZoom = _pinchZoom.Value;
         _settings.TitleGenerationModel = _titleGenerationModel.Value;
+        _settings.DisabledModels = _disabledModels.Value.ToList();
         DesktopSettingsStore.Save(_workspace.Value, _settings);
     }
 
