@@ -389,7 +389,8 @@ public sealed class MainViewModel
     // 主对话区 composer（对齐 OpenCode desktop）
     public string ComposerModeLabel => _mode.Value == AgentKind.Plan ? "Plan" : "Build";
     public string ComposerModelCaption =>
-        $"{ProviderLabel} / {ProviderCatalog.ModelLabel(_modelNameText.Value)}";
+        $"{ComposerProviderLabel}  {ProviderCatalog.ModelLabel(_modelNameText.Value)}  {EffortLabel(_effort.Value)}";
+    public string ComposerProviderLabel => _providerId.Value == "opencode-free" ? "OpenCode API" : ProviderLabel;
     public bool ShowModelPicker => _showModelPicker.Value;
     public string Effort => _effort.Value;
     public string EffortClass(string level) => _effort.Value == level ? "effort-btn selected" : "effort-btn";
@@ -413,20 +414,42 @@ public sealed class MainViewModel
     public void SelectAutoModel() => SelectModelFromPicker("auto");
     public void SelectModelFromPicker(string model)
     {
-        SelectModel(model);
+        if (model == "auto")
+        {
+            // Auto：回到当前供应商默认模型
+            var preset = ProviderCatalog.Get(_providerId.Value);
+            _modelNameText.Value = preset.DefaultModel;
+        }
+        else
+        {
+            // 从下拉选择免费模型时，同步切到 OpenCode Free 供应商并真正应用配置
+            var isFree = _freeModels.Value.Any(m => m.Id == model);
+            if (isFree && _providerId.Value != "opencode-free")
+            {
+                _providerId.Value = "opencode-free";
+                _baseUrl.Value = OpenCodeFreeClient.InferenceBaseUrl;
+                _apiKeyEnv.Value = "OPENCODE_API_KEY";
+            }
+            _modelNameText.Value = model;
+        }
         _showModelPicker.Value = false;
+        SaveAndApplyModelConfig();
     }
 
-    /// <summary>模型选择弹层的最近/分组成员（免费模型 + 当前供应商推荐模型，去重）。</summary>
+    /// <summary>
+    /// 模型选择弹层成员：与设置页开关联动，仅显示已启用（未被禁用）的免费模型，并支持搜索过滤。
+    /// </summary>
     public IReadOnlyList<OpenCodeModelInfo> ModelPickerRecent
     {
         get
         {
             var q = _modelSearch.Value.Trim();
-            var list = _freeModels.Value.ToList();
+            var list = _freeModels.Value
+                .Where(m => !_disabledModels.Value.Contains(m.Id))
+                .ToList();
             if (!string.IsNullOrEmpty(q))
                 list = list.Where(m => m.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-            return list.Take(8).ToList();
+            return list.ToList();
         }
     }
     public string SenderHint => T("sender.hint");

@@ -98,6 +98,10 @@ public sealed class AntDesignLibraryTests
         var picker = File.ReadAllText(Path.Combine(componentsDir, "ModelPickerOverlay.awaui"));
         Assert.Contains("picker-search", picker);
         Assert.Contains("picker-effort", picker);
+
+        var vm = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ViewModels", "MainViewModel.cs"));
+        Assert.Contains("_disabledModels.Value.Contains(m.Id)", vm);
+        Assert.Contains("SaveAndApplyModelConfig()", vm);
     }
 
     [Fact]

@@ -11,7 +11,7 @@
             </div>
 
             <div class="picker-scroll">
-                <div class="picker-group-label spaced">@Vm.T("picker.recent")</div>
+                <div class="picker-group-label spaced">OpenCode Free</div>
                 @foreach (var model in Vm.ModelPickerRecent)
                 {
                     <div @key="model.Id" class="@Vm.ModelPickerItemClass(model.Id)" @onclick="() => Vm.SelectModelFromPicker(model.Id)">

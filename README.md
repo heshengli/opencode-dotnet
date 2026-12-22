@@ -74,7 +74,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 供应商/模型设置对齐 OpenCode desktop：行式「已连接 / 热门提供商」列表（OpenCode 推荐、Google AI Ultra、OpenAI、Anthropic、GitHub Copilot、Gemini、OpenRouter）与「连接 OpenCode」弹窗（使用 OpenCode 登录 / 改用 API 密钥），凭据持久化到 `account.json`、接入 OpenCode Free（v2 `inference/openai/v1` 端点，匿名 `Bearer public` 或账号 token，公开模型目录带缓存与离线回退）。
 - 设备码 OAuth 回调打开：注册 `opencodenet://` 协议 + 单实例，验证 URL 改写为 `client_id=opencode-desktop&return_window=<id>`，Console 批准后回调 `opencodenet://console/authorized?window=<id>` 立即触发令牌交换并置前窗口。
 - 模型页对齐 OpenCode desktop：搜索模型、标题生成模型、可折叠连接配置、OpenCode Free 供应商分组与逐模型启用开关（`DisabledModels` 持久化），登录后自动刷新公开模型目录。
-- 主对话区对齐 OpenCode desktop：OPENCODE 背景水印、双行圆角输入框（输入行 + `+`/Build·Plan/模型选择器/发送箭头工具栏）、模型选择弹层（搜索/收藏/最近/免费标签/Low·High·Max 思考强度）、工作区/分支状态栏。
+- 主对话区对齐 OpenCode desktop：OPENCODE 背景水印、双行圆角输入框（输入行 + `+`/Build·Plan/模型选择器/发送箭头工具栏）、模型选择弹层（搜索/收藏/最近/免费标签/Low·High·Max 思考强度）、工作区/分支状态栏；模型下拉与设置页启用开关联动（仅列已启用模型），选择后切换供应商并真正应用配置。
 - 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
@@ -103,7 +103,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v3.6）
+## 2. 它现在能做什么（v3.7）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
