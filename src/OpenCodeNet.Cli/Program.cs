@@ -389,13 +389,21 @@ async Task<int> RunCodegenAsync(string[] rest, string ws)
                 return 1;
             }
             Directory.CreateDirectory(generatedDir);
+            var stale = false;
             foreach (var (file, content) in targets)
             {
                 var path = Path.Combine(generatedDir, file);
+                if (check)
+                {
+                    var current = File.Exists(path) ? await File.ReadAllTextAsync(path) : "";
+                    if (current == content) Console.WriteLine($"生成代码已是最新: {path}");
+                    else { Console.Error.WriteLine($"生成代码已过期: {path}"); stale = true; }
+                    continue;
+                }
                 await File.WriteAllTextAsync(path, content);
                 Console.WriteLine($"已生成 {path}");
             }
-            return 0;
+            return stale ? 1 : 0;
         }
 
         if (action is "check")
@@ -744,7 +752,7 @@ void PrintHelpText()
       api info|agents|models|sessions|stats|paths   通过 Client SDK 调用服务
       codegen events [--input f] [--output f] [--check]  从 schema 生成并检查代码差异
       codegen check --baseline f [--input f]        检查 schema 破坏性变更
-      codegen schema --lang ts|py|cs|all           生成多语言事件契约
+      codegen schema --lang ts|py|cs|all [--check] 生成/检查多语言事件契约
 
     选项:
       --model <name>       模型名（覆盖 OPENCODE_MODEL / opencode-net.json）

@@ -83,7 +83,7 @@ public static class EventSchemaGenerator
         {
             sb.AppendLine($"export interface {Identifier(ev.Type, ev.Version)}Payload {{");
             foreach (var field in ev.Fields ?? [])
-                sb.AppendLine($"  {field.Name}: {ToTsType(field.Type)}{(field.Required ? "" : " | undefined")};");
+                sb.AppendLine($"  {field.Name}: {SchemaTypeMap.ToTypeScript(field.Type, field.Required)};");
             sb.AppendLine("}");
             sb.AppendLine();
             sb.AppendLine($"export function validate{Identifier(ev.Type, ev.Version)}(payload: unknown): string[] {{");
@@ -124,7 +124,7 @@ public static class EventSchemaGenerator
             var fields = ev.Fields ?? [];
             if (fields.Count == 0) sb.AppendLine("    pass");
             foreach (var field in fields)
-                sb.AppendLine($"    {ToSnake(field.Name)}: {ToPyType(field.Type, field.Required)}");
+                sb.AppendLine($"    {ToSnake(field.Name)}: {SchemaTypeMap.ToPython(field.Type, field.Required)}");
             sb.AppendLine();
             sb.AppendLine($"def validate_{ToSnake(Identifier(ev.Type, ev.Version))}(payload: dict[str, Any]) -> list[str]:");
             sb.AppendLine("    errors: list[str] = []");
@@ -147,7 +147,7 @@ public static class EventSchemaGenerator
             sb.AppendLine("{");
             foreach (var field in fields)
             {
-                var type = ToCSharpType(field.Type, field.Required);
+                var type = SchemaTypeMap.ToCSharp(field.Type, field.Required);
                 sb.AppendLine($"    [property: JsonPropertyName(\"{field.Name}\")] public {type} {SafeName(field.Name)} {{ get; init; }}");
             }
             sb.AppendLine("}");
@@ -207,39 +207,7 @@ public static class EventSchemaGenerator
         return string.Concat(cleaned.Split('_').Select(p => string.IsNullOrEmpty(p) ? "" : char.ToUpperInvariant(p[0]) + p[1..]));
     }
 
-    private static string ToCSharpType(string type, bool required)
-    {
-        var baseType = type.ToLowerInvariant() switch
-        {
-            "int" => "int",
-            "long" => "long",
-            "bool" => "bool",
-            "datetime" => "DateTimeOffset",
-            _ => "string",
-        };
-        return required ? baseType : baseType + "?";
-    }
-
     private static string ToJs(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
-
-    private static string ToTsType(string type) => type.ToLowerInvariant() switch
-    {
-        "int" or "long" => "number",
-        "bool" => "boolean",
-        "datetime" => "string",
-        _ => "string",
-    };
-
-    private static string ToPyType(string type, bool required)
-    {
-        var baseType = type.ToLowerInvariant() switch
-        {
-            "int" or "long" => "int",
-            "bool" => "bool",
-            _ => "str",
-        };
-        return required ? baseType : $"Optional[{baseType}]";
-    }
 
     private static string ToSnake(string value)
     {

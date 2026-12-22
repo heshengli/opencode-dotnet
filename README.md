@@ -49,6 +49,7 @@ dotnet run --project src/OpenCodeNet.Cli -- codegen events
 dotnet run --project src/OpenCodeNet.Cli -- codegen events --check
 dotnet run --project src/OpenCodeNet.Cli -- codegen check --baseline schemas/run-events.json
 dotnet run --project src/OpenCodeNet.Cli -- codegen schema --lang all
+dotnet run --project src/OpenCodeNet.Cli -- codegen schema --lang all --check
 
 # client/server 模式
 dotnet run --project src/OpenCodeNet.Cli -- serve http://127.0.0.1:4096
@@ -76,7 +77,8 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 事件带版本与 upcaster：旧版 `run.claimed` / `run.idle` / `run.recovered` / `run.delivered` 事件自动升迁到 v2；`debug recovery` 可演练“proc-A 崩溃 → proc-B 接管”。
 - 事件 schema 注册表统一登记类型/版本/必填字段/升迁目标；请求级原子领取保证多进程下每个请求恰好执行一次。
 - `schemas/run-events.json` 是事件 schema 单一事实源，`codegen events` 生成事件常量、强类型 payload DTO、validator 与 upcaster 骨架；`--check` 可检查生成代码是否过期。
-- `codegen check --baseline` 检测 schema 破坏性变更；`codegen schema --lang ts|py|cs|all` 从同一 schema 生成多语言事件契约。
+- `codegen check --baseline` 检测 schema 破坏性变更；`codegen schema --lang ts|py|cs|all` 从同一 schema 生成多语言事件契约，并支持 `--check` 检查生成文件是否过期。
+- `SchemaTypeMap` 提供 C#/TypeScript/Python 的统一类型映射，避免多语言契约漂移。
 - 旧事件可归档到 `run_events_archive`，再通过快照压缩并跨归档完整重放。
 
 OpenCode Free 免费模型预设：
@@ -88,7 +90,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v2.2）
+## 2. 它现在能做什么（v2.3）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -117,7 +119,7 @@ OpenCode Free 免费模型预设：
 | 多进程抢占与投影 | `owner_id + lease_until` 原子 claim；`RunProjector` 重放事件得到 session 运行状态 | `Persistence/RunProjector.cs` |
 | 事件版本升迁与恢复演练 | `EventUpcaster` 把 v1 run 事件升到 v2；CLI `debug recovery` 模拟进程崩溃接管 | `Persistence/EventUpcaster.cs` + `Cli/Program.cs` |
 | Schema 治理与请求级原子领取 | `EventSchemaRegistry` 校验版本/必填字段；`TryDeliverAsync` 保证请求恰好一次 | `Persistence/EventSchemaRegistry.cs` + `SqliteRunEventStore.cs` |
-| 事件代码生成与长期归档 | schema JSON 生成 C#/TypeScript/Python 契约、validator/upcaster；生成差异与破坏性变更检查；归档、快照压缩与跨归档重放 | `Persistence/EventSchemaGenerator.cs` + `SchemaCompatibilityAnalyzer.cs` + `SqliteEventArchiver.cs` |
+| 事件代码生成与长期归档 | schema JSON + 统一类型映射生成 C#/TypeScript/Python 契约；生成差异与破坏性变更检查；归档、快照压缩与跨归档重放 | `Persistence/SchemaTypeMap.cs` + `EventSchemaGenerator.cs` + `SchemaCompatibilityAnalyzer.cs` + `SqliteEventArchiver.cs` |
 | OpenCode 风格 CLI | `session` / `models` / `agents` / `status` / `debug paths`，支持 `--json` 与 `-n` | `Cli/Program.cs` |
 | Core 服务层 | `AgentService` / `ModelService` / `SessionService`，CLI 与 Desktop 可共享 | `Core/Services/*.cs` |
 | 协议事件模型 | `EventEnvelope` 区分 durable/ephemeral，持久事件带 aggregateId/seq/version | `Core/Protocol/EventEnvelope.cs` |
@@ -232,7 +234,7 @@ opencode-dotnet/
 │     └─ Program.cs + DesktopSettings.cs + ProviderCatalog.cs + UiText.cs + MarkdownRenderer.cs + TerminalRunner.cs
 ├─ schemas/run-events.json        # 事件 schema 单一事实源
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
-├─ tests/OpenCodeNet.Tests/       # 55 个 xUnit 测试（工具/权限/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成）
+├─ tests/OpenCodeNet.Tests/       # 57 个 xUnit 测试（工具/权限/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```
