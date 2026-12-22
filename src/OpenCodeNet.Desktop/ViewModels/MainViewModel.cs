@@ -711,11 +711,15 @@ public sealed class MainViewModel
         if (_openCodeClient is null || _accountStore is null) return;
         try
         {
+            OpenCodeCallbackSink.Clear();
             _deviceLoginStatus.Value = T("account.deviceStarting");
             var device = await _openCodeClient.StartDeviceLoginAsync();
             _deviceLogin = device;
-            _deviceLoginStatus.Value = Tf("account.deviceHint", device.UserCode, device.VerificationUri);
-            OpenBrowser(device.VerificationUri);
+            // 改写为 opencode-desktop 客户端并携带 return_window，使 Console 批准后回调本应用
+            var windowId = _workspace.Value.GetHashCode().ToString("X8");
+            var verificationUrl = OpenCodeFreeClient.BuildDesktopVerificationUrl(device.VerificationUri, windowId);
+            _deviceLoginStatus.Value = Tf("account.deviceHint", device.UserCode, verificationUrl);
+            OpenBrowser(verificationUrl);
             await PollDeviceLoginAsync(device);
         }
         catch (Exception ex)
@@ -731,7 +735,18 @@ public sealed class MainViewModel
         var interval = Math.Max(2, device.Interval);
         while (DateTimeOffset.UtcNow < deadline)
         {
-            await Task.Delay(interval * 1000);
+            // 收到 Console 回调（opencodenet://console/authorized）时立即轮询一次，无需等待下个间隔
+            var callbackReceived = false;
+            while (OpenCodeCallbackSink.TryTake(out var url))
+            {
+                if (OpenCodeFreeClient.ParseConsoleReturn(url) is not null)
+                    callbackReceived = true;
+            }
+            if (!callbackReceived)
+                await Task.Delay(Math.Min(interval, 2) * 1000);
+            else
+                _deviceLoginStatus.Value = T("account.callbackReceived");
+
             try
             {
                 var account = await _openCodeClient.PollDeviceTokenAsync(device);
@@ -744,6 +759,7 @@ public sealed class MainViewModel
                 _account.Value = account;
                 _deviceLogin = null;
                 _deviceLoginStatus.Value = Tf("account.connected", account.DisplayName);
+                _showConnectDialog.Value = false;
                 ApplyOpenCodeAccount();
                 return;
             }

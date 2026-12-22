@@ -126,6 +126,50 @@ public sealed class OpenCodeAccountTests
         Assert.Equal("opencode-free", ProviderCatalog.Detect("https://opencode.ai/zen/v1").Id);
     }
 
+    [Fact]
+    public void BuildDesktopVerificationUrl_ReplacesClientIdAndAddsReturnWindow()
+    {
+        var url = "https://opencode.ai/console/device/user?code=MNHM-QNBD&client_id=opencode-cli&window=old";
+        var result = OpenCodeFreeClient.BuildDesktopVerificationUrl(url, "A1B2C3D4");
+        Assert.Contains("client_id=opencode-desktop", result);
+        Assert.Contains("return_window=A1B2C3D4", result);
+        Assert.DoesNotContain("client_id=opencode-cli", result);
+        Assert.Contains("code=MNHM-QNBD", result);
+        Assert.DoesNotContain("window=old", result);
+    }
+
+    [Fact]
+    public void BuildDesktopVerificationUrl_PreservesFragment()
+    {
+        var url = "https://opencode.ai/console/device?client_id=opencode-cli#section";
+        var result = OpenCodeFreeClient.BuildDesktopVerificationUrl(url, "W1");
+        Assert.EndsWith("#section", result);
+        Assert.Contains("client_id=opencode-desktop", result);
+    }
+
+    [Fact]
+    public void ParseConsoleReturn_ExtractsWindowId()
+    {
+        Assert.Equal("W123", OpenCodeFreeClient.ParseConsoleReturn("opencodenet://console/authorized?window=W123"));
+        Assert.Equal("a b", OpenCodeFreeClient.ParseConsoleReturn("opencodenet://console/authorized?window=a%20b"));
+        Assert.Null(OpenCodeFreeClient.ParseConsoleReturn("other://console/authorized?window=W123"));
+        Assert.Null(OpenCodeFreeClient.ParseConsoleReturn("opencodenet://device/code?window=W123"));
+        Assert.Null(OpenCodeFreeClient.ParseConsoleReturn("opencodenet://console/authorized"));
+        Assert.Null(OpenCodeFreeClient.ParseConsoleReturn(null));
+    }
+
+    [Fact]
+    public void CallbackSink_QueuesAndDrains()
+    {
+        OpenCodeCallbackSink.Clear();
+        OpenCodeCallbackSink.Push("opencodenet://console/authorized?window=1");
+        OpenCodeCallbackSink.Push("");
+        Assert.True(OpenCodeCallbackSink.TryTake(out var url));
+        Assert.Equal("opencodenet://console/authorized?window=1", url);
+        Assert.False(OpenCodeCallbackSink.TryTake(out _));
+        OpenCodeCallbackSink.Clear();
+    }
+
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 

@@ -32,6 +32,8 @@ public sealed class OpenCodeFreeClient
     public const string ModelsUrl = "https://opencode.ai/zen/v1/models";
     public const string InferenceBaseUrl = "https://opencode.ai/inference/openai/v1";
     public const string ClientId = "opencode-cli";
+    public const string DesktopClientId = "opencode-desktop";
+    public const string UrlScheme = "opencodenet";
     private const string DeviceGrant = "urn:ietf:params:oauth:grant-type:device_code";
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -108,6 +110,65 @@ public sealed class OpenCodeFreeClient
         // 并行读取账号信息（失败不影响登录成功）
         await TryFillProfileAsync(account, access, ct);
         return account;
+    }
+
+    /// <summary>
+    /// 改写 Console 验证 URL：把 client_id 替换为 opencode-desktop 并追加 return_window，
+    /// 使 Console 在批准后重定向到自定义协议回调桌面端（对齐 OpenCode desktop append_console_desktop_params）。
+    /// </summary>
+    public static string BuildDesktopVerificationUrl(string verificationUrl, string windowId)
+    {
+        if (string.IsNullOrWhiteSpace(verificationUrl)) return verificationUrl;
+        var fragmentIdx = verificationUrl.IndexOf('#');
+        var fragment = fragmentIdx >= 0 ? verificationUrl[fragmentIdx..] : "";
+        var basePart = fragmentIdx >= 0 ? verificationUrl[..fragmentIdx] : verificationUrl;
+        var qIdx = basePart.IndexOf('?');
+        var path = qIdx >= 0 ? basePart[..qIdx] : basePart;
+        var query = qIdx >= 0 ? basePart[(qIdx + 1)..] : "";
+
+        var pairs = query.Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p =>
+            {
+                var key = p.Split('=', 2)[0];
+                return key != "client_id" && key != "return_window" && key != "window";
+            })
+            .ToList();
+        pairs.Add("client_id=" + DesktopClientId);
+        if (!string.IsNullOrWhiteSpace(windowId))
+            pairs.Add("return_window=" + Uri.EscapeDataString(windowId));
+        return path + "?" + string.Join("&", pairs) + fragment;
+    }
+
+    /// <summary>
+    /// 解析回调 URL（opencodenet://console/authorized?window=<id>），返回 window id；
+    /// 不是本应用回调时返回 null（对齐 OpenCode desktop console_return）。
+    /// </summary>
+    public static string? ParseConsoleReturn(string? url, string scheme = UrlScheme)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        var idx = url.IndexOf("://", StringComparison.Ordinal);
+        if (idx < 0) return null;
+        if (!url[..idx].Equals(scheme, StringComparison.OrdinalIgnoreCase)) return null;
+
+        var rest = url[(idx + 3)..];
+        var hashIdx = rest.IndexOf('#');
+        if (hashIdx >= 0) rest = rest[..hashIdx];
+        var qIdx = rest.IndexOf('?');
+        if (qIdx < 0) return null;
+        var path = rest[..qIdx];
+        var query = rest[(qIdx + 1)..];
+        if (!path.TrimEnd('/').Equals("console/authorized", StringComparison.OrdinalIgnoreCase)) return null;
+
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (pair.StartsWith("window=", StringComparison.OrdinalIgnoreCase))
+            {
+                var id = Uri.UnescapeDataString(pair["window=".Length..]);
+                if (!string.IsNullOrEmpty(id) && id.Length <= 256 && !id.Any(char.IsControl))
+                    return id;
+            }
+        }
+        return null;
     }
 
     /// <summary>用 API Key（服务账号）连接。</summary>
