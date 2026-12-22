@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AwAUI.UI;
+using OpenCode.AwaUI.AntDesign.Components.X;
 using OpenCodeNet.Client;
 using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Chat;
@@ -248,6 +249,33 @@ public sealed class MainViewModel
         _ => "line line-system",
     };
 
+    public string BubbleRole(string role) => role == "user" ? "user" : "assistant";
+
+    public string BubbleMeta(string role) => role switch
+    {
+        "user" => T("bubble.user"),
+        "tool" => T("bubble.tool"),
+        "system" => T("bubble.system"),
+        _ => T("bubble.assistant"),
+    };
+
+    public string BubbleAvatar(string role) => role switch
+    {
+        "user" => "U",
+        "tool" => "⚙",
+        "system" => "i",
+        _ => "A",
+    };
+
+    public string BubbleVariant(string role) => role == "assistant" ? "outlined" : "filled";
+
+    public IReadOnlyList<XContentBlock> BubbleBlocks(ChatLine line)
+    {
+        if (line.Role == "assistant" && line.Blocks.Count > 0)
+            return line.Blocks.Select(b => new XContentBlock(b.Kind.ToString().ToLowerInvariant(), b.Text)).ToList();
+        return [new XContentBlock("paragraph", line.Text)];
+    }
+
     public string BlockClass(MarkdownBlockKind kind) => kind switch
     {
         MarkdownBlockKind.Heading => "md-heading",
@@ -287,6 +315,16 @@ public sealed class MainViewModel
     public string SettingsTabLabel(string tab) => T("settings.tab." + tab);
 
     public string PromptPlaceholder => T("placeholder.prompt");
+    public string SenderHint => T("sender.hint");
+    public string WelcomePromptsTitle => T("welcome.promptsTitle");
+    public IReadOnlyList<string> WelcomePrompts { get; } =
+    [
+        "读取当前目录结构，说明这个项目的核心模块。",
+        "检查 README.md 并总结功能特性。",
+        "列出所有测试文件并说明测试覆盖。",
+    ];
+
+    public void FillPrompt(string prompt) => _draft.Value = prompt;
 
     public IReadOnlyList<SavedPermissionRule> PermissionRules => _permissionRules.Value;
     public State<string> PermTool => _permTool;
@@ -299,6 +337,7 @@ public sealed class MainViewModel
     public bool ShowSlashSuggestions => _draft.Value.TrimStart().StartsWith('/') && SlashSuggestions.Count > 0;
     public string SlashCommandLabel(SlashCommand command) => T(command.DescriptionKey);
     public string QueuedLabel => Tf("queue.label", _queuedCount.Value);
+    public string QueuedHint => _queuedCount.Value > 0 ? QueuedLabel : "";
 
     public string ModelLabel(string id) => ProviderCatalog.ModelLabel(id);
 

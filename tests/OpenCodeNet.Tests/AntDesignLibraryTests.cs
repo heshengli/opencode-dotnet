@@ -80,6 +80,21 @@ public sealed class AntDesignLibraryTests
     }
 
     [Fact]
+    public void DesktopMainConversation_UsesAntDesignXComponents()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var componentsDir = Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "Components");
+
+        var timeline = File.ReadAllText(Path.Combine(componentsDir, "TimelineView.awaui"));
+        Assert.Contains("XWelcome", timeline);
+        Assert.Contains("XPrompts", timeline);
+        Assert.Contains("XBubble", timeline);
+
+        var composer = File.ReadAllText(Path.Combine(componentsDir, "ComposerBar.awaui"));
+        Assert.Contains("XSender", composer);
+    }
+
+    [Fact]
     public void ThemeConstants_AreStable()
     {
         Assert.Equal("data-antd-theme", AntDesignTheme.ThemeAttribute);

@@ -1,13 +1,27 @@
 <div class="@Class">
-    <div class="ant-x-bubble-avatar">@(Role == "user" ? "U" : "A")</div>
+    <div class="ant-x-bubble-avatar">@AvatarLabel</div>
     <div class="ant-x-bubble-body">
-        <text class="ant-x-bubble-meta">@(Role == "user" ? "User" : "Assistant")</text>
-        <div class="ant-x-bubble-content">@Content</div>
+        <text class="ant-x-bubble-meta">@MetaLabel</text>
+        @if (Blocks is { Count: > 0 })
+        {
+            @foreach (var block in Blocks)
+            {
+                <div @key="block" class="@BlockClass(block.Kind)">@block.Text</div>
+            }
+        }
+        else
+        {
+            <div class="ant-x-bubble-content">@Content</div>
+        }
     </div>
 </div>
 @code {
     public string Content { get; set; } = "";
     public string Role { get; set; } = "assistant";
     public string Variant { get; set; } = "filled";
+    public string MetaLabel { get; set; } = "Assistant";
+    public string AvatarLabel { get; set; } = "A";
+    public IReadOnlyList<XContentBlock>? Blocks { get; set; }
     public string Class => "ant-x-bubble ant-x-bubble-" + Role + " ant-x-bubble-" + Variant;
+    public string BlockClass(string kind) => "ant-x-bubble-content ant-x-block-" + kind;
 }

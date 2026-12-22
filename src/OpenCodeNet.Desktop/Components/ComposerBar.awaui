@@ -1,3 +1,5 @@
+@using OpenCode.AwaUI.AntDesign.Components.X
+
 <div class="composer-wrap">
     @if (Vm.ShowSlashSuggestions)
     {
@@ -5,26 +7,22 @@
             <text class="slash-title">@Vm.T("slash.title")</text>
             @foreach (var command in Vm.SlashSuggestions)
             {
-                <Button @key="command.Name" Class="slash-item" @onclick="() => Vm.ExecuteSlashCommand(command.Name)">
+                <div @key="command.Name" class="slash-item" @onclick="() => Vm.ExecuteSlashCommand(command.Name)">
                     <text class="slash-usage">@command.Usage</text>
                     <text class="slash-desc">@Vm.SlashCommandLabel(command)</text>
-                </Button>
+                </div>
             }
         </div>
     }
-    <div class="composer">
-        <input id="draft"
-               class="draft-input"
-               @bind="Vm.Draft"
-               placeholder="@Vm.PromptPlaceholder"
-               @onsubmit="Vm.Send" />
-        @if (Vm.QueuedCount > 0)
-        {
-            <text class="queue-hint">@Vm.QueuedLabel</text>
-        }
-        <Button Class="accent" @onclick="Vm.Send">@Vm.SendLabel</Button>
-        <Button Class="danger" @onclick="Vm.CancelRun">@Vm.T("action.stop")</Button>
-    </div>
+    <XSender Draft="Vm.Draft"
+             Placeholder="@Vm.PromptPlaceholder"
+             Hint="@Vm.SenderHint"
+             SubmitLabel="@Vm.SendLabel"
+             CancelLabel="@Vm.T("action.stop")"
+             QueueHint="@Vm.QueuedHint"
+             ShowCancel="@Vm.Busy"
+             OnSubmit="Vm.Send"
+             OnCancel="Vm.CancelRun" />
 </div>
 @code {
     public MainViewModel Vm { get; set; } = default!;

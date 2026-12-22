@@ -53,3 +53,51 @@ background-color: transparent;
 .ant-x-bubble-shadow .ant-x-bubble-content {
 box-shadow: var(--ant-box-shadow-tertiary);
 }
+
+/* Markdown 内容块 */
+.ant-x-block-heading {
+font-size: var(--ant-font-size-lg);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text-heading);
+        background-color: transparent;
+        padding: 4px 0;
+}
+.ant-x-block-paragraph {
+font-size: var(--ant-font-size);
+        white-space: pre-wrap;
+        word-break: break-word;
+        background-color: transparent;
+        padding: 2px 0;
+}
+.ant-x-block-bullet, .ant-x-block-numbered {
+font-size: var(--ant-font-size);
+        padding-left: 14px;
+        background-color: transparent;
+        word-break: break-word;
+}
+.ant-x-block-code {
+font-family: var(--ant-font-family-code);
+        font-size: var(--ant-font-size-sm);
+        background-color: var(--ant-color-bg-subtle);
+        border: 1px solid var(--ant-color-border-secondary);
+        padding: 10px 12px;
+        border-radius: var(--ant-border-radius-base);
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+.ant-x-block-quote {
+border-left: 3px solid var(--ant-color-primary-border);
+        padding-left: 10px;
+        color: var(--ant-color-text-secondary);
+        background-color: transparent;
+}
+.ant-x-block-table {
+font-family: var(--ant-font-family-code);
+        font-size: var(--ant-font-size-sm);
+        background-color: var(--ant-color-bg-subtle);
+        border: 1px solid var(--ant-color-border-secondary);
+        padding: 10px 12px;
+        border-radius: var(--ant-border-radius-base);
+        white-space: pre-wrap;
+        word-break: break-word;
+}

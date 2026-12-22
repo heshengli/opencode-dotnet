@@ -20,16 +20,41 @@ border: none;
 display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
 }
 .ant-x-sender-hint {
 font-size: var(--ant-font-size-sm);
         color: var(--ant-color-text-quaternary);
+}
+.ant-x-sender-queue {
+padding: 2px 8px;
+        border-radius: var(--ant-border-radius-sm);
+        background-color: var(--ant-color-warning-bg);
+        color: var(--ant-color-warning-text);
+        font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        white-space: nowrap;
+}
+.ant-x-sender-buttons {
+display: flex;
+        align-items: center;
+        gap: 6px;
 }
 .ant-x-sender-submit {
 padding: 4px 14px;
         border-radius: var(--ant-border-radius-base);
         background-color: var(--ant-color-primary);
         color: var(--ant-color-primary-text-solid);
+        font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        cursor: pointer;
+}
+.ant-x-sender-cancel {
+padding: 4px 12px;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-error-border);
+        background-color: var(--ant-color-error-bg);
+        color: var(--ant-color-error-text);
         font-size: var(--ant-font-size-sm);
         font-weight: var(--ant-font-weight-strong);
         cursor: pointer;

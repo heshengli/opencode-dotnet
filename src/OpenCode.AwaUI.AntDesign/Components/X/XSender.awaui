@@ -1,14 +1,36 @@
 <div class="ant-x-sender">
-    <input class="ant-x-sender-input" @bind="Value" placeholder="@Placeholder" />
+    @if (Draft is not null)
+    {
+        <input class="ant-x-sender-input" @bind="Draft" placeholder="@Placeholder" @onsubmit="OnSubmit" />
+    }
+    else
+    {
+        <input class="ant-x-sender-input" @bind="Value" placeholder="@Placeholder" @onsubmit="OnSubmit" />
+    }
     <div class="ant-x-sender-actions">
         <text class="ant-x-sender-hint">@Hint</text>
-        <div class="ant-x-sender-submit" @onclick="OnSubmit">@SubmitLabel</div>
+        @if (!string.IsNullOrEmpty(QueueHint))
+        {
+            <text class="ant-x-sender-queue">@QueueHint</text>
+        }
+        <div class="ant-x-sender-buttons">
+            @if (ShowCancel)
+            {
+                <div class="ant-x-sender-cancel" @onclick="OnCancel">@CancelLabel</div>
+            }
+            <div class="ant-x-sender-submit" @onclick="OnSubmit">@SubmitLabel</div>
+        </div>
     </div>
 </div>
 @code {
+    public State<string>? Draft { get; set; }
     public string Value { get; set; } = "";
     public string Placeholder { get; set; } = "输入消息…";
     public string Hint { get; set; } = "Enter 发送";
     public string SubmitLabel { get; set; } = "发送";
+    public string CancelLabel { get; set; } = "停止";
+    public string QueueHint { get; set; } = "";
+    public bool ShowCancel { get; set; }
     public Action? OnSubmit { get; set; }
+    public Action? OnCancel { get; set; }
 }
