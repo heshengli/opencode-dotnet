@@ -64,6 +64,36 @@ public sealed class EventSchemaGeneratorTests
     }
 
     [Fact]
+    public async Task GenerateMultiLanguage_ProducesTypeScriptAndPython()
+    {
+        using var ws = new TempDir();
+        var schemaPath = Path.Combine(ws.Root, "run-events.json");
+        await File.WriteAllTextAsync(schemaPath, """
+        {
+          "namespace": "Demo.Generated",
+          "events": [
+            {
+              "type": "run.claimed",
+              "version": 2,
+              "description": "current",
+              "requiredFields": ["ownerId"],
+              "fields": [{ "name": "ownerId", "type": "string", "required": true }]
+            }
+          ]
+        }
+        """);
+        var schema = EventSchemaGenerator.Load(schemaPath);
+
+        var ts = EventSchemaGenerator.GenerateTypescript(schema);
+        var py = EventSchemaGenerator.GeneratePython(schema);
+
+        Assert.Contains("export interface RunClaimedV2Payload", ts);
+        Assert.Contains("export function validateRunClaimedV2", ts);
+        Assert.Contains("class RunClaimedV2Payload", py);
+        Assert.Contains("def validate_run_claimed_v2", py);
+    }
+
+    [Fact]
     public void Load_ThrowsForInvalidJson()
     {
         using var ws = new TempDir();

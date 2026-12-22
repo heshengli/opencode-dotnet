@@ -63,6 +63,79 @@ public static class EventSchemaGenerator
         return sb.ToString();
     }
 
+    public static string GenerateTypescript(EventSchemaInput schema)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("// Generated from schemas/run-events.json. Do not edit manually.");
+        sb.AppendLine();
+        sb.AppendLine("export const EventTypes = {");
+        foreach (var ev in schema.Events.OrderBy(e => e.Type).ThenBy(e => e.Version))
+            sb.AppendLine($"  {Identifier(ev.Type, ev.Version)}: {ToJs(ev.Type)},");
+        sb.AppendLine("} as const;");
+        sb.AppendLine();
+        sb.AppendLine("export const EventVersions = {");
+        foreach (var ev in schema.Events.OrderBy(e => e.Type).ThenBy(e => e.Version))
+            sb.AppendLine($"  {Identifier(ev.Type, ev.Version)}: {ev.Version},");
+        sb.AppendLine("} as const;");
+        sb.AppendLine();
+
+        foreach (var ev in schema.Events.OrderBy(e => e.Type).ThenBy(e => e.Version))
+        {
+            sb.AppendLine($"export interface {Identifier(ev.Type, ev.Version)}Payload {{");
+            foreach (var field in ev.Fields ?? [])
+                sb.AppendLine($"  {field.Name}: {ToTsType(field.Type)}{(field.Required ? "" : " | undefined")};");
+            sb.AppendLine("}");
+            sb.AppendLine();
+            sb.AppendLine($"export function validate{Identifier(ev.Type, ev.Version)}(payload: unknown): string[] {{");
+            sb.AppendLine("  const errors: string[] = [];");
+            sb.AppendLine("  if (typeof payload !== 'object' || payload === null) return ['payload is not an object'];");
+            sb.AppendLine("  const record = payload as Record<string, unknown>;");
+            foreach (var field in ev.Fields ?? [])
+                sb.AppendLine($"  if (!('{field.Name}' in record)) errors.push('{field.Name}: missing');");
+            sb.AppendLine("  return errors;");
+            sb.AppendLine("}");
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    public static string GeneratePython(EventSchemaInput schema)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("# Generated from schemas/run-events.json. Do not edit manually.");
+        sb.AppendLine("from dataclasses import dataclass");
+        sb.AppendLine("from typing import Any, Optional");
+        sb.AppendLine();
+        sb.AppendLine("EVENT_TYPES = {");
+        foreach (var ev in schema.Events.OrderBy(e => e.Type).ThenBy(e => e.Version))
+            sb.AppendLine($"    \"{Identifier(ev.Type, ev.Version)}\": \"{ev.Type}\",");
+        sb.AppendLine("}");
+        sb.AppendLine();
+        sb.AppendLine("EVENT_VERSIONS = {");
+        foreach (var ev in schema.Events.OrderBy(e => e.Type).ThenBy(e => e.Version))
+            sb.AppendLine($"    \"{Identifier(ev.Type, ev.Version)}\": {ev.Version},");
+        sb.AppendLine("}");
+        sb.AppendLine();
+
+        foreach (var ev in schema.Events.OrderBy(e => e.Type).ThenBy(e => e.Version))
+        {
+            sb.AppendLine("@dataclass");
+            sb.AppendLine($"class {Identifier(ev.Type, ev.Version)}Payload:");
+            var fields = ev.Fields ?? [];
+            if (fields.Count == 0) sb.AppendLine("    pass");
+            foreach (var field in fields)
+                sb.AppendLine($"    {ToSnake(field.Name)}: {ToPyType(field.Type, field.Required)}");
+            sb.AppendLine();
+            sb.AppendLine($"def validate_{ToSnake(Identifier(ev.Type, ev.Version))}(payload: dict[str, Any]) -> list[str]:");
+            sb.AppendLine("    errors: list[str] = []");
+            foreach (var field in fields)
+                sb.AppendLine($"    if \"{field.Name}\" not in payload: errors.append(\"{field.Name}: missing\")");
+            sb.AppendLine("    return errors");
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
     private static void GeneratePayloads(StringBuilder sb, IEnumerable<EventSchemaEntry> events)
     {
         foreach (var ev in events.OrderBy(e => e.Type).ThenBy(e => e.Version))
@@ -145,6 +218,39 @@ public static class EventSchemaGenerator
             _ => "string",
         };
         return required ? baseType : baseType + "?";
+    }
+
+    private static string ToJs(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+
+    private static string ToTsType(string type) => type.ToLowerInvariant() switch
+    {
+        "int" or "long" => "number",
+        "bool" => "boolean",
+        "datetime" => "string",
+        _ => "string",
+    };
+
+    private static string ToPyType(string type, bool required)
+    {
+        var baseType = type.ToLowerInvariant() switch
+        {
+            "int" or "long" => "int",
+            "bool" => "bool",
+            _ => "str",
+        };
+        return required ? baseType : $"Optional[{baseType}]";
+    }
+
+    private static string ToSnake(string value)
+    {
+        var sb = new StringBuilder();
+        for (var i = 0; i < value.Length; i++)
+        {
+            var ch = value[i];
+            if (char.IsUpper(ch) && i > 0) sb.Append('_');
+            sb.Append(char.ToLowerInvariant(ch));
+        }
+        return sb.ToString().Replace(".", "_").Replace("-", "_");
     }
 
     private static string ToCSharp(JsonElement value) => value.ValueKind switch

@@ -352,6 +352,7 @@ async Task<int> RunCodegenAsync(string[] rest, string ws)
     var input = Path.Combine(projectRoot, "schemas", "run-events.json");
     var output = Path.Combine(projectRoot, "src", "OpenCodeNet.Persistence", "Generated", "EventContracts.g.cs");
     var baseline = "";
+    var lang = "all";
     var check = false;
 
     for (var i = 1; i < rest.Length; i++)
@@ -359,11 +360,44 @@ async Task<int> RunCodegenAsync(string[] rest, string ws)
         if (rest[i] == "--input" && i + 1 < rest.Length) input = rest[++i];
         else if (rest[i] == "--output" && i + 1 < rest.Length) output = rest[++i];
         else if (rest[i] == "--baseline" && i + 1 < rest.Length) baseline = rest[++i];
+        else if (rest[i] == "--lang" && i + 1 < rest.Length) lang = rest[++i].ToLowerInvariant();
         else if (rest[i] == "--check") check = true;
     }
 
     try
     {
+        if (action is "schema")
+        {
+            var schema = EventSchemaGenerator.Load(input);
+            var generatedDir = Path.Combine(projectRoot, "schemas", "generated");
+            var targets = lang switch
+            {
+                "ts" or "typescript" => new[] { ("events.ts", EventSchemaGenerator.GenerateTypescript(schema)) },
+                "py" or "python" => new[] { ("events.py", EventSchemaGenerator.GeneratePython(schema)) },
+                "cs" or "csharp" => new[] { ("EventContracts.g.cs", EventSchemaGenerator.Generate(schema)) },
+                "all" => new[]
+                {
+                    ("events.ts", EventSchemaGenerator.GenerateTypescript(schema)),
+                    ("events.py", EventSchemaGenerator.GeneratePython(schema)),
+                    ("EventContracts.g.cs", EventSchemaGenerator.Generate(schema)),
+                },
+                _ => [],
+            };
+            if (targets.Length == 0)
+            {
+                Console.Error.WriteLine($"未知目标语言: {lang}（ts/py/cs/all）");
+                return 1;
+            }
+            Directory.CreateDirectory(generatedDir);
+            foreach (var (file, content) in targets)
+            {
+                var path = Path.Combine(generatedDir, file);
+                await File.WriteAllTextAsync(path, content);
+                Console.WriteLine($"已生成 {path}");
+            }
+            return 0;
+        }
+
         if (action is "check")
         {
             if (string.IsNullOrWhiteSpace(baseline))
@@ -710,6 +744,7 @@ void PrintHelpText()
       api info|agents|models|sessions|stats|paths   通过 Client SDK 调用服务
       codegen events [--input f] [--output f] [--check]  从 schema 生成并检查代码差异
       codegen check --baseline f [--input f]        检查 schema 破坏性变更
+      codegen schema --lang ts|py|cs|all           生成多语言事件契约
 
     选项:
       --model <name>       模型名（覆盖 OPENCODE_MODEL / opencode-net.json）
