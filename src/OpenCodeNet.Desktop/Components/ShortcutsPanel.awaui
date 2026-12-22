@@ -1,0 +1,23 @@
+<div class="shortcuts-panel">
+    @foreach (var section in Vm.ShortcutSections)
+    {
+        <div @key="section" class="shortcut-section">
+            <div class="settings-section-title spaced">@Vm.T("shortcut.section." + section)</div>
+            <div class="settings-card">
+                @foreach (var entry in Vm.ShortcutsBySection(section))
+                {
+                    <div @key="entry.TitleKey" class="setting-row">
+                        <div class="setting-copy">
+                            <text class="setting-name">@Vm.T(entry.TitleKey)</text>
+                            <text class="setting-desc">@Vm.T(entry.DescriptionKey)</text>
+                        </div>
+                        <text class="shortcut-key">@entry.Keybind</text>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

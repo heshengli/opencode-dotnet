@@ -1,0 +1,58 @@
+@if (Vm.ShowSwitcher)
+{
+    <div class="switcher-overlay" @onclick="Vm.CloseSwitcher">
+        <div class="switcher-window" @onclick="Vm.Noop">
+            <div class="switcher-search-row">
+                <input class="switcher-input"
+                       @bind="Vm.SwitcherQuery"
+                       placeholder="@Vm.T("switcher.hint")" />
+                <Button Class="ghost" @onclick="Vm.CloseSwitcher">Esc</Button>
+            </div>
+            <div class="switcher-tabs">
+                @foreach (var tab in Vm.SwitcherTabs)
+                {
+                    <Button @key="tab" Class="@Vm.SwitcherTabClass(tab)" @onclick="() => Vm.SelectSwitcherTab(tab)">@Vm.T("switcher.tab." + tab)</Button>
+                }
+            </div>
+            <div class="switcher-results">
+                @if (Vm.SwitcherTab == "all" || Vm.SwitcherTab == "commands")
+                {
+                    @foreach (var cmd in Vm.SwitcherCommands)
+                    {
+                        <Button @key="cmd.Id" Class="switcher-item" @onclick="() => Vm.ExecuteSwitcherCommand(cmd.Id)">
+                            <text class="switcher-item-title">⌘ @Vm.T(cmd.TitleKey)</text>
+                            <text class="switcher-item-desc">@Vm.T(cmd.DescriptionKey)</text>
+                        </Button>
+                    }
+                }
+                @if (Vm.SwitcherTab == "all" || Vm.SwitcherTab == "sessions")
+                {
+                    @foreach (var session in Vm.SwitcherSessions)
+                    {
+                        <Button @key="session.Id" Class="switcher-item" @onclick="() => Vm.OpenSwitcherSession(session.Id)">
+                            <text class="switcher-item-title">◷ @Vm.SessionTitle(session.Title)</text>
+                            <text class="switcher-item-desc">@session.MessageCount @Vm.T("label.messagesSuffix") · @session.UpdatedAt.LocalDateTime.ToString("MM-dd HH:mm")</text>
+                        </Button>
+                    }
+                }
+                @if (Vm.SwitcherTab == "all" || Vm.SwitcherTab == "settings")
+                {
+                    @foreach (var tab in Vm.SwitcherSettings)
+                    {
+                        <Button @key="tab" Class="switcher-item" @onclick="() => Vm.OpenSwitcherSetting(tab)">
+                            <text class="switcher-item-title">⚙ @Vm.T("settings.tab." + tab)</text>
+                            <text class="switcher-item-desc">@Vm.T("settings.subtitle")</text>
+                        </Button>
+                    }
+                }
+                @if (!Vm.SwitcherHasResults)
+                {
+                    <div class="switcher-empty">@Vm.T("switcher.empty")</div>
+                }
+            </div>
+        </div>
+    </div>
+}
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

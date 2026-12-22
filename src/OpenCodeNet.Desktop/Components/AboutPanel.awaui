@@ -1,0 +1,12 @@
+<div class="about-panel">
+    <div class="about-card">
+        <text class="about-brand">OCN</text>
+        <text class="about-title">@Vm.T("about.title")</text>
+        <text class="about-line">@Vm.T("about.version")</text>
+        <text class="about-line">@Vm.T("about.arch")</text>
+        <text class="about-desc">@Vm.T("about.learning")</text>
+    </div>
+</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

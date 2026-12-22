@@ -63,6 +63,10 @@ public sealed class MainViewModel
 
     public readonly State<bool> _showSettings = new(false);
     public readonly State<string> _settingsTab = new("preferences");
+    public readonly State<string> _settingsSearch = new("");
+    public readonly State<bool> _showSwitcher = new(false);
+    public readonly State<string> _switcherQuery = new("");
+    public readonly State<string> _switcherTab = new("all");
     public readonly State<string> _theme = new("dark");
     public readonly State<string> _layout = new("sidebar");
     public readonly State<string> _language = new("zh-CN");
@@ -140,6 +144,30 @@ public sealed class MainViewModel
     public string TerminalPlaceholder => T("terminal.placeholder");
     public string TerminalPrompt => Path.GetFileName(_workspace.Value.TrimEnd(Path.DirectorySeparatorChar)) + " ❯";
     public IReadOnlyList<string> SettingsTabs => _settingsTabs;
+    public State<string> SettingsSearch => _settingsSearch;
+    public IReadOnlyList<string> FilteredSettingsTabs => _settingsTabs
+        .Where(t => SwitcherCatalog.Matches(_settingsSearch.Value, t, T("settings.tab." + t), t))
+        .ToList();
+    public bool ShowSwitcher => _showSwitcher.Value;
+    public State<string> SwitcherQuery => _switcherQuery;
+    public string SwitcherTab => _switcherTab.Value;
+    public IReadOnlyList<string> SwitcherTabs { get; } = ["all", "commands", "sessions", "settings"];
+    public IReadOnlyList<SwitcherCommand> SwitcherCommands => SwitcherCatalog.FilterCommands(_switcherQuery.Value);
+    public IReadOnlyList<SessionSummary> SwitcherSessions => _sessions.Value
+        .Where(s => SwitcherCatalog.Matches(_switcherQuery.Value, s.Title, s.Id))
+        .ToList();
+    public IReadOnlyList<string> SwitcherSettings => _settingsTabs
+        .Where(t => SwitcherCatalog.Matches(_switcherQuery.Value, t, T("settings.tab." + t)))
+        .ToList();
+    public bool SwitcherHasResults => SwitcherTab switch
+    {
+        "commands" => SwitcherCommands.Count > 0,
+        "sessions" => SwitcherSessions.Count > 0,
+        "settings" => SwitcherSettings.Count > 0,
+        _ => SwitcherCommands.Count > 0 || SwitcherSessions.Count > 0 || SwitcherSettings.Count > 0,
+    };
+    public IReadOnlyList<string> ShortcutSections => ShortcutCatalog.Sections;
+    public IReadOnlyList<ShortcutEntry> ShortcutsBySection(string section) => ShortcutCatalog.BySection(section);
     public IReadOnlyList<ProviderPreset> Providers => _providers;
     public IReadOnlyList<string> ProviderModels => ProviderCatalog.Get(_providerId.Value).Models;
 
@@ -575,6 +603,53 @@ public sealed class MainViewModel
     }
 
     public void SelectSettingsTab(string tab) => _settingsTab.Value = tab;
+
+    public void OpenSwitcher()
+    {
+        _switcherQuery.Value = "";
+        _switcherTab.Value = "all";
+        _showSwitcher.Value = true;
+    }
+
+    public void CloseSwitcher() => _showSwitcher.Value = false;
+    public void Noop() { }
+
+    public void SelectSwitcherTab(string tab) => _switcherTab.Value = tab;
+
+    public string SwitcherTabClass(string tab) =>
+        _switcherTab.Value == tab ? "switcher-tab selected" : "switcher-tab";
+
+    public void ExecuteSwitcherCommand(string id)
+    {
+        CloseSwitcher();
+        switch (id)
+        {
+            case "new-session": NewSession(); break;
+            case "toggle-mode": SetMode(_mode.Value == AgentKind.Build ? AgentKind.Plan : AgentKind.Build); break;
+            case "toggle-terminal": ToggleTerminal(); break;
+            case "open-settings": OpenSettings(); break;
+            case "open-permissions": OpenSettings(); SelectSettingsTab("permissions"); break;
+            case "export-session": ExecuteSlashCommand("/export"); break;
+            case "clear-timeline": ExecuteSlashCommand("/clear"); break;
+            case "toggle-theme": CycleTheme(); break;
+            case "toggle-auto-accept": ToggleAutoAccept(); break;
+            case "refresh-sessions": RefreshSessions(); break;
+            case "stop-run": CancelRun(); break;
+        }
+    }
+
+    public void OpenSwitcherSession(string id)
+    {
+        CloseSwitcher();
+        ResumeSession(id);
+    }
+
+    public void OpenSwitcherSetting(string tab)
+    {
+        CloseSwitcher();
+        OpenSettings();
+        SelectSettingsTab(tab);
+    }
 
     public void CycleTheme()
     {

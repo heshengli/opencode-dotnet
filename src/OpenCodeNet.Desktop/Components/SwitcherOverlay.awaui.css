@@ -1,0 +1,110 @@
+.switcher-overlay {
+position: absolute;
+        inset: 0;
+        z-index: 120;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 12%;
+        background-color: rgba(15, 23, 42, 0.5);
+}
+
+.switcher-window {
+width: 620px;
+        max-width: 92%;
+        max-height: 70%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 14px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: var(--aw-surface, #ffffff);
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.35);
+}
+
+.switcher-search-row {
+display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--aw-border, #e2e8f0);
+}
+
+.switcher-input {
+flex: 1;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: var(--aw-surface-subtle, #f8fafc);
+        color: var(--aw-text, #0f172a);
+        font-size: 13px;
+}
+
+.ghost {
+height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: transparent;
+        font-size: 11px;
+        font-weight: 600;
+}
+
+.switcher-tabs {
+display: flex;
+        gap: 4px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--aw-border, #e2e8f0);
+}
+
+.switcher-tab {
+height: 28px;
+        padding: 0 12px;
+        border-radius: 7px;
+        background-color: transparent;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.switcher-tab.selected {
+color: #ffffff;
+        background-color: #4f46e5;
+}
+
+.switcher-results {
+display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px;
+        overflow-y: auto;
+}
+
+.switcher-item {
+display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background-color: transparent;
+}
+
+.switcher-item-title {
+font-size: 13px;
+        font-weight: 600;
+}
+
+.switcher-item-desc {
+font-size: 11px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.switcher-empty {
+padding: 28px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--aw-text-muted, #64748b);
+}

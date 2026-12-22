@@ -16,6 +16,7 @@
         </div>
     </div>
     <SettingsOverlay Vm="Vm" />
+    <SwitcherOverlay Vm="Vm" />
 </div>
 
 

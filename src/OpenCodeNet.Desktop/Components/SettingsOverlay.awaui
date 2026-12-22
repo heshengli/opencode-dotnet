@@ -4,8 +4,8 @@
         <div class="settings-window">
             <div class="settings-nav">
                     <Button Class="settings-back" @onclick="Vm.CloseSettings">@Vm.T("action.backToApp")</Button>
-                    <div class="settings-search">@Vm.T("label.search")</div>
-                    @foreach (var tab in Vm.SettingsTabs)
+                    <input class="settings-search" @bind="Vm.SettingsSearch" placeholder="@Vm.T("settings.search")" />
+                    @foreach (var tab in Vm.FilteredSettingsTabs)
                     {
                         <Button @key="tab" Class="@Vm.SettingsTabClass(tab)" @onclick="() => Vm.SelectSettingsTab(tab)">@Vm.SettingsTabLabel(tab)</Button>
                     }
@@ -32,6 +32,14 @@
                 else if (Vm.SettingsTab == "models")
                 {
                     <ModelsPanel Vm="Vm" />
+                }
+                else if (Vm.SettingsTab == "shortcuts")
+                {
+                    <ShortcutsPanel Vm="Vm" />
+                }
+                else if (Vm.SettingsTab == "about")
+                {
+                    <AboutPanel Vm="Vm" />
                 }
                 else
                 {

@@ -68,6 +68,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 发送消息后，AgentLoop 的 Step / AssistantDelta / ToolCall / ToolResult / Compacted 事件会实时映射到时间线；流式增量会追加到同一条消息气泡。
 - 写操作触发权限弹窗：拒绝 / 仅本次 / 本会话总是允许；停止按钮会取消当前运行。
 - 输入框输入 `/` 弹出 OpenCode 风格命令建议：`/help` `/clear` `/new` `/mode` `/terminal` `/settings` `/permissions` `/status` `/export`；偏好设置新增"权限"分类，可视化管理 allow/ask/deny 规则。
+- 顶部栏 `⌘K 命令面板` 提供统一搜索（全部 / 命令 / 会话 / 设置）；偏好设置支持实时搜索过滤分类，并补齐快捷键表与关于页。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
 - UI 支持简体中文 / English 两种语言，语言切换即时生效并写入 `.opencode-net/desktop-settings.json`；资源表缺失键自动回退中文。
@@ -95,7 +96,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v2.6）
+## 2. 它现在能做什么（v2.7）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -112,6 +113,7 @@ OpenCode Free 免费模型预设：
 | 配置 | `opencode-net.json`（model、baseUrl、apiKeyEnv、maxSteps、permission） | `Core/Config/ConfigLoader.cs` |
 | AwAUI 桌面端 | 会话列表 + 消息时间线 + BUILD/PLAN 切换 + 权限弹窗 + 停止/恢复/新建会话 | `Desktop/Views/MainPage.awaui` + `Desktop/Components/*` + `Program.cs` |
 | OpenCode 风格 UI 增强 | 斜杠命令（`/help` `/clear` `/mode` `/permissions` `/export` 等）+ 命令建议面板 + 权限规则可视化管理 + 队列提示 + 终端运行态 | `Desktop/ViewModels/SlashCommandCatalog.cs` + `Components/PermissionsPanel.awaui` + `ComposerBar.awaui` |
+| 统一命令面板与设置检索 | `⌘K` 命令面板（全部/命令/会话/设置四类，静态 order 表）+ 设置页实时搜索过滤 + 快捷键表 + 关于页（参考 OpenCode `features/switcher` 与 `keymap`） | `Desktop/ViewModels/SwitcherCatalog.cs` + `ShortcutCatalog.cs` + `Components/SwitcherOverlay.awaui` |
 | 偏好设置 | 主题、布局、语言、新会话位置、工作树、自动接受权限、显示智能体、后续消息行为 | `Desktop/DesktopSettings.cs` + `Desktop/ViewModels/MainViewModel.cs` |
 | 供应商/模型对接 | 10 个 OpenAI 兼容预设（含 OpenCode Free 免费模型）+ 自定义端点；写回 `opencode-net.json`，测试连接，保存并热应用 | `Desktop/ProviderCatalog.cs` + `Core/Config/ConfigLoader.cs` |
 | UI 国际化 | 简体中文 / English，设置页即时切换，状态消息与设置项全部走资源键，缺失键回退中文 | `Desktop/UiText.cs` + `Desktop/Components/*` + `Desktop/ViewModels/MainViewModel.cs` |
@@ -242,7 +244,7 @@ opencode-dotnet/
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/OpenCodeNet.Tests/       # 65 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令）
+├─ tests/OpenCodeNet.Tests/       # 69 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```

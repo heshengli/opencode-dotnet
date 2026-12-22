@@ -1,0 +1,42 @@
+.about-panel {
+display: flex;
+        flex-direction: column;
+}
+
+.about-card {
+display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        max-width: 520px;
+        padding: 28px;
+        border-radius: 14px;
+        border: 1px solid var(--aw-border, #e2e8f0);
+}
+
+.about-brand {
+padding: 6px 12px;
+        border-radius: 8px;
+        background-color: #4f46e5;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+}
+
+.about-title {
+font-size: 20px;
+        font-weight: 700;
+}
+
+.about-line {
+font-size: 12px;
+        font-weight: 600;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.about-desc {
+font-size: 12px;
+        line-height: 1.6;
+        color: var(--aw-text-muted, #64748b);
+}
