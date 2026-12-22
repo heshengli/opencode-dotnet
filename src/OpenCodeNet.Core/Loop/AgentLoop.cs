@@ -68,6 +68,14 @@ public sealed class AgentLoop
                     : await _model.CompleteAsync(request, specs, cancellationToken);
             }
             catch (OperationCanceledException) { throw; }
+            catch (ModelHttpException ex) when (ex.ErrorCode == "FreeUsageLimitError" || ex.StatusCode == 429)
+            {
+                var message = ex.ErrorCode == "FreeUsageLimitError"
+                    ? "OpenCode Free 免费额度已用尽或当前客户端不受支持：免费模型仅限 OpenCode 官方客户端使用；" +
+                      "请登录 OpenCode 账号、订阅 OpenCode Go，或在「提供商 / 模型」页切换到其它可用模型（如 OpenAI / DeepSeek / Ollama）。"
+                    : "模型请求过于频繁或额度不足（429），请稍后重试或更换模型。";
+                return new AgentRunResult(message, step, false, new TokenUsage(totalInput, totalOutput), Failed: true);
+            }
             catch (Exception ex)
             {
                 var message = $"模型调用失败: {ex.Message}";

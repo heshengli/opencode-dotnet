@@ -69,6 +69,11 @@ public interface IStreamingChatModel : IChatModel
 public sealed class ModelHttpException : Exception
 {
     public int StatusCode { get; }
+    public string? ErrorCode { get; }
 
-    public ModelHttpException(int statusCode, string message) : base(message) => StatusCode = statusCode;
+    public ModelHttpException(int statusCode, string message, string? errorCode = null) : base(message)
+    {
+        StatusCode = statusCode;
+        ErrorCode = errorCode;
+    }
 }

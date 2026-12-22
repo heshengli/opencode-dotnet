@@ -72,13 +72,17 @@ public sealed class OpenAiCompatibleModel : IStreamingChatModel
                     return ParseResponse(text);
 
                 var status = (int)response.StatusCode;
+                var errorCode = ExtractErrorCode(text);
+                // 确定性错误（如 FreeUsageLimitError）重试无意义，直接失败
+                if (status == 429 && errorCode is not null)
+                    throw new ModelHttpException(status, $"模型接口返回 {status}: {Truncate(text, 600)}", errorCode);
                 if ((status == 429 || status >= 500) && attempt < maxAttempts)
                 {
                     await Task.Delay(800 * attempt, cancellationToken);
                     continue;
                 }
 
-                throw new ModelHttpException(status, $"模型接口返回 {status}: {Truncate(text, 600)}");
+                throw new ModelHttpException(status, $"模型接口返回 {status}: {Truncate(text, 600)}", errorCode);
             }
         }
     }
@@ -121,12 +125,15 @@ public sealed class OpenAiCompatibleModel : IStreamingChatModel
                 {
                     var status = (int)response.StatusCode;
                     var errorText = await response.Content.ReadAsStringAsync(cancellationToken);
+                    var errorCode = ExtractErrorCode(errorText);
+                    if (status == 429 && errorCode is not null)
+                        throw new ModelHttpException(status, $"模型接口返回 {status}: {Truncate(errorText, 600)}", errorCode);
                     if ((status == 429 || status >= 500) && attempt < maxAttempts)
                     {
                         await Task.Delay(800 * attempt, cancellationToken);
                         continue;
                     }
-                    throw new ModelHttpException(status, $"模型接口返回 {status}: {Truncate(errorText, 600)}");
+                    throw new ModelHttpException(status, $"模型接口返回 {status}: {Truncate(errorText, 600)}", errorCode);
                 }
 
                 return await ParseStreamAsync(response, onDelta, cancellationToken);
@@ -351,6 +358,31 @@ public sealed class OpenAiCompatibleModel : IStreamingChatModel
         }
 
         return new AssistantTurn(content, calls, usage);
+    }
+
+    /// <summary>从 OpenAI 风格错误体 {"error":{"type":"..."}} 中提取机器可读错误码。</summary>
+    private static string? ExtractErrorCode(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                if (root.TryGetProperty("error", out var err) && err.ValueKind == JsonValueKind.Object)
+                {
+                    if (err.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String)
+                        return t.GetString();
+                    if (err.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
+                        return c.GetString();
+                }
+                if (root.TryGetProperty("type", out var rt) && rt.ValueKind == JsonValueKind.String)
+                    return rt.GetString();
+            }
+        }
+        catch (JsonException) { }
+        return null;
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";

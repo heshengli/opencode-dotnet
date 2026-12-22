@@ -1022,6 +1022,9 @@ public sealed class MainViewModel
             var baseUrl = string.IsNullOrWhiteSpace(config.BaseUrl) ? "https://api.openai.com/v1" : config.BaseUrl!;
             var apiKeyEnv = config.ApiKeyEnv;
             var apiKey = string.IsNullOrWhiteSpace(apiKeyEnv) ? null : Environment.GetEnvironmentVariable(apiKeyEnv);
+            var isOpenCodeFree = ProviderCatalog.Detect(baseUrl).Id == "opencode-free";
+            if (isOpenCodeFree)
+                apiKey = string.IsNullOrEmpty(apiKey) ? (_accountStore?.Load().EffectiveToken ?? "public") : apiKey;
             if (!IsLocalEndpoint(baseUrl) && string.IsNullOrEmpty(apiKey))
             {
                 _testResult.Value = Tf("status.testMissingKey", apiKeyEnv ?? "OPENAI_API_KEY");
@@ -1044,9 +1047,12 @@ public sealed class MainViewModel
         }
         catch (Exception ex)
         {
-            _testResult.Value = ex is ModelHttpException { StatusCode: 403 }
-                ? T("status.opencode403")
-                : Tf("status.testFailed", ex.Message);
+            _testResult.Value = ex switch
+            {
+                ModelHttpException { ErrorCode: "FreeUsageLimitError" } => T("status.opencodeFreeLimit"),
+                ModelHttpException { StatusCode: 403 } => T("status.opencode403"),
+                _ => Tf("status.testFailed", ex.Message),
+            };
         }
     }
 
