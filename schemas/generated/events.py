@@ -62,7 +62,7 @@ def validate_run_claimed_v1(payload: dict[str, Any]) -> list[str]:
 @dataclass
 class RunClaimedV2Payload:
     owner_id: str
-    lease_until: Optional[str]
+    lease_until: str
 
 def validate_run_claimed_v2(payload: dict[str, Any]) -> list[str]:
     errors: list[str] = []
@@ -113,7 +113,6 @@ def validate_run_enqueued_v1(payload: dict[str, Any]) -> list[str]:
     if "Id" not in payload: errors.append("Id: missing")
     if "Delivery" not in payload: errors.append("Delivery: missing")
     if "Text" not in payload: errors.append("Text: missing")
-    if "EnqueuedAt" not in payload: errors.append("EnqueuedAt: missing")
     return errors
 
 @dataclass

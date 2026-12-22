@@ -66,7 +66,7 @@ export function validateRunClaimedV1(payload: unknown): string[] {
 
 export interface RunClaimedV2Payload {
   ownerId: string;
-  leaseUntil: string | undefined;
+  leaseUntil: string;
 }
 
 export function validateRunClaimedV2(payload: unknown): string[] {
@@ -132,7 +132,6 @@ export function validateRunEnqueuedV1(payload: unknown): string[] {
   if (!('Id' in record)) errors.push('Id: missing');
   if (!('Delivery' in record)) errors.push('Delivery: missing');
   if (!('Text' in record)) errors.push('Text: missing');
-  if (!('EnqueuedAt' in record)) errors.push('EnqueuedAt: missing');
   return errors;
 }
 

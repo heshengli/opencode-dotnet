@@ -50,7 +50,7 @@ public sealed record RunArchivedV1Payload
 public sealed record RunClaimedV2Payload
 {
     [property: JsonPropertyName("ownerId")] public string OwnerId { get; init; }
-    [property: JsonPropertyName("leaseUntil")] public DateTimeOffset? LeaseUntil { get; init; }
+    [property: JsonPropertyName("leaseUntil")] public DateTimeOffset LeaseUntil { get; init; }
 }
 
 public sealed record RunCompactedV1Payload
@@ -179,7 +179,6 @@ public static class GeneratedValidators
         if (!doc.RootElement.TryGetProperty("Id", out _)) errors.Add("Id: missing");
         if (!doc.RootElement.TryGetProperty("Delivery", out _)) errors.Add("Delivery: missing");
         if (!doc.RootElement.TryGetProperty("Text", out _)) errors.Add("Text: missing");
-        if (!doc.RootElement.TryGetProperty("EnqueuedAt", out _)) errors.Add("EnqueuedAt: missing");
         return errors;
     }
 

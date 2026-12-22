@@ -57,7 +57,7 @@
       "requiredFields": ["ownerId", "leaseUntil"],
       "fields": [
         { "name": "ownerId", "type": "string", "required": true },
-        { "name": "leaseUntil", "type": "datetime", "required": false }
+        { "name": "leaseUntil", "type": "datetime", "required": true }
       ]
     },
     {

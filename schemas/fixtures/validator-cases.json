@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "claimed-v2-valid",
+      "validator": "RunClaimedV2",
+      "type": "run.claimed",
+      "version": 2,
+      "payload": { "ownerId": "proc-A", "leaseUntil": "2026-12-22T12:00:00Z" },
+      "valid": true,
+      "missing": []
+    },
+    {
+      "name": "claimed-v2-missing-owner",
+      "validator": "RunClaimedV2",
+      "type": "run.claimed",
+      "version": 2,
+      "payload": { "leaseUntil": "2026-12-22T12:00:00Z" },
+      "valid": false,
+      "missing": ["ownerId"]
+    },
+    {
+      "name": "enqueued-v1-valid",
+      "validator": "RunEnqueuedV1",
+      "type": "run.enqueued",
+      "version": 1,
+      "payload": { "Id": "r1", "Delivery": 0, "Text": "hello" },
+      "valid": true,
+      "missing": []
+    },
+    {
+      "name": "enqueued-v1-missing-text",
+      "validator": "RunEnqueuedV1",
+      "type": "run.enqueued",
+      "version": 1,
+      "payload": { "Id": "r1", "Delivery": 0 },
+      "valid": false,
+      "missing": ["Text"]
+    },
+    {
+      "name": "delivered-v2-valid",
+      "validator": "RunDeliveredV2",
+      "type": "run.delivered",
+      "version": 2,
+      "payload": { "requestId": "r1", "ownerId": "proc-A" },
+      "valid": true,
+      "missing": []
+    },
+    {
+      "name": "delivered-v2-missing-owner",
+      "validator": "RunDeliveredV2",
+      "type": "run.delivered",
+      "version": 2,
+      "payload": { "requestId": "r1" },
+      "valid": false,
+      "missing": ["ownerId"]
+    }
+  ]
+}

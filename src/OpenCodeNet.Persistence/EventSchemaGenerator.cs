@@ -90,8 +90,8 @@ public static class EventSchemaGenerator
             sb.AppendLine("  const errors: string[] = [];");
             sb.AppendLine("  if (typeof payload !== 'object' || payload === null) return ['payload is not an object'];");
             sb.AppendLine("  const record = payload as Record<string, unknown>;");
-            foreach (var field in ev.Fields ?? [])
-                sb.AppendLine($"  if (!('{field.Name}' in record)) errors.push('{field.Name}: missing');");
+            foreach (var field in ev.RequiredFields)
+                sb.AppendLine($"  if (!('{field}' in record)) errors.push('{field}: missing');");
             sb.AppendLine("  return errors;");
             sb.AppendLine("}");
             sb.AppendLine();
@@ -128,8 +128,8 @@ public static class EventSchemaGenerator
             sb.AppendLine();
             sb.AppendLine($"def validate_{ToSnake(Identifier(ev.Type, ev.Version))}(payload: dict[str, Any]) -> list[str]:");
             sb.AppendLine("    errors: list[str] = []");
-            foreach (var field in fields)
-                sb.AppendLine($"    if \"{field.Name}\" not in payload: errors.append(\"{field.Name}: missing\")");
+            foreach (var field in ev.RequiredFields)
+                sb.AppendLine($"    if \"{field}\" not in payload: errors.append(\"{field}: missing\")");
             sb.AppendLine("    return errors");
             sb.AppendLine();
         }
@@ -186,8 +186,8 @@ public static class EventSchemaGenerator
             sb.AppendLine("    {");
             sb.AppendLine("        var errors = new List<string>();");
             sb.AppendLine("        using var doc = JsonDocument.Parse(json);");
-            foreach (var field in ev.Fields ?? [])
-                sb.AppendLine($"        if (!doc.RootElement.TryGetProperty(\"{field.Name}\", out _)) errors.Add(\"{field.Name}: missing\");");
+            foreach (var field in ev.RequiredFields)
+                sb.AppendLine($"        if (!doc.RootElement.TryGetProperty(\"{field}\", out _)) errors.Add(\"{field}: missing\");");
             sb.AppendLine("        return errors;");
             sb.AppendLine("    }");
             sb.AppendLine();
