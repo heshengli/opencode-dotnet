@@ -55,7 +55,9 @@ public sealed class ServerAgentRunner
         });
 
         var tools = new ToolRegistry(BuiltInTools.CreateAll());
-        var permissions = PermissionService.FromConfig(config.Permission);
+        var permissions = PermissionService.FromConfig(
+            config.Permission,
+            new PermissionRuleStore(_workspace.Root).List());
         var options = new AgentLoopOptions { MaxSteps = config.MaxSteps ?? 30 };
         var loop = new AgentLoop(model, tools, permissions, _workspace.Root, options);
         var prompt = PromptBuilder.Build(kind, _workspace.Root, ConfigLoader.LoadAgentsMd(_workspace.Root));

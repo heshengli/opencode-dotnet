@@ -346,7 +346,9 @@ public sealed class MainViewModel
         });
 
         var tools = new ToolRegistry(BuiltInTools.CreateAll());
-        var permissions = PermissionService.FromConfig(config.Permission);
+        var permissions = PermissionService.FromConfig(
+            config.Permission,
+            new PermissionRuleStore(_workspace.Value).List());
         var loopOptions = new AgentLoopOptions { MaxSteps = config.MaxSteps ?? 30 };
         _loop = new AgentLoop(chatModel, tools, permissions, _workspace.Value, loopOptions);
 

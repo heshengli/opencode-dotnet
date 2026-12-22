@@ -34,6 +34,9 @@ if (args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal))
     if (subcommand is "api")
         return await RunApiCommandAsync(args[1..]);
 
+    if (subcommand is "permission")
+        return await RunPermissionCommandAsync(args[1..], workspace);
+
     if (subcommand is "session" or "sessions" or "models" or "agents" or "status" or "debug")
         return await RunSubCommandAsync(subcommand, args[1..], workspace);
 }
@@ -113,7 +116,7 @@ IChatModel chatModel = new OpenAiCompatibleModel(http, new OpenAiModelOptions
 });
 
 var tools = new ToolRegistry(BuiltInTools.CreateAll());
-var permissions = PermissionService.FromConfig(config.Permission);
+var permissions = PermissionService.FromConfig(config.Permission, new PermissionRuleStore(workspace).List());
 var loopOptions = new AgentLoopOptions { MaxSteps = config.MaxSteps ?? 30 };
 var loop = new AgentLoop(chatModel, tools, permissions, workspace, loopOptions);
 var agentsMd = ConfigLoader.LoadAgentsMd(workspace);
@@ -502,6 +505,57 @@ async Task<int> RunApiCommandAsync(string[] rest)
     }
 }
 
+async Task<int> RunPermissionCommandAsync(string[] rest, string ws)
+{
+    var store = new PermissionRuleStore(ws);
+    var json = rest.Contains("--json", StringComparer.OrdinalIgnoreCase);
+    var action = rest.Length == 0 ? "list" : rest[0].ToLowerInvariant();
+
+    if (action is "list")
+    {
+        var rules = store.List();
+        if (json) PrintJson(rules);
+        else if (rules.Count == 0) Console.WriteLine("还没有保存的权限规则。");
+        else foreach (var rule in rules)
+            Console.WriteLine($"  {rule.Id}  {rule.Tool,-8} {rule.Behavior,-5}  {rule.Pattern}  {rule.Note}");
+        return 0;
+    }
+
+    if (action is "add")
+    {
+        if (rest.Length < 4 || !PermissionService.TryParse(rest[3], out var behavior))
+        {
+            Console.Error.WriteLine("用法: permission add <tool> <pattern> <allow|ask|deny> [--note text]");
+            return 1;
+        }
+        string? note = null;
+        var noteIndex = Array.FindIndex(rest, x => x is "--note");
+        if (noteIndex >= 0 && noteIndex + 1 < rest.Length) note = rest[noteIndex + 1];
+        var rule = store.Add(rest[1], rest[2], behavior, note);
+        if (json) PrintJson(rule);
+        else Console.WriteLine($"已添加规则 {rule.Id}");
+        return 0;
+    }
+
+    if (action is "remove")
+    {
+        if (rest.Length < 2) { Console.Error.WriteLine("用法: permission remove <id>"); return 1; }
+        var ok = store.Remove(rest[1]);
+        Console.WriteLine(ok ? $"已删除规则 {rest[1]}" : $"找不到规则 {rest[1]}");
+        return ok ? 0 : 1;
+    }
+
+    if (action is "clear")
+    {
+        store.Clear();
+        Console.WriteLine("已清空权限规则。");
+        return 0;
+    }
+
+    Console.Error.WriteLine($"未知 permission 子命令: {action}（list/add/remove/clear）");
+    return 1;
+}
+
 async Task<int> RunSubCommandAsync(string command, string[] rest, string ws)
 {
     var json = rest.Contains("--json", StringComparer.OrdinalIgnoreCase);
@@ -738,6 +792,7 @@ void PrintHelpText()
     子命令:
       session list [-n N] [--json]    列出会话
       session stats [--json]          会话统计
+      permission list|add|remove|clear  管理持久化权限规则
       session delete <id>             删除会话
       session export <id> [--out f]   导出会话 JSON
       session import <file>           导入会话 JSON

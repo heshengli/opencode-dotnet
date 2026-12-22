@@ -29,18 +29,24 @@ public enum PermissionDecision
 public sealed class PermissionService
 {
     private readonly Dictionary<string, List<PermissionRule>> _rules;
+    private readonly IReadOnlyList<SavedPermissionRule> _savedRules;
     private readonly HashSet<string> _alwaysAllowed = new(StringComparer.Ordinal);
 
-    public PermissionService(Dictionary<string, List<PermissionRule>>? rules = null)
+    public PermissionService(
+        Dictionary<string, List<PermissionRule>>? rules = null,
+        IReadOnlyList<SavedPermissionRule>? savedRules = null)
     {
         _rules = rules is null
             ? new Dictionary<string, List<PermissionRule>>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, List<PermissionRule>>(rules, StringComparer.OrdinalIgnoreCase);
+        _savedRules = savedRules ?? [];
     }
 
     /// <summary>解析 opencode-net.json 的 permission 字段：
     /// "read": "allow" 或 "bash": { "git *": "allow", "*": "ask" }。规则按 JSON 中出现的顺序匹配，先匹配先生效。</summary>
-    public static PermissionService FromConfig(JsonElement? permission)
+    public static PermissionService FromConfig(
+        JsonElement? permission,
+        IReadOnlyList<SavedPermissionRule>? savedRules = null)
     {
         var rules = new Dictionary<string, List<PermissionRule>>(StringComparer.OrdinalIgnoreCase);
         if (permission is { ValueKind: JsonValueKind.Object } obj)
@@ -65,7 +71,7 @@ public sealed class PermissionService
                 rules[prop.Name] = list;
             }
         }
-        return new PermissionService(rules);
+        return new PermissionService(rules, savedRules);
     }
 
     public static bool TryParse(string? value, out PermissionBehavior behavior)
@@ -87,14 +93,23 @@ public sealed class PermissionService
         // 2) 本次会话已选"总是允许"
         if (_alwaysAllowed.Contains(Key(toolName, fingerprint))) return PermissionBehavior.Allow;
 
-        // 3) 配置规则
+        // 3) 持久化规则（后添加者优先匹配）
+        for (var i = _savedRules.Count - 1; i >= 0; i--)
+        {
+            var saved = _savedRules[i];
+            if (string.Equals(saved.Tool, toolName, StringComparison.OrdinalIgnoreCase) &&
+                Wildcard.IsMatch(saved.Pattern, fingerprint))
+                return saved.Behavior;
+        }
+
+        // 4) 配置规则
         if (_rules.TryGetValue(toolName, out var list))
         {
             foreach (var rule in list)
                 if (Wildcard.IsMatch(rule.Pattern, fingerprint)) return rule.Behavior;
         }
 
-        // 4) 默认：只读放行，其余都问
+        // 5) 默认：只读放行，其余都问
         return isReadOnly ? PermissionBehavior.Allow : PermissionBehavior.Ask;
     }
 

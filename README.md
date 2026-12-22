@@ -40,6 +40,8 @@ dotnet run --project src/OpenCodeNet.Cli -- agents
 dotnet run --project src/OpenCodeNet.Cli -- models --provider opencode-free
 dotnet run --project src/OpenCodeNet.Cli -- session list -n 10 --json
 dotnet run --project src/OpenCodeNet.Cli -- session stats
+dotnet run --project src/OpenCodeNet.Cli -- permission list
+dotnet run --project src/OpenCodeNet.Cli -- permission add bash "git status*" allow --note "safe git"
 dotnet run --project src/OpenCodeNet.Cli -- status
 dotnet run --project src/OpenCodeNet.Cli -- debug paths
 dotnet run --project src/OpenCodeNet.Cli -- debug recovery --session drill
@@ -81,6 +83,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - `SchemaTypeMap` 提供 C#/TypeScript/Python 的统一类型映射，避免多语言契约漂移。
 - `schemas/fixtures/validator-cases.json` 提供跨语言 validator 夹具，测试实际运行生成的 TypeScript/Python validator 并与 C# 校验结果逐项对比。
 - 旧事件可归档到 `run_events_archive`，再通过快照压缩并跨归档完整重放。
+- 权限规则可持久化到 `.opencode-net/permission-rules.json`，CLI 通过 `permission list/add/remove/clear` 管理，规则优先于配置规则生效。
 
 OpenCode Free 免费模型预设：
 
@@ -91,13 +94,13 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v2.4）
+## 2. 它现在能做什么（v2.5）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
 | Agent 主循环 | 模型调用 → 工具调用 → 权限决策 → 执行 → 结果回填 → 直至最终答复/步数上限 | `Core/Loop/AgentLoop.cs` |
 | 6 个工具 | `read` `write` `edit` `bash` `glob` `grep`（含路径越界防护、二进制检测、超时与输出截断） | `Core/Tools/*.cs` |
-| 权限系统 | Plan 只读硬拒绝 / allow-ask-deny 规则（按工具 + 通配符指纹）/ 会话内"总是允许" | `Core/Permissions/PermissionService.cs` |
+| 权限系统 | Plan 只读硬拒绝 / allow-ask-deny 规则（按工具 + 通配符指纹）/ 会话内"总是允许" / 持久化规则 | `Core/Permissions/PermissionService.cs` + `PermissionRuleStore.cs` |
 | 双 Agent 模式 | `build`（可写） / `plan`（只读，且不向模型暴露写工具，双重保险） | `Core/Agents/Agents.cs` |
 | 会话持久化 | `.opencode-net/sessions/{id}.json`，原子写入，支持 `/resume`、`/sessions` | `Core/Sessions/SessionStore.cs` |
 | 上下文压缩 | 超阈值时清理较早工具输出（保留最近 N 条），发出 `ContextCompacted` 事件 | `AgentLoop.CompactIfNeeded` |
@@ -237,7 +240,7 @@ opencode-dotnet/
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/OpenCodeNet.Tests/       # 58 个 xUnit 测试（工具/权限/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性）
+├─ tests/OpenCodeNet.Tests/       # 61 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```
