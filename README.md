@@ -236,7 +236,12 @@ opencode-dotnet/
 ├─ schemas/run-events.json        # 事件 schema 单一事实源
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
+├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
 ├─ tests/OpenCodeNet.Tests/       # 58 个 xUnit 测试（工具/权限/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```
+
+## 相关规范
+
+- [跨语言 Schema 治理规范](docs/SCHEMA_GOVERNANCE.md)
