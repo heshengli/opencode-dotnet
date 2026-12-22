@@ -1,0 +1,9 @@
+<div class="ant-x-attachments">
+    @foreach (var file in Files)
+    {
+        <div @key="file" class="ant-x-attachment-item">📎 @file</div>
+    }
+</div>
+@code {
+    public IReadOnlyList<string> Files { get; set; } = [];
+}

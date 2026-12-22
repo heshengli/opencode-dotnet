@@ -82,6 +82,7 @@ public sealed class MainViewModel
     public readonly State<bool> _pinchZoom = new(true);
 
     public readonly State<bool> _showAntDesignGallery = new(false);
+    public readonly State<string> _antDesignGalleryTab = new("antd");
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
@@ -167,6 +168,11 @@ public sealed class MainViewModel
         .Where(t => SwitcherCatalog.Matches(_settingsSearch.Value, t, T("settings.tab." + t), t))
         .ToList();
     public bool ShowAntDesignGallery => _showAntDesignGallery.Value;
+    public string AntDesignGalleryTab => _antDesignGalleryTab.Value;
+    public IReadOnlyList<string> GalleryTabs { get; } = ["antd", "x"];
+    public string GalleryTabLabel(string tab) => tab == "x" ? "Ant Design X" : "Ant Design 6";
+    public string GalleryTabClass(string tab) => _antDesignGalleryTab.Value == tab ? "antd-gallery-tab selected" : "antd-gallery-tab";
+    public void SelectAntDesignGalleryTab(string tab) => _antDesignGalleryTab.Value = tab;
     public void OpenAntDesignGallery() => _showAntDesignGallery.Value = true;
     public void CloseAntDesignGallery() => _showAntDesignGallery.Value = false;
     public bool ShowSwitcher => _showSwitcher.Value;

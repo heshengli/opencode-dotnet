@@ -1,0 +1,10 @@
+<div class="ant-x-code">
+    <div class="ant-x-code-head">
+        <text class="ant-x-code-lang">@Language</text>
+    </div>
+    <text class="ant-x-code-body">@Code</text>
+</div>
+@code {
+    public string Language { get; set; } = "csharp";
+    public string Code { get; set; } = "";
+}

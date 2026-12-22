@@ -1,0 +1,11 @@
+<div class="ant-x-sources">
+    <text class="ant-x-sources-title">@Title</text>
+    @foreach (var source in Items)
+    {
+        <text @key="source" class="ant-x-source">↗ @source</text>
+    }
+</div>
+@code {
+    public string Title { get; set; } = "参考来源";
+    public IReadOnlyList<string> Items { get; set; } = [];
+}

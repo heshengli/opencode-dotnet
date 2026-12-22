@@ -1,0 +1,25 @@
+.ant-x-code {
+display: flex;
+        flex-direction: column;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-subtle);
+        overflow: hidden;
+}
+.ant-x-code-head {
+padding: 6px 12px;
+        border-bottom: 1px solid var(--ant-color-split);
+}
+.ant-x-code-lang {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+        font-family: var(--ant-font-family-code);
+}
+.ant-x-code-body {
+padding: 12px;
+        font-family: var(--ant-font-family-code);
+        font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text);
+        white-space: pre-wrap;
+        word-break: break-word;
+}

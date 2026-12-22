@@ -1,0 +1,14 @@
+<div class="ant-x-suggestion">
+    <text class="ant-x-suggestion-title">@Title</text>
+    <div class="ant-x-suggestion-list">
+        @foreach (var item in Items)
+        {
+            <div @key="item" class="ant-x-suggestion-item">@item</div>
+        }
+    </div>
+</div>
+@code {
+    public string Title { get; set; } = "快捷指令";
+    public IReadOnlyList<string> Items { get; set; } = [];
+    public Action<string>? OnSelect { get; set; }
+}

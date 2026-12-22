@@ -1,0 +1,21 @@
+.ant-x-suggestion {
+display: flex;
+        flex-direction: column;
+        gap: 6px;
+}
+.ant-x-suggestion-title {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}
+.ant-x-suggestion-list {
+display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+}
+.ant-x-suggestion-item {
+padding: 4px 10px;
+        border-radius: var(--ant-border-radius-sm);
+        background-color: var(--ant-color-fill-tertiary);
+        color: var(--ant-color-text-secondary);
+        font-size: var(--ant-font-size-sm);
+}

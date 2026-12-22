@@ -1,0 +1,55 @@
+.ant-x-bubble {
+display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 6px 0;
+}
+.ant-x-bubble-user { flex-direction: row-reverse; }
+.ant-x-bubble-avatar {
+width: 28px;
+        height: 28px;
+        min-width: 28px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--ant-color-primary);
+        color: var(--ant-color-primary-text-solid);
+        font-size: 11px;
+        font-weight: var(--ant-font-weight-strong);
+}
+.ant-x-bubble-user .ant-x-bubble-avatar {
+background-color: var(--ant-color-fill);
+        color: var(--ant-color-text);
+}
+.ant-x-bubble-body {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-width: 82%;
+}
+.ant-x-bubble-user .ant-x-bubble-body { align-items: flex-end; }
+.ant-x-bubble-meta {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}
+.ant-x-bubble-content {
+padding: 10px 14px;
+        border-radius: var(--ant-border-radius-lg);
+        background-color: var(--ant-color-fill-tertiary);
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size);
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+.ant-x-bubble-user .ant-x-bubble-content {
+background-color: var(--ant-color-primary-bg);
+        border: 1px solid var(--ant-color-primary-border);
+}
+.ant-x-bubble-outlined .ant-x-bubble-content {
+background-color: transparent;
+        border: 1px solid var(--ant-color-border);
+}
+.ant-x-bubble-shadow .ant-x-bubble-content {
+box-shadow: var(--ant-box-shadow-tertiary);
+}

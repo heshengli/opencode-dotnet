@@ -1,0 +1,14 @@
+<div class="ant-x-sender">
+    <input class="ant-x-sender-input" @bind="Value" placeholder="@Placeholder" />
+    <div class="ant-x-sender-actions">
+        <text class="ant-x-sender-hint">@Hint</text>
+        <div class="ant-x-sender-submit" @onclick="OnSubmit">@SubmitLabel</div>
+    </div>
+</div>
+@code {
+    public string Value { get; set; } = "";
+    public string Placeholder { get; set; } = "输入消息…";
+    public string Hint { get; set; } = "Enter 发送";
+    public string SubmitLabel { get; set; } = "发送";
+    public Action? OnSubmit { get; set; }
+}

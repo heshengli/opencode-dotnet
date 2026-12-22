@@ -1,0 +1,11 @@
+<div class="ant-x-filecard">
+    <text class="ant-x-filecard-icon">▤</text>
+    <div class="ant-x-filecard-meta">
+        <text class="ant-x-filecard-name">@Name</text>
+        <text class="ant-x-filecard-desc">@Description</text>
+    </div>
+</div>
+@code {
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+}

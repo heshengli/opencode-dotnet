@@ -1,0 +1,21 @@
+.ant-x-think {
+display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 14px;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-subtle);
+}
+.ant-x-think-head { display: flex; align-items: center; gap: 6px; }
+.ant-x-think-icon { color: var(--ant-color-primary); font-size: 13px; }
+.ant-x-think-title {
+font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text-secondary);
+}
+.ant-x-think-content {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+        white-space: pre-wrap;
+}

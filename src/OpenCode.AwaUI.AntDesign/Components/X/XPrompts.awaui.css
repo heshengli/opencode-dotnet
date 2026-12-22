@@ -1,0 +1,22 @@
+.ant-x-prompts {
+display: flex;
+        flex-direction: column;
+        gap: 8px;
+}
+.ant-x-prompts-title {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}
+.ant-x-prompts-list {
+display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+}
+.ant-x-prompts-item {
+padding: 8px 12px;
+        border-radius: var(--ant-border-radius-lg);
+        border: 1px solid var(--ant-color-border);
+        background-color: var(--ant-color-bg-container);
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size-sm);
+}

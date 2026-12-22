@@ -1,0 +1,14 @@
+<div class="ant-x-prompts">
+    <text class="ant-x-prompts-title">@Title</text>
+    <div class="ant-x-prompts-list">
+        @foreach (var item in Items)
+        {
+            <div @key="item" class="ant-x-prompts-item">@item</div>
+        }
+    </div>
+</div>
+@code {
+    public string Title { get; set; } = "试试这些提示";
+    public IReadOnlyList<string> Items { get; set; } = [];
+    public Action<string>? OnSelect { get; set; }
+}

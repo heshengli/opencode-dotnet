@@ -9,7 +9,7 @@
     <RootNamespace>OpenCode.AwaUI.AntDesign</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AwAUIMarkupNamespaces>OpenCode.AwaUI.AntDesign.Components</AwAUIMarkupNamespaces>
+    <AwAUIMarkupNamespaces>OpenCode.AwaUI.AntDesign.Components;OpenCode.AwaUI.AntDesign.Components.X</AwAUIMarkupNamespaces>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,26 @@
+.ant-x-conversations {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px;
+        border-radius: var(--ant-border-radius-lg);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-container);
+}
+.ant-x-conversations-title {
+font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text-tertiary);
+        padding: 4px 8px;
+}
+.ant-x-conversations-item {
+padding: 8px 10px;
+        border-radius: var(--ant-border-radius-base);
+        font-size: var(--ant-font-size);
+        color: var(--ant-color-text-secondary);
+}
+.ant-x-conversations-item.selected {
+background-color: var(--ant-control-item-bg-active);
+        color: var(--ant-color-primary-text);
+        font-weight: var(--ant-font-weight-strong);
+}

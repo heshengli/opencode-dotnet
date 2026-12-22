@@ -1,0 +1,10 @@
+<div class="ant-x-actions">
+    @foreach (var action in Items)
+    {
+        <div @key="action" class="ant-x-action">@action</div>
+    }
+</div>
+@code {
+    public IReadOnlyList<string> Items { get; set; } = [];
+    public Action<string>? OnAction { get; set; }
+}

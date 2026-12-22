@@ -1,0 +1,13 @@
+<div class="@Class">
+    <div class="ant-x-bubble-avatar">@(Role == "user" ? "U" : "A")</div>
+    <div class="ant-x-bubble-body">
+        <text class="ant-x-bubble-meta">@(Role == "user" ? "User" : "Assistant")</text>
+        <div class="ant-x-bubble-content">@Content</div>
+    </div>
+</div>
+@code {
+    public string Content { get; set; } = "";
+    public string Role { get; set; } = "assistant";
+    public string Variant { get; set; } = "filled";
+    public string Class => "ant-x-bubble ant-x-bubble-" + Role + " ant-x-bubble-" + Variant;
+}

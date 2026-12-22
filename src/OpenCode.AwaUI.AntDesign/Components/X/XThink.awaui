@@ -1,0 +1,12 @@
+<div class="ant-x-think">
+    <div class="ant-x-think-head">
+        <text class="ant-x-think-icon">◎</text>
+        <text class="ant-x-think-title">@Title · @Status</text>
+    </div>
+    <text class="ant-x-think-content">@Content</text>
+</div>
+@code {
+    public string Title { get; set; } = "思考过程";
+    public string Status { get; set; } = "已完成";
+    public string Content { get; set; } = "";
+}

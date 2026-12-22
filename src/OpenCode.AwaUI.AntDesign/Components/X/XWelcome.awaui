@@ -1,0 +1,9 @@
+<div class="ant-x-welcome">
+    <text class="ant-x-welcome-icon">✦</text>
+    <text class="ant-x-welcome-title">@Title</text>
+    <text class="ant-x-welcome-desc">@Description</text>
+</div>
+@code {
+    public string Title { get; set; } = "开始一个编码任务";
+    public string Description { get; set; } = "输入需求，我会帮你分析与实现。";
+}

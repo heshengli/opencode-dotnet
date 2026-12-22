@@ -1,0 +1,13 @@
+<div class="ant-x-notification ant-x-notification-@Type">
+    <text class="ant-x-notification-icon">@Icon</text>
+    <div class="ant-x-notification-body">
+        <text class="ant-x-notification-title">@Title</text>
+        <text class="ant-x-notification-desc">@Description</text>
+    </div>
+</div>
+@code {
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Type { get; set; } = "info";
+    public string Icon => Type switch { "success" => "✓", "error" => "✕", "warning" => "!", _ => "i" };
+}

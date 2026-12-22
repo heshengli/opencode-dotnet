@@ -1,0 +1,16 @@
+<div class="ant-x-conversations">
+    <text class="ant-x-conversations-title">@Title</text>
+    @foreach (var item in Items)
+    {
+        <div @key="item" class="@ItemClass(item)">@item</div>
+    }
+</div>
+@code {
+    public string Title { get; set; } = "Conversations";
+    public IReadOnlyList<string> Items { get; set; } = [];
+    public string Active { get; set; } = "";
+    public Action<string>? OnSelect { get; set; }
+    public string ItemClass(string item) => item == Active
+        ? "ant-x-conversations-item selected"
+        : "ant-x-conversations-item";
+}

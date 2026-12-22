@@ -1,0 +1,16 @@
+.ant-x-attachments {
+display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+}
+.ant-x-attachment-item {
+display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: var(--ant-border-radius-sm);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-subtle);
+        color: var(--ant-color-text-secondary);
+        font-size: var(--ant-font-size-sm);
+}

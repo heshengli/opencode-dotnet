@@ -1,0 +1,21 @@
+.ant-x-welcome {
+display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 32px 24px;
+        margin: auto;
+}
+.ant-x-welcome-icon {
+font-size: 30px;
+        color: var(--ant-color-primary);
+}
+.ant-x-welcome-title {
+font-size: var(--ant-font-size-heading-3);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text-heading);
+}
+.ant-x-welcome-desc {
+font-size: var(--ant-font-size);
+        color: var(--ant-color-text-description);
+}

@@ -1,0 +1,36 @@
+.ant-x-sender {
+display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: var(--ant-border-radius-lg);
+        border: 1px solid var(--ant-color-border);
+        background-color: var(--ant-color-bg-container);
+        box-shadow: var(--ant-box-shadow-tertiary);
+}
+.ant-x-sender-input {
+border: none;
+        outline: none;
+        background-color: transparent;
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size);
+        min-height: 28px;
+}
+.ant-x-sender-actions {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+}
+.ant-x-sender-hint {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-quaternary);
+}
+.ant-x-sender-submit {
+padding: 4px 14px;
+        border-radius: var(--ant-border-radius-base);
+        background-color: var(--ant-color-primary);
+        color: var(--ant-color-primary-text-solid);
+        font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        cursor: pointer;
+}

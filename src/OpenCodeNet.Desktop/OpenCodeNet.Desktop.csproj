@@ -10,7 +10,7 @@
     <AssemblyName>OpenCodeNet.Desktop</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AwAUIMarkupNamespaces>OpenCodeNet.Desktop.Components;OpenCode.AwaUI.AntDesign.Components</AwAUIMarkupNamespaces>
+    <AwAUIMarkupNamespaces>OpenCodeNet.Desktop.Components;OpenCode.AwaUI.AntDesign.Components;OpenCode.AwaUI.AntDesign.Components.X</AwAUIMarkupNamespaces>
   </PropertyGroup>
 
   <ItemGroup>

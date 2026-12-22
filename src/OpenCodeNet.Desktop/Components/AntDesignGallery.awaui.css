@@ -19,6 +19,29 @@ display: flex;
 .antd-gallery-title {
 font-size: 15px;
         font-weight: 700;
+        flex: 1;
+}
+
+.antd-gallery-tabs {
+display: flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 8px;
+        background-color: var(--aw-surface-subtle, #f1f5f9);
+}
+
+.antd-gallery-tab {
+padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--aw-text-muted, #64748b);
+        cursor: pointer;
+}
+
+.antd-gallery-tab.selected {
+color: #ffffff;
+        background-color: var(--ant-color-primary, #1677ff);
 }
 
 .ghost {

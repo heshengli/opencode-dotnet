@@ -1,0 +1,20 @@
+.ant-x-filecard {
+display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-container);
+}
+.ant-x-filecard-icon { font-size: 18px; color: var(--ant-color-primary); }
+.ant-x-filecard-meta { display: flex; flex-direction: column; gap: 2px; }
+.ant-x-filecard-name {
+font-size: var(--ant-font-size);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text);
+}
+.ant-x-filecard-desc {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}

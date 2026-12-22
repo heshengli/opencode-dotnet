@@ -1,0 +1,14 @@
+.ant-x-sources {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+}
+.ant-x-sources-title {
+font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text-tertiary);
+}
+.ant-x-source {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-link);
+}

@@ -1,0 +1,12 @@
+<div class="ant-x-chain">
+    @foreach (var step in Steps)
+    {
+        <div @key="step" class="ant-x-chain-step">
+            <text class="ant-x-chain-dot">●</text>
+            <text class="ant-x-chain-text">@step</text>
+        </div>
+    }
+</div>
+@code {
+    public IReadOnlyList<string> Steps { get; set; } = [];
+}

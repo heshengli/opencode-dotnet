@@ -19,6 +19,23 @@ public sealed class AntDesignLibraryTests
     }
 
     [Fact]
+    public void TokenStylesheet_AlignsWithAntDesign6SemanticTokens()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var css = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCode.AwaUI.AntDesign", "Styles", "antd-tokens.css"));
+
+        // Ant Design 6 纯 CSS 变量 + 语义化 Alias Token + 预设色板 + 动效体系
+        foreach (var token in new[]
+        {
+            "--ant-color-bg-mask:", "--ant-color-bg-spotlight:", "--ant-box-shadow-tertiary:",
+            "--ant-font-family-code:", "--ant-color-text-description:", "--ant-color-text-placeholder:",
+            "--ant-control-item-bg-active:", "--ant-border-radius-outer:", "--ant-motion-duration-fast:",
+            "--ant-blue:", "--ant-purple:", "--ant-gold:", "--ant-size-step:",
+        })
+            Assert.Contains(token, css);
+    }
+
+    [Fact]
     public void ComponentLibrary_ContainsCompleteComponentSet()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
@@ -37,6 +54,28 @@ public sealed class AntDesignLibraryTests
         {
             Assert.Contains(expected, names);
             Assert.True(File.Exists(Path.Combine(componentsDir, expected + ".awaui.css")), $"{expected} 缺少配套样式");
+        }
+    }
+
+    [Fact]
+    public void AntDesignX_ContainsAIScenarioComponents()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var xDir = Path.Combine(repoRoot, "src", "OpenCode.AwaUI.AntDesign", "Components", "X");
+        var names = Directory.GetFiles(xDir, "*.awaui")
+            .Select(Path.GetFileNameWithoutExtension)
+            .ToHashSet();
+
+        Assert.Equal(14, names.Count);
+        foreach (var expected in new[]
+        {
+            "XBubble", "XConversations", "XWelcome", "XPrompts", "XThink", "XThoughtChain",
+            "XSender", "XSuggestion", "XAttachments", "XActions", "XFileCard",
+            "XSources", "XNotification", "XCodeHighlighter",
+        })
+        {
+            Assert.Contains(expected, names);
+            Assert.True(File.Exists(Path.Combine(xDir, expected + ".awaui.css")), $"{expected} 缺少配套样式");
         }
     }
 
