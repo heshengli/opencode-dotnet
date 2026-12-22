@@ -1,7 +1,8 @@
 <div class="statusbar">
-                <text class="status-dot">●</text>
+                <text class="status-branch">dev/dev ●</text>
+                <text class="status-workspace">@Vm.WorkspaceFolder ⌄</text>
                 <text class="status-text">@Vm.Status</text>
-                <text class="status-right">@Vm.ModeLabel · @Vm.FollowUpLabel · @Vm.ThemeLabel · @Vm.Model</text>
+                <text class="status-right">@Vm.Workspace</text>
             </div>
 @code {
     public MainViewModel Vm { get; set; } = default!;

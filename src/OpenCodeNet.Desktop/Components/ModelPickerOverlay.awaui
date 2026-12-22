@@ -1,0 +1,40 @@
+@if (Vm.ShowModelPicker)
+{
+    <div class="model-picker-overlay" @onclick="Vm.CloseModelPicker">
+        <div class="model-picker" @onclick="Vm.Noop">
+            <input class="picker-search" @bind="Vm.ModelSearch" placeholder="@Vm.T("picker.search")" />
+
+            <div class="picker-group-label">@Vm.T("picker.favorites")</div>
+            <div class="picker-item" @onclick="Vm.SelectAutoModel">
+                <text class="picker-item-icon">✦</text>
+                <text class="picker-item-name">Auto · CodeBuddy</text>
+            </div>
+
+            <div class="picker-scroll">
+                <div class="picker-group-label spaced">@Vm.T("picker.recent")</div>
+                @foreach (var model in Vm.ModelPickerRecent)
+                {
+                    <div @key="model.Id" class="@Vm.ModelPickerItemClass(model.Id)" @onclick="() => Vm.SelectModelFromPicker(model.Id)">
+                        <text class="picker-item-icon">◇</text>
+                        <text class="picker-item-name">@model.Name</text>
+                        <text class="picker-item-provider">OpenCode API</text>
+                        @if (model.Free)
+                        {
+                            <text class="picker-free">@Vm.T("picker.free")</text>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="picker-effort">
+                @foreach (var level in Vm.EffortLevels)
+                {
+                    <div @key="level" class="@Vm.EffortClass(level)" @onclick="() => Vm.SetEffort(level)">@Vm.EffortLabel(level)</div>
+                }
+            </div>
+        </div>
+    </div>
+}
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

@@ -3,8 +3,11 @@
 <div class="timeline">
     @if (Vm.Lines.Count == 0)
     {
-        <XWelcome Title="@Vm.T("welcome.title")" Description="@Vm.T("welcome.hint2")" />
-        <XPrompts Title="@Vm.WelcomePromptsTitle" Items="@Vm.WelcomePrompts" />
+        <div class="welcome-stage">
+            <text class="welcome-watermark">OPENCODE</text>
+            <XWelcome Title="@Vm.T("welcome.title")" Description="@Vm.T("welcome.hint2")" />
+            <XPrompts Title="@Vm.WelcomePromptsTitle" Items="@Vm.WelcomePrompts" />
+        </div>
     }
     else
     {

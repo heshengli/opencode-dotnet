@@ -92,6 +92,12 @@ public sealed class AntDesignLibraryTests
 
         var composer = File.ReadAllText(Path.Combine(componentsDir, "ComposerBar.awaui"));
         Assert.Contains("XSender", composer);
+        Assert.Contains("TwoRow=\"true\"", composer);
+        Assert.Contains("OnOpenModelPicker", composer);
+
+        var picker = File.ReadAllText(Path.Combine(componentsDir, "ModelPickerOverlay.awaui"));
+        Assert.Contains("picker-search", picker);
+        Assert.Contains("picker-effort", picker);
     }
 
     [Fact]

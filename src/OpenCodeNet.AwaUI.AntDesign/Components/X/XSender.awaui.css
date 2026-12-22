@@ -59,3 +59,60 @@ padding: 4px 12px;
         font-weight: var(--ant-font-weight-strong);
         cursor: pointer;
 }
+
+/* 双行工具栏模式（对齐 OpenCode desktop composer） */
+.ant-x-sender-compose {
+padding: 14px 14px 10px 14px;
+        gap: 10px;
+        border-radius: var(--ant-border-radius-xl);
+}
+.ant-x-sender-compose .ant-x-sender-input {
+min-height: 24px;
+        font-size: var(--ant-font-size);
+}
+.ant-x-sender-toolbar {
+display: flex;
+        align-items: center;
+        gap: 6px;
+}
+.ant-x-sender-tool {
+display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: var(--ant-border-radius-base);
+        background-color: var(--ant-color-fill-tertiary);
+        color: var(--ant-color-text-secondary);
+        font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        cursor: pointer;
+        white-space: nowrap;
+}
+.ant-x-sender-model {
+display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: var(--ant-border-radius-base);
+        background-color: var(--ant-color-fill-tertiary);
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong);
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 420px;
+}
+.ant-x-sender-spacer { flex: 1; }
+.ant-x-sender-send {
+width: 32px;
+        height: 32px;
+        min-width: 32px;
+        border-radius: var(--ant-border-radius-base);
+        background-color: var(--ant-color-primary);
+        color: var(--ant-color-primary-text-solid);
+        font-size: 16px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 32px;
+        cursor: pointer;
+}

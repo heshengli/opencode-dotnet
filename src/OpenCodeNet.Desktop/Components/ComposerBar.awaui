@@ -15,12 +15,16 @@
         </div>
     }
     <XSender Draft="Vm.Draft"
-             Placeholder="@Vm.PromptPlaceholder"
-             Hint="@Vm.SenderHint"
-             SubmitLabel="@Vm.SendLabel"
+             Placeholder="@Vm.ComposerPlaceholder"
+             TwoRow="true"
+             ModeLabel="@Vm.ComposerModeLabel"
+             ModelCaption="@Vm.ComposerModelCaption"
              CancelLabel="@Vm.T("action.stop")"
              QueueHint="@Vm.QueuedHint"
              ShowCancel="@Vm.Busy"
+             OnAttach="Vm.Noop"
+             OnToggleMode="Vm.ToggleMode"
+             OnOpenModelPicker="Vm.ToggleModelPicker"
              OnSubmit="Vm.Send"
              OnCancel="Vm.CancelRun" />
 </div>

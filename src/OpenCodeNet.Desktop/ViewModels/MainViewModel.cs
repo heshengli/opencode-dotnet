@@ -99,6 +99,8 @@ public sealed class MainViewModel
     public readonly State<string> _titleGenerationModel = new("auto");
     public readonly State<bool> _freeGroupExpanded = new(true);
     public readonly State<bool> _connectionConfigExpanded = new(false);
+    public readonly State<bool> _showModelPicker = new(false);
+    public readonly State<string> _effort = new("high");
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
@@ -144,6 +146,9 @@ public sealed class MainViewModel
     public string Status => _status.Value;
     public string Model => _model.Value;
     public string Workspace => _workspace.Value;
+    public string WorkspaceFolder => string.IsNullOrWhiteSpace(_workspace.Value)
+        ? ""
+        : Path.GetFileName(_workspace.Value.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
     public string SessionId => _sessionId.Value;
     public bool Busy => _busy.Value;
     public AgentKind Mode => _mode.Value;
@@ -378,6 +383,51 @@ public sealed class MainViewModel
     public string SettingsTabLabel(string tab) => T("settings.tab." + tab);
 
     public string PromptPlaceholder => T("placeholder.prompt");
+    public string ComposerPlaceholder => T("composer.placeholder");
+
+    // 主对话区 composer（对齐 OpenCode desktop）
+    public string ComposerModeLabel => _mode.Value == AgentKind.Plan ? "Plan" : "Build";
+    public string ComposerModelCaption =>
+        $"{ProviderLabel} / {ProviderCatalog.ModelLabel(_modelNameText.Value)}";
+    public bool ShowModelPicker => _showModelPicker.Value;
+    public string Effort => _effort.Value;
+    public string EffortClass(string level) => _effort.Value == level ? "effort-btn selected" : "effort-btn";
+
+    public void ToggleMode() => SetMode(_mode.Value == AgentKind.Build ? AgentKind.Plan : AgentKind.Build);
+    public void ToggleModelPicker() => _showModelPicker.Value = !_showModelPicker.Value;
+    public void CloseModelPicker() => _showModelPicker.Value = false;
+    public void SetEffort(string level) => _effort.Value = level;
+    public void SetEffortLow() => _effort.Value = "low";
+    public void SetEffortHigh() => _effort.Value = "high";
+    public void SetEffortMax() => _effort.Value = "max";
+    public IReadOnlyList<string> EffortLevels { get; } = ["low", "high", "max"];
+    public string EffortLabel(string level) => level switch
+    {
+        "low" => T("effort.low"),
+        "max" => T("effort.max"),
+        _ => T("effort.high"),
+    };
+    public string ModelPickerItemClass(string id) =>
+        _modelNameText.Value == id ? "picker-item selected" : "picker-item";
+    public void SelectAutoModel() => SelectModelFromPicker("auto");
+    public void SelectModelFromPicker(string model)
+    {
+        SelectModel(model);
+        _showModelPicker.Value = false;
+    }
+
+    /// <summary>模型选择弹层的最近/分组成员（免费模型 + 当前供应商推荐模型，去重）。</summary>
+    public IReadOnlyList<OpenCodeModelInfo> ModelPickerRecent
+    {
+        get
+        {
+            var q = _modelSearch.Value.Trim();
+            var list = _freeModels.Value.ToList();
+            if (!string.IsNullOrEmpty(q))
+                list = list.Where(m => m.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            return list.Take(8).ToList();
+        }
+    }
     public string SenderHint => T("sender.hint");
     public string WelcomePromptsTitle => T("welcome.promptsTitle");
     public IReadOnlyList<string> WelcomePrompts { get; } =

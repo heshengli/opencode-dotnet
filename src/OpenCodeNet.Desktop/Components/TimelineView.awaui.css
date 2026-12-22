@@ -6,3 +6,24 @@ flex: 1;
         padding: 12px 20px;
         overflow-y: auto;
 }
+
+.welcome-stage {
+position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+}
+
+.welcome-watermark {
+font-size: 96px;
+        font-weight: 900;
+        letter-spacing: 12px;
+        color: var(--ant-color-fill-quaternary, rgba(255, 255, 255, 0.04));
+        user-select: none;
+        pointer-events: none;
+        line-height: 1;
+        margin-bottom: 8px;
+}

@@ -1,4 +1,4 @@
-<div class="ant-x-sender">
+<div class="@RootClass">
     @if (Draft is not null)
     {
         <input class="ant-x-sender-input" @bind="Draft" placeholder="@Placeholder" @onsubmit="OnSubmit" />
@@ -7,20 +7,41 @@
     {
         <input class="ant-x-sender-input" @bind="Value" placeholder="@Placeholder" @onsubmit="OnSubmit" />
     }
-    <div class="ant-x-sender-actions">
-        <text class="ant-x-sender-hint">@Hint</text>
-        @if (!string.IsNullOrEmpty(QueueHint))
-        {
-            <text class="ant-x-sender-queue">@QueueHint</text>
-        }
-        <div class="ant-x-sender-buttons">
+    @if (TwoRow)
+    {
+        <div class="ant-x-sender-toolbar">
+            <div class="ant-x-sender-tool" @onclick="OnAttach">+</div>
+            <div class="ant-x-sender-tool" @onclick="OnToggleMode">@ModeLabel ▾</div>
+            <div class="ant-x-sender-model" @onclick="OnOpenModelPicker">@ModelCaption ▾</div>
+            <div class="ant-x-sender-spacer"></div>
+            @if (!string.IsNullOrEmpty(QueueHint))
+            {
+                <text class="ant-x-sender-queue">@QueueHint</text>
+            }
             @if (ShowCancel)
             {
                 <div class="ant-x-sender-cancel" @onclick="OnCancel">@CancelLabel</div>
             }
-            <div class="ant-x-sender-submit" @onclick="OnSubmit">@SubmitLabel</div>
+            <div class="ant-x-sender-send" @onclick="OnSubmit">@SendIcon</div>
         </div>
-    </div>
+    }
+    else
+    {
+        <div class="ant-x-sender-actions">
+            <text class="ant-x-sender-hint">@Hint</text>
+            @if (!string.IsNullOrEmpty(QueueHint))
+            {
+                <text class="ant-x-sender-queue">@QueueHint</text>
+            }
+            <div class="ant-x-sender-buttons">
+                @if (ShowCancel)
+                {
+                    <div class="ant-x-sender-cancel" @onclick="OnCancel">@CancelLabel</div>
+                }
+                <div class="ant-x-sender-submit" @onclick="OnSubmit">@SubmitLabel</div>
+            </div>
+        </div>
+    }
 </div>
 @code {
     public State<string>? Draft { get; set; }
@@ -33,4 +54,14 @@
     public bool ShowCancel { get; set; }
     public Action? OnSubmit { get; set; }
     public Action? OnCancel { get; set; }
+
+    // 双行工具栏模式（对齐 OpenCode desktop composer）
+    public bool TwoRow { get; set; }
+    public string ModeLabel { get; set; } = "Build";
+    public string ModelCaption { get; set; } = "";
+    public string SendIcon { get; set; } = "↑";
+    public Action? OnAttach { get; set; }
+    public Action? OnToggleMode { get; set; }
+    public Action? OnOpenModelPicker { get; set; }
+    public string RootClass => TwoRow ? "ant-x-sender ant-x-sender-compose" : "ant-x-sender";
 }

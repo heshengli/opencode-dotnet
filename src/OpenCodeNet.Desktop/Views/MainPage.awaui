@@ -18,6 +18,7 @@
     <SettingsOverlay Vm="Vm" />
     <SwitcherOverlay Vm="Vm" />
     <ConnectDialog Vm="Vm" />
+    <ModelPickerOverlay Vm="Vm" />
     @if (Vm.ShowAntDesignGallery)
     {
         <AntDesignGallery Vm="Vm" />
