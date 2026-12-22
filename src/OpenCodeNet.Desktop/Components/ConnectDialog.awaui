@@ -1,0 +1,45 @@
+@if (Vm.ShowConnectDialog)
+{
+    <div class="connect-overlay">
+        <div class="connect-dialog">
+            <div class="connect-crumb">
+                @if (Vm.ConnectUseKey)
+                {
+                    <text class="connect-crumb-link" @onclick="Vm.SwitchConnectToLogin">@Vm.T("connect.breadcrumb")</text>
+                    <text>›</text>
+                    <text class="connect-crumb-current">@Vm.ConnectTargetTitle</text>
+                }
+                else
+                {
+                    <text class="connect-crumb-current">@Vm.T("connect.breadcrumb") › @Vm.ConnectTargetTitle</text>
+                }
+                <text class="connect-close" @onclick="Vm.CloseConnectDialog">×</text>
+            </div>
+            @if (Vm.ConnectUseKey)
+            {
+                <text class="connect-title">@Vm.T("connect.useKey")</text>
+                <input class="connect-input" @bind="Vm.AccountKeyInput" placeholder="OPENCODE_API_KEY" />
+                <Button Class="accent" @onclick="Vm.ConnectWithApiKey">@Vm.T("action.connect")</Button>
+                <Button Class="ghost" @onclick="Vm.SwitchConnectToLogin">@Vm.T("connect.backToLogin")</Button>
+            }
+            else
+            {
+                <text class="connect-title">@Vm.T("connect.title")</text>
+                <text class="connect-lead">@Vm.T("connect.lead")</text>
+                <Button Class="connect-primary" @onclick="Vm.StartDeviceLogin">@Vm.T("connect.login")</Button>
+                <Button Class="connect-secondary" @onclick="Vm.SwitchConnectToKey">@Vm.T("connect.useKey")</Button>
+            }
+            @if (!string.IsNullOrEmpty(Vm.DeviceLoginStatus))
+            {
+                <text class="connect-hint">@Vm.DeviceLoginStatus</text>
+            }
+            @if (Vm.IsAccountConnected)
+            {
+                <Button Class="ghost" @onclick="Vm.DisconnectAccount">@Vm.T("account.disconnect")</Button>
+            }
+        </div>
+    </div>
+}
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

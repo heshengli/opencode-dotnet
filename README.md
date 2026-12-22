@@ -71,7 +71,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 顶部栏 `⌘K 命令面板` 提供统一搜索（全部 / 命令 / 会话 / 设置）；偏好设置支持实时搜索过滤分类，并补齐快捷键表与关于页。
 - 独立组件库 `OpenCodeNet.AwaUI.AntDesign` 对齐 Ant Design 6 纯 CSS 变量 Token + Ant Design X 2.0：17 个基础组件 + 14 个 AI 对话组件（Bubble/Sender/Think/ThoughtChain/Welcome/Prompts 等），顶部栏 `AntD` 按钮可打开双标签组件画廊。
 - Desktop 主对话区已用 Ant Design X 组件重构：`XWelcome`/`XPrompts` 欢迎态、`XBubble` 消息气泡（含 Markdown 块）、`XSender` 输入框，支持斜杠命令与队列提示。
-- 供应商/模型设置参考 OpenCode desktop 优化：已连接/热门双区、OpenCode 账号卡片（设备码 OAuth / API Key 连接，凭据持久化到 `account.json`）、接入 OpenCode Free（v2 `inference/openai/v1` 端点，匿名 `Bearer public` 或账号 token，公开模型目录带缓存与离线回退）。
+- 供应商/模型设置对齐 OpenCode desktop：行式「已连接 / 热门提供商」列表（OpenCode 推荐、Google AI Ultra、OpenAI、Anthropic、GitHub Copilot、Gemini、OpenRouter）与「连接 OpenCode」弹窗（使用 OpenCode 登录 / 改用 API 密钥），凭据持久化到 `account.json`、接入 OpenCode Free（v2 `inference/openai/v1` 端点，匿名 `Bearer public` 或账号 token，公开模型目录带缓存与离线回退）。
 - 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
@@ -100,7 +100,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v3.2）
+## 2. 它现在能做什么（v3.3）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|

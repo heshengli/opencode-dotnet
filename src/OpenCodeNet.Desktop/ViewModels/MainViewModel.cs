@@ -92,6 +92,9 @@ public sealed class MainViewModel
 
     public readonly State<bool> _showAntDesignGallery = new(false);
     public readonly State<string> _antDesignGalleryTab = new("antd");
+    public readonly State<bool> _showConnectDialog = new(false);
+    public readonly State<string> _connectTarget = new("opencode");
+    public readonly State<bool> _connectUseKey = new(false);
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
@@ -178,6 +181,54 @@ public sealed class MainViewModel
         .ToList();
     public bool ShowAntDesignGallery => _showAntDesignGallery.Value;
     public string AntDesignGalleryTab => _antDesignGalleryTab.Value;
+    public bool ShowConnectDialog => _showConnectDialog.Value;
+    public string ConnectTarget => _connectTarget.Value;
+    public bool ConnectUseKey => _connectUseKey.Value;
+    public string ConnectTargetTitle => ConnectTarget == "opencode" ? "OpenCode" : ProviderCatalog.Get(ConnectTarget).DisplayName;
+    public IReadOnlyList<HotProvider> PopularProviders => ProviderCatalog.Popular;
+
+    public void OpenConnectDialog(string target)
+    {
+        _connectTarget.Value = target;
+        _connectUseKey.Value = false;
+        _deviceLoginStatus.Value = "";
+        if (target == "opencode")
+        {
+            _showConnectDialog.Value = true;
+        }
+        else
+        {
+            // 其他热门供应商：直接选中预设并跳转到模型配置页
+            var preset = ProviderCatalog.Get(target);
+            SelectProvider(target);
+            SelectSettingsTab("models");
+            _status.Value = Tf("status.modelSelected", preset.DisplayName);
+        }
+    }
+
+    public void CloseConnectDialog() => _showConnectDialog.Value = false;
+    public void SwitchConnectToKey() => _connectUseKey.Value = true;
+    public void SwitchConnectToLogin() => _connectUseKey.Value = false;
+
+    public void OpenConnectDialogForCurrent()
+    {
+        if (_providerId.Value == "opencode-free" || _providerId.Value == "custom")
+            OpenConnectDialog("opencode");
+        else
+            SelectSettingsTab("models");
+    }
+
+    public string ProviderIcon(string label) => label switch
+    {
+        var s when s.Contains("OpenCode", StringComparison.OrdinalIgnoreCase) => "▣",
+        var s when s.Contains("OpenAI", StringComparison.OrdinalIgnoreCase) => "◉",
+        var s when s.Contains("DeepSeek", StringComparison.OrdinalIgnoreCase) => "◈",
+        var s when s.Contains("Qwen", StringComparison.OrdinalIgnoreCase) => "✦",
+        var s when s.Contains("GLM", StringComparison.OrdinalIgnoreCase) => "✳",
+        var s when s.Contains("Moonshot", StringComparison.OrdinalIgnoreCase) => "◐",
+        var s when s.Contains("Ollama", StringComparison.OrdinalIgnoreCase) => "⬡",
+        _ => "▤",
+    };
     public IReadOnlyList<string> GalleryTabs { get; } = ["antd", "x"];
     public string GalleryTabLabel(string tab) => tab == "x" ? "Ant Design X" : "Ant Design 6";
     public string GalleryTabClass(string tab) => _antDesignGalleryTab.Value == tab ? "antd-gallery-tab selected" : "antd-gallery-tab";
@@ -361,9 +412,6 @@ public sealed class MainViewModel
     /// <summary>已连接供应商（示例：OpenCode Free 视为已连接，其余按本地环境凭据判断）。</summary>
     public IReadOnlyList<ProviderPreset> ConnectedProviders =>
         ProviderCatalog.All.Where(p => p == ProviderCatalog.Custom || !p.RequiresApiKey || p.Id == "opencode-free").ToList();
-
-    public IReadOnlyList<ProviderPreset> PopularProviders =>
-        ProviderCatalog.All.Where(p => p != ProviderCatalog.Custom && p.RequiresApiKey && p.Id != "opencode-free").ToList();
 
     public string ProviderLabel => ProviderCatalog.Get(_providerId.Value).DisplayName;
 

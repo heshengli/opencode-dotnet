@@ -24,7 +24,6 @@ public partial class MainPage
             var rootElement = root.Host?.Root?.RootElement;
             if (rootElement is not null)
             {
-                rootElement.ClearStyleOverrides();
                 var size = Vm.FontSize + "px";
                 rootElement.SetStyleOverride("font-size", size);
                 rootElement.SetStyleOverride("--ant-font-size", size);

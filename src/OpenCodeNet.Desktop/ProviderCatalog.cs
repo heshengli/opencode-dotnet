@@ -17,8 +17,31 @@ public sealed record ProviderPreset(
     IReadOnlyList<string> Models,
     bool RequiresApiKey);
 
+/// <summary>
+/// 热门供应商展示项（对齐 OpenCode desktop providers 页的 popular_row）。
+/// </summary>
+public sealed record HotProvider(
+    string Id,
+    string DisplayName,
+    string Icon,
+    string DescriptionKey,
+    bool Recommended,
+    string? PresetId);
+
 public static class ProviderCatalog
 {
+    /// <summary>热门供应商列表，顺序与 OpenCode desktop 一致。</summary>
+    public static IReadOnlyList<HotProvider> Popular { get; } =
+    [
+        new("opencode", "OpenCode", "▣", "hot.opencode", true, "opencode-free"),
+        new("google-ai-ultra", "Google AI Ultra plan", "✦", "hot.googleUltra", false, null),
+        new("openai", "OpenAI", "◉", "hot.openai", false, "openai"),
+        new("anthropic", "Anthropic", "✳", "hot.anthropic", false, null),
+        new("github-copilot", "GitHub Copilot", "◈", "hot.githubCopilot", false, null),
+        new("gemini", "Gemini API key", "✦", "hot.gemini", false, null),
+        new("openrouter", "OpenRouter", "◎", "hot.openrouter", false, null),
+    ];
+
     public static readonly ProviderPreset Custom = new(
         "custom",
         "自定义 / OpenAI 兼容",

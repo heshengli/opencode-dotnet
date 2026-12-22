@@ -3,6 +3,96 @@ display: flex;
         flex-direction: column;
 }
 
+.settings-title {
+font-size: 16px;
+        font-weight: var(--ant-font-weight-strong, 700);
+        color: var(--ant-color-text, #0f172a);
+}
+
+.provider-rows {
+display: flex;
+        flex-direction: column;
+        gap: 8px;
+}
+
+.provider-row {
+display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: var(--ant-border-radius-lg, 8px);
+        border: 1px solid var(--ant-color-border-secondary, #e2e8f0);
+        background-color: var(--ant-color-bg-container, #ffffff);
+}
+
+.provider-row.connected {
+background-color: var(--ant-color-bg-subtle, #fafafa);
+}
+
+.provider-row-icon {
+width: 28px;
+        height: 28px;
+        min-width: 28px;
+        border-radius: var(--ant-border-radius-base, 6px);
+        background-color: var(--ant-color-fill-secondary, rgba(255,255,255,0.08));
+        color: var(--ant-color-text, #0f172a);
+        font-size: 15px;
+        text-align: center;
+        line-height: 28px;
+}
+
+.provider-row-main {
+display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+}
+
+.provider-row-copy {
+display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1;
+}
+
+.provider-row-head {
+display: flex;
+        align-items: center;
+        gap: 8px;
+}
+
+.provider-row-name {
+font-size: var(--ant-font-size, 14px);
+        font-weight: var(--ant-font-weight-strong, 600);
+        color: var(--ant-color-text, #0f172a);
+}
+
+.provider-row-rec, .provider-row-badge {
+padding: 1px 7px;
+        border-radius: var(--ant-border-radius-sm, 4px);
+        background-color: var(--ant-color-fill-tertiary, rgba(255,255,255,0.08));
+        color: var(--ant-color-text-secondary, #64748b);
+        font-size: 10px;
+        font-weight: 600;
+}
+
+.provider-row-desc {
+font-size: var(--ant-font-size-sm, 12px);
+        color: var(--ant-color-text-tertiary, #94a3b8);
+}
+
+.provider-row-trailing {
+display: flex;
+        align-items: center;
+        gap: 10px;
+}
+
+.provider-row-model {
+font-size: var(--ant-font-size-sm, 12px);
+        color: var(--ant-color-text-secondary, #64748b);
+        font-family: var(--ant-font-family-code, monospace);
+}
+
 .account-card {
 display: flex;
         flex-direction: column;
