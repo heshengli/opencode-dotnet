@@ -1,90 +1,107 @@
-                        <div class="settings-section-title">@Vm.T("settings.modelsTitle")</div>
-                        <div class="settings-card">
-                            <div class="setting-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.currentProvider")</text>
-                                    <text class="setting-desc">@Vm.T("settings.currentProviderDesc")</text>
-                                </div>
-                                <text class="setting-value">@Vm.ProviderLabel</text>
-                            </div>
+<div class="models-panel">
+    <text class="settings-title">@Vm.T("settings.modelsTitle")</text>
+    <text class="settings-lead">@Vm.T("settings.modelsLead")</text>
 
-                            <div class="setting-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.baseUrl")</text>
-                                    <text class="setting-desc">@Vm.T("settings.baseUrlDesc")</text>
-                                </div>
-                                <input class="setting-input wide" @bind="Vm.BaseUrl" placeholder="https://api.openai.com/v1" />
-                            </div>
+    <input class="models-search" @bind="Vm.ModelSearch" placeholder="@Vm.T("settings.searchModels")" />
 
-                            <div class="setting-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.modelName")</text>
-                                    <text class="setting-desc">@Vm.T("settings.modelNameDesc")</text>
-                                </div>
-                                <input class="setting-input" @bind="Vm.ModelNameText" placeholder="gpt-4.1-mini / deepseek-chat" />
-                            </div>
+    <div class="settings-card">
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("settings.titleGenerationModel")</text>
+                <text class="setting-desc">@Vm.T("settings.titleGenerationModelDesc")</text>
+            </div>
+            <Button Class="select-btn" @onclick="Vm.CycleTitleGenerationModel">@Vm.TitleGenerationLabel</Button>
+        </div>
+    </div>
 
-                            <div class="setting-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.apiKeyEnv")</text>
-                                    <text class="setting-desc">@Vm.Tf("settings.apiKeyEnvDesc", Vm.ApiKeyStatus)</text>
-                                </div>
-                                <input class="setting-input" @bind="Vm.ApiKeyEnv" placeholder="OPENAI_API_KEY" />
-                            </div>
+    <!-- 可折叠连接配置（保留原有参数） -->
+    <div class="settings-section-title spaced">
+        <text @onclick="Vm.ToggleConnectionConfig" class="group-toggle">@(Vm.ConnectionConfigExpanded ? "▾" : "▸") @Vm.T("settings.connectionConfig")</text>
+    </div>
+    @if (Vm.ConnectionConfigExpanded)
+    {
+        <div class="settings-card">
+            <div class="setting-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.currentProvider")</text>
+                    <text class="setting-desc">@Vm.T("settings.currentProviderDesc")</text>
+                </div>
+                <text class="setting-value">@Vm.ProviderLabel</text>
+            </div>
+            <div class="setting-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.baseUrl")</text>
+                    <text class="setting-desc">@Vm.T("settings.baseUrlDesc")</text>
+                </div>
+                <input class="setting-input wide" @bind="Vm.BaseUrl" placeholder="https://api.openai.com/v1" />
+            </div>
+            <div class="setting-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.modelName")</text>
+                    <text class="setting-desc">@Vm.T("settings.modelNameDesc")</text>
+                </div>
+                <input class="setting-input" @bind="Vm.ModelNameText" placeholder="gpt-4.1-mini / deepseek-chat" />
+            </div>
+            <div class="setting-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.apiKeyEnv")</text>
+                    <text class="setting-desc">@Vm.Tf("settings.apiKeyEnvDesc", Vm.ApiKeyStatus)</text>
+                </div>
+                <input class="setting-input" @bind="Vm.ApiKeyEnv" placeholder="OPENAI_API_KEY" />
+            </div>
+            <div class="setting-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.temperature")</text>
+                    <text class="setting-desc">@Vm.T("settings.temperatureDesc")</text>
+                </div>
+                <input class="setting-input short" @bind="Vm.Temperature" placeholder="0.2" />
+            </div>
+            <div class="setting-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.maxSteps")</text>
+                    <text class="setting-desc">@Vm.T("settings.maxStepsDesc")</text>
+                </div>
+                <div class="stepper">
+                    <Button Class="ghost" @onclick="Vm.DecreaseMaxSteps">-</Button>
+                    <text class="stepper-value">@Vm.MaxSteps</text>
+                    <Button Class="ghost" @onclick="Vm.IncreaseMaxSteps">+</Button>
+                </div>
+            </div>
+            <div class="setting-row actions-row">
+                <div class="setting-copy">
+                    <text class="setting-name">@Vm.T("settings.verifyApply")</text>
+                    <text class="setting-desc">@Vm.TestResult</text>
+                </div>
+                <div class="setting-actions">
+                    <Button Class="ghost" @onclick="Vm.TestConnection">@Vm.T("action.testConnection")</Button>
+                    <Button Class="accent" @onclick="Vm.SaveAndApplyModelConfig">@Vm.T("action.saveApply")</Button>
+                </div>
+            </div>
+        </div>
+    }
 
-                            <div class="setting-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.temperature")</text>
-                                    <text class="setting-desc">@Vm.T("settings.temperatureDesc")</text>
-                                </div>
-                                <input class="setting-input short" @bind="Vm.Temperature" placeholder="0.2" />
-                            </div>
-
-                            <div class="setting-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.maxSteps")</text>
-                                    <text class="setting-desc">@Vm.T("settings.maxStepsDesc")</text>
-                                </div>
-                                <div class="stepper">
-                                    <Button Class="ghost" @onclick="Vm.DecreaseMaxSteps">-</Button>
-                                    <text class="stepper-value">@Vm.MaxSteps</text>
-                                    <Button Class="ghost" @onclick="Vm.IncreaseMaxSteps">+</Button>
-                                </div>
-                            </div>
-
-                            <div class="setting-row actions-row">
-                                <div class="setting-copy">
-                                    <text class="setting-name">@Vm.T("settings.verifyApply")</text>
-                                    <text class="setting-desc">@Vm.TestResult</text>
-                                </div>
-                                <div class="setting-actions">
-                                    <Button Class="ghost" @onclick="Vm.TestConnection">@Vm.T("action.testConnection")</Button>
-                                    <Button Class="accent" @onclick="Vm.SaveAndApplyModelConfig">@Vm.T("action.saveApply")</Button>
-                                </div>
-                            </div>
-                        </div>
-
-                        @if (Vm.IsOpenCodeFree && Vm.FreeModels.Count > 0)
-                        {
-                            <div class="settings-section-title spaced">OpenCode Free · @Vm.FreeModels.Count 个模型</div>
-                            <div class="model-chips">
-                                @foreach (var model in Vm.FreeModels)
-                                {
-                                    <Button @key="model.Id" Class="@Vm.ModelClass(model.Id)" @onclick="() => Vm.SelectModel(model.Id)">@model.Name</Button>
-                                }
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="settings-section-title spaced">@Vm.T("settings.recommendedModels")</div>
-                            <div class="model-chips">
-                                @foreach (var model in Vm.ProviderModels)
-                                {
-                                    <Button @key="model" Class="@Vm.ModelClass(model)" @onclick="() => Vm.SelectModel(model)">@Vm.ModelLabel(model)</Button>
-                                }
-                            </div>
-                        }
-                        <div class="settings-inline-status">@Vm.ModelStatus</div>
+    <!-- OpenCode Free 模型分组（对齐 OpenCode desktop） -->
+    <div class="model-group-head" @onclick="Vm.ToggleFreeGroup">
+        <text class="model-group-arrow">@(Vm.FreeGroupExpanded ? "▾" : "▸")</text>
+        <text class="model-group-name">▣ OpenCode Free</text>
+        <text class="model-group-count">@Vm.FilteredFreeModels.Count</text>
+    </div>
+    @if (Vm.FreeGroupExpanded)
+    {
+        <div class="model-list">
+            @foreach (var model in Vm.FilteredFreeModels)
+            {
+                <div @key="model.Id" class="model-list-row">
+                    <text class="model-list-name" @onclick="() => Vm.SelectModel(model.Id)">@model.Name</text>
+                    <div class="@Vm.ModelToggleClass(model.Id)" @onclick="() => Vm.ToggleModelEnabled(model.Id)">
+                        <div class="model-toggle-knob"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    <div class="settings-inline-status">@Vm.ModelStatus</div>
+</div>
 @code {
     public MainViewModel Vm { get; set; } = default!;
 }

@@ -95,6 +95,10 @@ public sealed class MainViewModel
     public readonly State<bool> _showConnectDialog = new(false);
     public readonly State<string> _connectTarget = new("opencode");
     public readonly State<bool> _connectUseKey = new(false);
+    public readonly State<string> _modelSearch = new("");
+    public readonly State<string> _titleGenerationModel = new("auto");
+    public readonly State<bool> _freeGroupExpanded = new(true);
+    public readonly State<bool> _connectionConfigExpanded = new(false);
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
@@ -408,6 +412,50 @@ public sealed class MainViewModel
     public string DeviceLoginStatus => _deviceLoginStatus.Value;
     public State<string> AccountKeyInput => _accountKeyInput;
     public IReadOnlyList<OpenCodeModelInfo> FreeModels => _freeModels.Value;
+    public State<string> ModelSearch => _modelSearch;
+    public string TitleGenerationModel => _titleGenerationModel.Value;
+    public string TitleGenerationLabel => _titleGenerationModel.Value == "auto" ? T("label.auto") : ProviderCatalog.ModelLabel(_titleGenerationModel.Value);
+    public bool FreeGroupExpanded => _freeGroupExpanded.Value;
+    public bool ConnectionConfigExpanded => _connectionConfigExpanded.Value;
+
+    public IReadOnlyList<OpenCodeModelInfo> FilteredFreeModels
+    {
+        get
+        {
+            var q = _modelSearch.Value.Trim();
+            if (string.IsNullOrEmpty(q)) return _freeModels.Value;
+            return _freeModels.Value
+                .Where(m => m.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(q, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+    }
+
+    public bool IsModelEnabled(string id) => !_settings.DisabledModels.Contains(id);
+    public string ModelToggleClass(string id) => IsModelEnabled(id) ? "model-toggle on" : "model-toggle off";
+
+    public void ToggleModelEnabled(string id)
+    {
+        if (_settings.DisabledModels.Contains(id))
+            _settings.DisabledModels.Remove(id);
+        else
+            _settings.DisabledModels.Add(id);
+        SaveSettings();
+    }
+
+    public void ToggleFreeGroup() => _freeGroupExpanded.Value = !_freeGroupExpanded.Value;
+    public void ToggleConnectionConfig() => _connectionConfigExpanded.Value = !_connectionConfigExpanded.Value;
+    public void CycleTitleGenerationModel() => _ = CycleTitleGenerationModelAsync();
+
+    private async Task CycleTitleGenerationModelAsync()
+    {
+        var options = new List<string> { "auto" };
+        options.AddRange(_freeModels.Value.Take(8).Select(m => m.Id));
+        var idx = options.IndexOf(_titleGenerationModel.Value);
+        _titleGenerationModel.Value = options[(idx + 1) % options.Count];
+        _settings.TitleGenerationModel = _titleGenerationModel.Value;
+        SaveSettings();
+        await Task.CompletedTask;
+    }
 
     /// <summary>已连接供应商（示例：OpenCode Free 视为已连接，其余按本地环境凭据判断）。</summary>
     public IReadOnlyList<ProviderPreset> ConnectedProviders =>
@@ -442,6 +490,8 @@ public sealed class MainViewModel
             cachePath: Path.Combine(workspace, ".opencode-net", "opencode-models.json"));
         _account.Value = _accountStore.Load();
         _freeModels.Value = ProviderCatalog.FreeModels().ToList();
+        if (_account.Value.IsConnected)
+            _ = RefreshFreeModelsAsync();
         RefreshPermissionRules();
         LoadSettings();
         _ = InitializeRunStoreAsync(workspace);
@@ -605,6 +655,7 @@ public sealed class MainViewModel
     public void LoadSettings()
     {
         _settings = DesktopSettingsStore.Load(_workspace.Value);
+        _settings.DisabledModels ??= [];
         _theme.Value = _settings.Theme;
         _layout.Value = _settings.Layout;
         _language.Value = _settings.Language;
@@ -630,6 +681,7 @@ public sealed class MainViewModel
         _spellCheck.Value = _settings.SpellCheck;
         _terminalOptionAsMeta.Value = _settings.TerminalOptionAsMeta;
         _pinchZoom.Value = _settings.PinchZoom;
+        _titleGenerationModel.Value = _settings.TitleGenerationModel;
         ApplyFontSize();
     }
 
@@ -660,6 +712,7 @@ public sealed class MainViewModel
         _settings.SpellCheck = _spellCheck.Value;
         _settings.TerminalOptionAsMeta = _terminalOptionAsMeta.Value;
         _settings.PinchZoom = _pinchZoom.Value;
+        _settings.TitleGenerationModel = _titleGenerationModel.Value;
         DesktopSettingsStore.Save(_workspace.Value, _settings);
     }
 

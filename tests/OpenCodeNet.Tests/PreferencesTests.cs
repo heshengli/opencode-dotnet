@@ -56,6 +56,26 @@ public sealed class PreferencesTests
     }
 
     [Fact]
+    public void Settings_RoundTripsModelPreferences()
+    {
+        using var ws = new TempDir();
+        var settings = new DesktopSettings
+        {
+            TitleGenerationModel = "big-pickle",
+            DisabledModels = ["flint-40b-free", "iceman-free"],
+        };
+        DesktopSettingsStore.Save(ws.Root, settings);
+        var loaded = DesktopSettingsStore.Load(ws.Root);
+        Assert.Equal("big-pickle", loaded.TitleGenerationModel);
+        Assert.Equal(2, loaded.DisabledModels.Count);
+        Assert.Contains("iceman-free", loaded.DisabledModels);
+
+        var defaults = new DesktopSettings();
+        Assert.Equal("auto", defaults.TitleGenerationModel);
+        Assert.Empty(defaults.DisabledModels);
+    }
+
+    [Fact]
     public void NoSettingsComponent_HasStrayLeadingBrace()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));

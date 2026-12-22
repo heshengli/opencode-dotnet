@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
@@ -37,6 +38,10 @@ public sealed class DesktopSettings
     public bool SpellCheck { get; set; }
     public bool TerminalOptionAsMeta { get; set; }
     public bool PinchZoom { get; set; } = true;
+
+    // 模型页偏好（对齐 OpenCode desktop 模型设置）
+    public string TitleGenerationModel { get; set; } = "auto";
+    public List<string> DisabledModels { get; set; } = [];
 }
 
 public static class DesktopSettingsStore
