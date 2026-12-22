@@ -64,13 +64,26 @@
                             </div>
                         </div>
 
-                        <div class="settings-section-title spaced">@Vm.T("settings.recommendedModels")</div>
-                        <div class="model-chips">
-                            @foreach (var model in Vm.ProviderModels)
-                            {
-                                <Button @key="model" Class="@Vm.ModelClass(model)" @onclick="() => Vm.SelectModel(model)">@Vm.ModelLabel(model)</Button>
-                            }
-                        </div>
+                        @if (Vm.IsOpenCodeFree && Vm.FreeModels.Count > 0)
+                        {
+                            <div class="settings-section-title spaced">OpenCode Free · @Vm.FreeModels.Count 个模型</div>
+                            <div class="model-chips">
+                                @foreach (var model in Vm.FreeModels)
+                                {
+                                    <Button @key="model.Id" Class="@Vm.ModelClass(model.Id)" @onclick="() => Vm.SelectModel(model.Id)">@model.Name</Button>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="settings-section-title spaced">@Vm.T("settings.recommendedModels")</div>
+                            <div class="model-chips">
+                                @foreach (var model in Vm.ProviderModels)
+                                {
+                                    <Button @key="model" Class="@Vm.ModelClass(model)" @onclick="() => Vm.SelectModel(model)">@Vm.ModelLabel(model)</Button>
+                                }
+                            </div>
+                        }
                         <div class="settings-inline-status">@Vm.ModelStatus</div>
 @code {
     public MainViewModel Vm { get; set; } = default!;

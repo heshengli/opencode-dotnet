@@ -97,7 +97,7 @@ public static class ProviderCatalog
         new(
             "opencode-free",
             "OpenCode Free",
-            "https://opencode.ai/zen/v1",
+            "https://opencode.ai/inference/openai/v1",
             "OPENCODE_API_KEY",
             "big-pickle",
             [
@@ -112,9 +112,14 @@ public static class ProviderCatalog
                 "nemotron-3.5-super-vl-free",
                 "jev-1.13-free",
             ],
-            true),
+            false), // 未登录时以 Bearer "public" 匿名访问零成本模型
         Custom,
     ];
+
+    /// <summary>离线内置的 OpenCode Free 模型目录（对齐 OpenCode PREFERRED_FREE 与 Zen 目录）。</summary>
+    public static IReadOnlyList<Services.OpenCodeModelInfo> FreeModels() =>
+        Get("opencode-free").Models.Select(id =>
+            new Services.OpenCodeModelInfo(id, ModelLabel(id), true, null)).ToList();
 
     public static IReadOnlyDictionary<string, string> ModelDisplayNames { get; } = new Dictionary<string, string>
     {
@@ -148,7 +153,7 @@ public static class ProviderCatalog
         }
 
         if (baseUrl.Contains("opencode.ai/zen/v1", StringComparison.Ordinal) ||
-            baseUrl.Contains("opencode.ai/inference/openai/v1", StringComparison.Ordinal))
+            baseUrl.Contains("opencode.ai/inference", StringComparison.Ordinal))
             return Get("opencode-free");
         if (baseUrl.Contains("127.0.0.1:8765", StringComparison.Ordinal)) return Get("fake");
         if (baseUrl.Contains("127.0.0.1:11434", StringComparison.Ordinal)) return Get("ollama");

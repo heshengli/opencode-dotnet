@@ -1,21 +1,72 @@
-                        <div class="settings-section-title">@Vm.T("settings.providersTitle")</div>
-                        <text class="settings-lead">@Vm.T("settings.providersLead")</text>
-                        <div class="provider-grid">
-                            @foreach (var provider in Vm.Providers)
-                            {
-                                <Button @key="provider.Id" Class="@Vm.ProviderClass(provider.Id)" @onclick="() => Vm.SelectProvider(provider.Id)">
-                                    <text class="provider-name">@provider.DisplayName</text>
-                                    <text class="provider-url">@provider.BaseUrl</text>
-                                    <text class="provider-model">@provider.DefaultModel</text>
-                                    <text class="provider-key">@(provider.RequiresApiKey ? provider.ApiKeyEnv : Vm.T("label.noApiKey"))</text>
-                                </Button>
-                            }
-                        </div>
-                        @if (Vm.IsOpenCodeFree)
-                        {
-                            <text class="settings-lead">@Vm.T("providers.opencodeFreeNote")</text>
-                        }
-                        <div class="settings-inline-status">@Vm.ModelStatus</div>
+<div class="providers-panel">
+    <div class="settings-section-title">@Vm.T("settings.providersTitle")</div>
+    <text class="settings-lead">@Vm.T("settings.providersLead")</text>
+
+    <!-- OpenCode 账号行（对齐 OpenCode desktop console_row） -->
+    <div class="account-card">
+        <div class="account-head">
+            <text class="account-brand">OC</text>
+            <div class="account-copy">
+                <text class="account-name">@Vm.T("account.title")</text>
+                <text class="account-status">@Vm.AccountDisplayName</text>
+            </div>
+            <div class="account-actions">
+                @if (Vm.IsAccountConnected)
+                {
+                    <Button Class="ghost" @onclick="Vm.DisconnectAccount">@Vm.T("account.disconnect")</Button>
+                }
+                else
+                {
+                    <Button Class="accent" @onclick="Vm.StartDeviceLogin">@Vm.T("account.deviceLogin")</Button>
+                }
+            </div>
+        </div>
+        @if (!Vm.IsAccountConnected)
+        {
+            <div class="account-key-row">
+                <input class="setting-input wide" @bind="Vm.AccountKeyInput" placeholder="OPENCODE_API_KEY" />
+                <Button Class="ghost" @onclick="Vm.ConnectWithApiKey">@Vm.T("account.apiKeyConnect")</Button>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Vm.DeviceLoginStatus))
+        {
+            <text class="account-hint">@Vm.DeviceLoginStatus</text>
+        }
+    </div>
+
+    <div class="settings-section-title spaced">@Vm.T("settings.connectedProviders")</div>
+    <div class="provider-grid">
+        @foreach (var provider in Vm.ConnectedProviders)
+        {
+            <Button @key="provider.Id" Class="@Vm.ProviderClass(provider.Id)" @onclick="() => Vm.SelectProvider(provider.Id)">
+                <text class="provider-name">@provider.DisplayName</text>
+                <text class="provider-url">@provider.BaseUrl</text>
+                <text class="provider-model">@provider.DefaultModel</text>
+                <text class="provider-key">@(provider.RequiresApiKey ? provider.ApiKeyEnv : Vm.T("label.noApiKey"))</text>
+            </Button>
+        }
+    </div>
+
+    <div class="settings-section-title spaced">@Vm.T("settings.popularProviders")</div>
+    <div class="provider-grid">
+        @foreach (var provider in Vm.PopularProviders)
+        {
+            <Button @key="provider.Id" Class="@Vm.ProviderClass(provider.Id)" @onclick="() => Vm.SelectProvider(provider.Id)">
+                <text class="provider-name">@provider.DisplayName</text>
+                <text class="provider-url">@provider.BaseUrl</text>
+                <text class="provider-model">@provider.DefaultModel</text>
+                <text class="provider-key">@provider.ApiKeyEnv</text>
+            </Button>
+        }
+    </div>
+
+    @if (Vm.IsOpenCodeFree)
+    {
+        <text class="settings-lead">@Vm.T("account.freeNote")</text>
+        <Button Class="ghost" @onclick="Vm.RefreshFreeModels">@Vm.T("account.refreshModels")</Button>
+    }
+    <div class="settings-inline-status">@Vm.ModelStatus</div>
+</div>
 @code {
     public MainViewModel Vm { get; set; } = default!;
 }

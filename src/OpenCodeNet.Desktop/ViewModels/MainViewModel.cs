@@ -15,6 +15,7 @@ using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Chat;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Loop;
+using OpenCodeNet.Desktop.Services;
 using OpenCodeNet.Core.Protocol;
 using OpenCodeNet.Core.Permissions;
 using OpenCodeNet.Core.Providers;
@@ -59,6 +60,13 @@ public sealed class MainViewModel
     public readonly State<string> _permPattern = new("");
     public readonly State<string> _permBehavior = new("allow");
     public PermissionRuleStore? _permissionRuleStore;
+    public OpenCodeAccountStore? _accountStore;
+    public OpenCodeFreeClient? _openCodeClient;
+    public readonly State<OpenCodeAccount> _account = new(new OpenCodeAccount());
+    public readonly State<List<OpenCodeModelInfo>> _freeModels = new([]);
+    public readonly State<string> _deviceLoginStatus = new("");
+    public readonly State<string> _accountKeyInput = new("");
+    private DeviceCodeResult? _deviceLogin;
     private SessionRunCoordinator _coordinator;
     public DesktopSettings _settings = new();
 
@@ -343,6 +351,20 @@ public sealed class MainViewModel
 
     public bool IsOpenCodeFree => _providerId.Value == "opencode-free";
 
+    public OpenCodeAccount Account => _account.Value;
+    public bool IsAccountConnected => _account.Value.IsConnected;
+    public string AccountDisplayName => _account.Value.DisplayName;
+    public string DeviceLoginStatus => _deviceLoginStatus.Value;
+    public State<string> AccountKeyInput => _accountKeyInput;
+    public IReadOnlyList<OpenCodeModelInfo> FreeModels => _freeModels.Value;
+
+    /// <summary>已连接供应商（示例：OpenCode Free 视为已连接，其余按本地环境凭据判断）。</summary>
+    public IReadOnlyList<ProviderPreset> ConnectedProviders =>
+        ProviderCatalog.All.Where(p => p == ProviderCatalog.Custom || !p.RequiresApiKey || p.Id == "opencode-free").ToList();
+
+    public IReadOnlyList<ProviderPreset> PopularProviders =>
+        ProviderCatalog.All.Where(p => p != ProviderCatalog.Custom && p.RequiresApiKey && p.Id != "opencode-free").ToList();
+
     public string ProviderLabel => ProviderCatalog.Get(_providerId.Value).DisplayName;
 
     public string ApiKeyStatus
@@ -367,6 +389,11 @@ public sealed class MainViewModel
         _workspace.Value = workspace;
         _store = new SessionStore(workspace);
         _permissionRuleStore = new PermissionRuleStore(workspace);
+        _accountStore = new OpenCodeAccountStore(workspace);
+        _openCodeClient = new OpenCodeFreeClient(
+            cachePath: Path.Combine(workspace, ".opencode-net", "opencode-models.json"));
+        _account.Value = _accountStore.Load();
+        _freeModels.Value = ProviderCatalog.FreeModels().ToList();
         RefreshPermissionRules();
         LoadSettings();
         _ = InitializeRunStoreAsync(workspace);
@@ -455,6 +482,13 @@ public sealed class MainViewModel
 
         var apiKeyEnv = string.IsNullOrWhiteSpace(config.ApiKeyEnv) ? "OPENAI_API_KEY" : config.ApiKeyEnv;
         var apiKey = Environment.GetEnvironmentVariable(apiKeyEnv);
+        var isOpenCodeFree = ProviderCatalog.Detect(baseUrl).Id == "opencode-free";
+        if (isOpenCodeFree)
+        {
+            // OpenCode Free：已登录用账号 token，未登录用匿名 "public"（对齐 OpenCode 免费模式）
+            var account = _accountStore?.Load() ?? new OpenCodeAccount();
+            apiKey = string.IsNullOrEmpty(apiKey) ? account.EffectiveToken : apiKey;
+        }
         if (string.IsNullOrEmpty(apiKey) && !IsLocalEndpoint(baseUrl))
         {
             _status.Value = Tf("status.missingApiKey", apiKeyEnv);
@@ -620,6 +654,127 @@ public sealed class MainViewModel
     }
 
     public void SelectModel(string model) => _modelNameText.Value = model;
+
+    /// <summary>发起设备码 OAuth 登录（OpenCode Console 账号）。</summary>
+    public void StartDeviceLogin() => _ = StartDeviceLoginAsync();
+
+    public async Task StartDeviceLoginAsync()
+    {
+        if (_openCodeClient is null || _accountStore is null) return;
+        try
+        {
+            _deviceLoginStatus.Value = T("account.deviceStarting");
+            var device = await _openCodeClient.StartDeviceLoginAsync();
+            _deviceLogin = device;
+            _deviceLoginStatus.Value = Tf("account.deviceHint", device.UserCode, device.VerificationUri);
+            OpenBrowser(device.VerificationUri);
+            await PollDeviceLoginAsync(device);
+        }
+        catch (Exception ex)
+        {
+            _deviceLoginStatus.Value = Tf("account.deviceFailed", ex.Message);
+        }
+    }
+
+    private async Task PollDeviceLoginAsync(DeviceCodeResult device)
+    {
+        if (_openCodeClient is null || _accountStore is null) return;
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(Math.Max(30, device.ExpiresIn));
+        var interval = Math.Max(2, device.Interval);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(interval * 1000);
+            try
+            {
+                var account = await _openCodeClient.PollDeviceTokenAsync(device);
+                if (account is null)
+                {
+                    _deviceLoginStatus.Value = T("account.deviceWaiting");
+                    continue;
+                }
+                _accountStore.Save(account);
+                _account.Value = account;
+                _deviceLogin = null;
+                _deviceLoginStatus.Value = Tf("account.connected", account.DisplayName);
+                ApplyOpenCodeAccount();
+                return;
+            }
+            catch (Exception ex)
+            {
+                _deviceLoginStatus.Value = Tf("account.deviceFailed", ex.Message);
+                return;
+            }
+        }
+        _deviceLoginStatus.Value = T("account.deviceExpired");
+    }
+
+    /// <summary>用 API Key 连接 OpenCode 账号。</summary>
+    public void ConnectWithApiKey() => _ = ConnectWithApiKeyAsync();
+
+    public async Task ConnectWithApiKeyAsync()
+    {
+        var key = _accountKeyInput.Value.Trim();
+        if (key.Length == 0 || _openCodeClient is null || _accountStore is null)
+        {
+            _deviceLoginStatus.Value = T("account.keyRequired");
+            return;
+        }
+        try
+        {
+            var account = await _openCodeClient.ConnectWithKeyAsync(key);
+            _accountStore.Save(account);
+            _account.Value = account;
+            _accountKeyInput.Value = "";
+            _deviceLoginStatus.Value = Tf("account.connected", account.DisplayName);
+            ApplyOpenCodeAccount();
+        }
+        catch (Exception ex)
+        {
+            _deviceLoginStatus.Value = Tf("account.deviceFailed", ex.Message);
+        }
+    }
+
+    public async Task DisconnectAccountAsync()
+    {
+        if (_accountStore is null || _openCodeClient is null) return;
+        await _openCodeClient.RevokeAsync(_account.Value);
+        _accountStore.Clear();
+        _account.Value = new OpenCodeAccount();
+        _deviceLoginStatus.Value = T("account.disconnected");
+        ApplyOpenCodeAccount();
+    }
+
+    public void DisconnectAccount() => _ = DisconnectAccountAsync();
+
+    /// <summary>刷新 OpenCode Free 公开模型目录。</summary>
+    public void RefreshFreeModels() => _ = RefreshFreeModelsAsync();
+
+    public async Task RefreshFreeModelsAsync()
+    {
+        if (_openCodeClient is null) return;
+        _deviceLoginStatus.Value = T("account.loadingModels");
+        var models = await _openCodeClient.FetchModelsAsync();
+        _freeModels.Value = models.ToList();
+        _deviceLoginStatus.Value = Tf("account.modelsLoaded", models.Count);
+    }
+
+    private void ApplyOpenCodeAccount()
+    {
+        if (_providerId.Value != "opencode-free") return;
+        SelectProvider("opencode-free");
+        if (_session is not null || !_busy.Value)
+            SaveAndApplyModelConfig();
+    }
+
+    private static void OpenBrowser(string url)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo { FileName = url, UseShellExecute = true };
+            Process.Start(psi);
+        }
+        catch (Exception) { }
+    }
 
     public void DecreaseMaxSteps() => _maxSteps.Value = Math.Max(1, _maxSteps.Value - 1);
 

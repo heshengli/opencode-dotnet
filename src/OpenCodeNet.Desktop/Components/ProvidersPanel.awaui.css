@@ -1,3 +1,70 @@
+.providers-panel {
+display: flex;
+        flex-direction: column;
+}
+
+.account-card {
+display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 16px;
+        margin-bottom: 8px;
+        border-radius: var(--ant-border-radius-lg, 8px);
+        border: 1px solid var(--ant-color-border-secondary, #e2e8f0);
+        background-color: var(--ant-color-bg-container, #ffffff);
+}
+
+.account-head {
+display: flex;
+        align-items: center;
+        gap: 12px;
+}
+
+.account-brand {
+width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: var(--ant-border-radius-base, 6px);
+        background-color: var(--ant-color-primary, #1677ff);
+        color: var(--ant-color-primary-text-solid, #ffffff);
+        font-size: 12px;
+        font-weight: var(--ant-font-weight-strong, 600);
+        text-align: center;
+        line-height: 36px;
+}
+
+.account-copy {
+display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+}
+
+.account-name {
+font-size: var(--ant-font-size, 14px);
+        font-weight: var(--ant-font-weight-strong, 600);
+        color: var(--ant-color-text, #0f172a);
+}
+
+.account-status {
+font-size: var(--ant-font-size-sm, 12px);
+        color: var(--ant-color-text-secondary, #64748b);
+}
+
+.account-actions { display: flex; gap: 8px; }
+
+.account-key-row {
+display: flex;
+        align-items: center;
+        gap: 8px;
+}
+
+.account-hint {
+font-size: var(--ant-font-size-sm, 12px);
+        color: var(--ant-color-primary, #1677ff);
+        line-height: 1.5;
+}
+
 .accent {
 height: 42px;
         padding: 0 18px;
