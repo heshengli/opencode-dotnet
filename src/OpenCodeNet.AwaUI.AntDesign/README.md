@@ -1,4 +1,4 @@
-# OpenCode.AwaUI.AntDesign
+# OpenCodeNet.AwaUI.AntDesign
 
 基于 [AwAUI CSS / Tailwind v4](https://awaui.com/docs/css-and-tailwind) 构建的声明式组件库，对齐 **Ant Design 6** 设计 Token 与 **Ant Design X 2.0** AI 对话组件，供 OpenCodeNet Desktop 及相关 AwAUI 应用复用。
 
@@ -32,7 +32,7 @@
 
 ## Ant Design X 2.0 AI 对话组件（14 个）
 
-命名空间 `OpenCode.AwaUI.AntDesign.Components.X`，对齐 [ant-design-x 组件总览](https://ant-design-x.antgroup.com/components/overview-cn) 的五大分类：
+命名空间 `OpenCodeNet.AwaUI.AntDesign.Components.X`，对齐 [ant-design-x 组件总览](https://ant-design-x.antgroup.com/components/overview-cn) 的五大分类：
 
 | 分类 | 组件 | 主要属性 |
 |---|---|---|
@@ -53,16 +53,16 @@
 
 ## 使用方式
 
-1. 项目引用 `OpenCode.AwaUI.AntDesign`，并配置标签命名空间：
+1. 项目引用 `OpenCodeNet.AwaUI.AntDesign`，并配置标签命名空间：
    ```xml
    <AwAUIMarkupNamespaces>
-     你的组件命名空间;OpenCode.AwaUI.AntDesign.Components;OpenCode.AwaUI.AntDesign.Components.X
+     你的组件命名空间;OpenCodeNet.AwaUI.AntDesign.Components;OpenCodeNet.AwaUI.AntDesign.Components.X
    </AwAUIMarkupNamespaces>
    ```
 2. 在 `.awaui` 中引入并使用：
    ```razor
-   @using OpenCode.AwaUI.AntDesign.Components
-   @using OpenCode.AwaUI.AntDesign.Components.X
+   @using OpenCodeNet.AwaUI.AntDesign.Components
+   @using OpenCodeNet.AwaUI.AntDesign.Components.X
 
    <AntButton Label="Primary" Type="primary" />
    <XBubble Role="assistant" Content="已分析完成。" />

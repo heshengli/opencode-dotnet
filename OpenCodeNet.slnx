@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/OpenCode.AwaUI.AntDesign/OpenCode.AwaUI.AntDesign.csproj" />
+    <Project Path="src/OpenCodeNet.AwaUI.AntDesign/OpenCodeNet.AwaUI.AntDesign.csproj" />
     <Project Path="src/OpenCodeNet.Cli/OpenCodeNet.Cli.csproj" />
     <Project Path="src/OpenCodeNet.Client/OpenCodeNet.Client.csproj" />
     <Project Path="src/OpenCodeNet.Core/OpenCodeNet.Core.csproj" />

@@ -1,6 +1,6 @@
 using AwAUI.UI;
 
-namespace OpenCode.AwaUI.AntDesign;
+namespace OpenCodeNet.AwaUI.AntDesign;
 
 /// <summary>
 /// Ant Design 主题切换辅助：在 UIRoot.RootElement 上设置 data-antd-theme 属性，

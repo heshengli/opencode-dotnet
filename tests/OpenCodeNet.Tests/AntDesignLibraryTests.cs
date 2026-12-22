@@ -1,4 +1,4 @@
-using OpenCode.AwaUI.AntDesign;
+using OpenCodeNet.AwaUI.AntDesign;
 
 namespace OpenCodeNet.Tests;
 
@@ -8,7 +8,7 @@ public sealed class AntDesignLibraryTests
     public void TokenStylesheet_DefinesAntDesignPaletteAndDarkVariant()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        var css = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCode.AwaUI.AntDesign", "Styles", "antd-tokens.css"));
+        var css = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.AwaUI.AntDesign", "Styles", "antd-tokens.css"));
 
         Assert.Contains("--ant-color-primary: #1677ff", css);
         Assert.Contains("--ant-color-success:", css);
@@ -22,7 +22,7 @@ public sealed class AntDesignLibraryTests
     public void TokenStylesheet_AlignsWithAntDesign6SemanticTokens()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        var css = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCode.AwaUI.AntDesign", "Styles", "antd-tokens.css"));
+        var css = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.AwaUI.AntDesign", "Styles", "antd-tokens.css"));
 
         // Ant Design 6 纯 CSS 变量 + 语义化 Alias Token + 预设色板 + 动效体系
         foreach (var token in new[]
@@ -39,7 +39,7 @@ public sealed class AntDesignLibraryTests
     public void ComponentLibrary_ContainsCompleteComponentSet()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        var componentsDir = Path.Combine(repoRoot, "src", "OpenCode.AwaUI.AntDesign", "Components");
+        var componentsDir = Path.Combine(repoRoot, "src", "OpenCodeNet.AwaUI.AntDesign", "Components");
         var names = Directory.GetFiles(componentsDir, "*.awaui")
             .Select(Path.GetFileNameWithoutExtension)
             .ToHashSet();
@@ -61,7 +61,7 @@ public sealed class AntDesignLibraryTests
     public void AntDesignX_ContainsAIScenarioComponents()
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        var xDir = Path.Combine(repoRoot, "src", "OpenCode.AwaUI.AntDesign", "Components", "X");
+        var xDir = Path.Combine(repoRoot, "src", "OpenCodeNet.AwaUI.AntDesign", "Components", "X");
         var names = Directory.GetFiles(xDir, "*.awaui")
             .Select(Path.GetFileNameWithoutExtension)
             .ToHashSet();

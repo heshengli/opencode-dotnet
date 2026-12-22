@@ -1,10 +1,10 @@
-@using OpenCode.AwaUI.AntDesign.Components
-@using OpenCode.AwaUI.AntDesign.Components.X
+@using OpenCodeNet.AwaUI.AntDesign.Components
+@using OpenCodeNet.AwaUI.AntDesign.Components.X
 
 <div class="antd-gallery">
     <div class="antd-gallery-head">
         <Button Class="ghost" @onclick="Vm.CloseAntDesignGallery">@Vm.T("action.backToApp")</Button>
-        <text class="antd-gallery-title">OpenCode.AwaUI.AntDesign · 组件库</text>
+        <text class="antd-gallery-title">OpenCodeNet.AwaUI.AntDesign · 组件库</text>
         <div class="antd-gallery-tabs">
             @foreach (var tab in Vm.GalleryTabs)
             {

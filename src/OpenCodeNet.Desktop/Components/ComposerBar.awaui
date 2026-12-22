@@ -1,4 +1,4 @@
-@using OpenCode.AwaUI.AntDesign.Components.X
+@using OpenCodeNet.AwaUI.AntDesign.Components.X
 
 <div class="composer-wrap">
     @if (Vm.ShowSlashSuggestions)

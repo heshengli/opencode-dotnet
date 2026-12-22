@@ -6,7 +6,7 @@ using AwAUI.Desktop;
 using AwAUI.Platform;
 using AwAUI.Themes.Fluent;
 using AwAUI.UI;
-using OpenCode.AwaUI.AntDesign;
+using OpenCodeNet.AwaUI.AntDesign;
 using OpenCodeNet.Desktop;
 using OpenCodeNet.Desktop.Views;
 

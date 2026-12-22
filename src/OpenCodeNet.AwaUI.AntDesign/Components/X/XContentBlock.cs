@@ -1,4 +1,4 @@
-namespace OpenCode.AwaUI.AntDesign.Components.X;
+namespace OpenCodeNet.AwaUI.AntDesign.Components.X;
 
 /// <summary>
 /// Ant Design X 气泡内的通用内容块（heading / paragraph / bullet / numbered / code / quote / table / system）。

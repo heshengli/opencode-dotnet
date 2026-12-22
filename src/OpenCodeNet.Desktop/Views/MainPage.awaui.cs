@@ -1,6 +1,6 @@
 using AwAUI.Themes.Fluent;
 using AwAUI.UI;
-using OpenCode.AwaUI.AntDesign;
+using OpenCodeNet.AwaUI.AntDesign;
 using OpenCodeNet.Desktop.ViewModels;
 
 namespace OpenCodeNet.Desktop.Views;

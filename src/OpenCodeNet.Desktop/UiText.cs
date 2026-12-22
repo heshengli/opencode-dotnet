@@ -343,7 +343,7 @@ public static class UiText
         ["settings.pinchZoom"] = "捏合缩放",
         ["settings.pinchZoomDesc"] = "允许触控板捏合缩放界面",
         ["switcher.antDesignGallery"] = "Ant Design 组件库画廊",
-        ["switcher.antDesignGalleryDesc"] = "预览 OpenCode.AwaUI.AntDesign 组件",
+        ["switcher.antDesignGalleryDesc"] = "预览 OpenCodeNet.AwaUI.AntDesign 组件",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -657,7 +657,7 @@ public static class UiText
         ["settings.pinchZoom"] = "Pinch zoom",
         ["settings.pinchZoomDesc"] = "Allow trackpad pinch to zoom the interface",
         ["switcher.antDesignGallery"] = "Ant Design Component Gallery",
-        ["switcher.antDesignGalleryDesc"] = "Preview OpenCode.AwaUI.AntDesign components",
+        ["switcher.antDesignGalleryDesc"] = "Preview OpenCodeNet.AwaUI.AntDesign components",
     };
 
 }

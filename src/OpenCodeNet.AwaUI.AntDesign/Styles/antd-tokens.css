@@ -1,5 +1,5 @@
 /* ============================================================================
-   OpenCode.AwaUI.AntDesign — Ant Design 6 Design Tokens
+   OpenCodeNet.AwaUI.AntDesign — Ant Design 6 Design Tokens
    对齐 Ant Design 6.0 纯 CSS Variables 架构（Seed → Map → Alias 三层语义），
    浅色为默认，深色通过 [data-antd-theme="dark"] 覆盖，支持零销毁实时主题切换。
    ============================================================================ */

@@ -10,7 +10,7 @@
     <AssemblyName>OpenCodeNet.Desktop</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AwAUIMarkupNamespaces>OpenCodeNet.Desktop.Components;OpenCode.AwaUI.AntDesign.Components;OpenCode.AwaUI.AntDesign.Components.X</AwAUIMarkupNamespaces>
+    <AwAUIMarkupNamespaces>OpenCodeNet.Desktop.Components;OpenCodeNet.AwaUI.AntDesign.Components;OpenCodeNet.AwaUI.AntDesign.Components.X</AwAUIMarkupNamespaces>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../OpenCode.AwaUI.AntDesign/OpenCode.AwaUI.AntDesign.csproj" />
+    <ProjectReference Include="../OpenCodeNet.AwaUI.AntDesign/OpenCodeNet.AwaUI.AntDesign.csproj" />
     <ProjectReference Include="../OpenCodeNet.Core/OpenCodeNet.Core.csproj" />
     <ProjectReference Include="../OpenCodeNet.Client/OpenCodeNet.Client.csproj" />
     <ProjectReference Include="../OpenCodeNet.Persistence/OpenCodeNet.Persistence.csproj" />

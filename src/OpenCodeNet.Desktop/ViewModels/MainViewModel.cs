@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AwAUI.UI;
-using OpenCode.AwaUI.AntDesign.Components.X;
+using OpenCodeNet.AwaUI.AntDesign.Components.X;
 using OpenCodeNet.Client;
 using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Chat;
