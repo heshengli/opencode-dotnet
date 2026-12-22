@@ -1,4 +1,4 @@
-# OpenCode.AwaUI.AntDesign
+# OpenCode.AwaUI.AntDesignesign
 
 基于 [AwAUI CSS / Tailwind v4](https://awaui.com/docs/css-and-tailwind) 与 Ant Design 5 设计 Token 体系构建的声明式组件库，供 OpenCodeNet Desktop 及相关 AwAUI 应用复用。
 
@@ -10,25 +10,25 @@
 
 ## 组件清单（17 个）
 
-| 分类 | 组件 | 主要属性 |
-|---|---|---|
-| 通用 | `AntButton` | `Label` `Type`(primary/default/dashed/text/link) `Size` `Block` `Danger` `OnClick` |
-| 通用 | `AntTag` | `Label` `Color`(default/blue/green/gold/red/purple/processing) |
-| 布局 | `AntCard` | `Title` `Extra` `Body` `Bordered` `Hoverable` |
-| 布局 | `AntDivider` | `Text` `Dashed` |
-| 布局 | `AntSpace` | `Direction` `Size` `Body` |
-| 导航 | `AntBreadcrumb` | `Items` |
-| 导航 | `AntTabs` | `Tabs` `Active` `Content` `OnChange` |
-| 数据录入 | `AntInput` | `Value` `Placeholder` `Size` |
-| 数据录入 | `AntSwitch` | `Checked` `Label` |
-| 数据展示 | `AntBadge` | `Label` `Count` `Max` `Status` |
-| 数据展示 | `AntAvatar` | `Label` `Size` `Shape` |
-| 数据展示 | `AntStatistic` | `Title` `Value` `Suffix` |
-| 数据展示 | `AntProgress` | `Percent` |
-| 数据展示 | `AntListItem` | `Title` `Description` `Actions` |
-| 数据展示 | `AntDescriptionsItem` | `Label` `Content` |
-| 反馈 | `AntAlert` | `Type`(info/success/warning/error) `Message` `Description` |
-| 反馈 | `AntEmpty` | `Description` |
+| 分类   | 组件                    | 主要属性                                                                               |
+| ---- | --------------------- | ---------------------------------------------------------------------------------- |
+| 通用   | `AntButton`           | `Label` `Type`(primary/default/dashed/text/link) `Size` `Block` `Danger` `OnClick` |
+| 通用   | `AntTag`              | `Label` `Color`(default/blue/green/gold/red/purple/processing)                     |
+| 布局   | `AntCard`             | `Title` `Extra` `Body` `Bordered` `Hoverable`                                      |
+| 布局   | `AntDivider`          | `Text` `Dashed`                                                                    |
+| 布局   | `AntSpace`            | `Direction` `Size` `Body`                                                          |
+| 导航   | `AntBreadcrumb`       | `Items`                                                                            |
+| 导航   | `AntTabs`             | `Tabs` `Active` `Content` `OnChange`                                               |
+| 数据录入 | `AntInput`            | `Value` `Placeholder` `Size`                                                       |
+| 数据录入 | `AntSwitch`           | `Checked` `Label`                                                                  |
+| 数据展示 | `AntBadge`            | `Label` `Count` `Max` `Status`                                                     |
+| 数据展示 | `AntAvatar`           | `Label` `Size` `Shape`                                                             |
+| 数据展示 | `AntStatistic`        | `Title` `Value` `Suffix`                                                           |
+| 数据展示 | `AntProgress`         | `Percent`                                                                          |
+| 数据展示 | `AntListItem`         | `Title` `Description` `Actions`                                                    |
+| 数据展示 | `AntDescriptionsItem` | `Label` `Content`                                                                  |
+| 反馈   | `AntAlert`            | `Type`(info/success/warning/error) `Message` `Description`                         |
+| 反馈   | `AntEmpty`            | `Description`                                                                      |
 
 ## 使用方式
 

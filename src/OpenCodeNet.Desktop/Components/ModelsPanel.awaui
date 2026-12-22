@@ -1,4 +1,3 @@
-{
                         <div class="settings-section-title">@Vm.T("settings.modelsTitle")</div>
                         <div class="settings-card">
                             <div class="setting-row">

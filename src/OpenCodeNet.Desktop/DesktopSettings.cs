@@ -20,6 +20,23 @@ public sealed class DesktopSettings
     public string FollowUpBehavior { get; set; } = "steer";
     public bool ServerMode { get; set; }
     public string ServerUrl { get; set; } = "http://127.0.0.1:4096";
+
+    // 通用偏好补全（参考 OpenCode General / Preferences）
+    public int FontSize { get; set; } = 14;
+    public string SidebarSort { get; set; } = "recent";
+    public bool ReduceMotion { get; set; }
+    public bool SmoothTimeline { get; set; } = true;
+    public bool ScrollToBottomOnSubmit { get; set; } = true;
+    public bool WrapCodeBlocks { get; set; } = true;
+    public bool FileLinks { get; set; } = true;
+    public bool ShowTimestamps { get; set; }
+    public bool Sounds { get; set; } = true;
+    public bool KeepBackgroundService { get; set; }
+    public bool CloseToTray { get; set; }
+    public bool AutoCheckUpdates { get; set; } = true;
+    public bool SpellCheck { get; set; }
+    public bool TerminalOptionAsMeta { get; set; }
+    public bool PinchZoom { get; set; } = true;
 }
 
 public static class DesktopSettingsStore

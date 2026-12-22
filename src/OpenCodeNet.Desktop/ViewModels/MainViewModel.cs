@@ -64,6 +64,23 @@ public sealed class MainViewModel
     public readonly State<bool> _showSettings = new(false);
     public readonly State<string> _settingsTab = new("preferences");
     public readonly State<string> _settingsSearch = new("");
+    // 通用偏好补全
+    public readonly State<int> _fontSize = new(14);
+    public readonly State<string> _sidebarSort = new("recent");
+    public readonly State<bool> _reduceMotion = new(false);
+    public readonly State<bool> _smoothTimeline = new(true);
+    public readonly State<bool> _scrollToBottomOnSubmit = new(true);
+    public readonly State<bool> _wrapCodeBlocks = new(true);
+    public readonly State<bool> _fileLinks = new(true);
+    public readonly State<bool> _showTimestamps = new(false);
+    public readonly State<bool> _sounds = new(true);
+    public readonly State<bool> _keepBackgroundService = new(false);
+    public readonly State<bool> _closeToTray = new(false);
+    public readonly State<bool> _autoCheckUpdates = new(true);
+    public readonly State<bool> _spellCheck = new(false);
+    public readonly State<bool> _terminalOptionAsMeta = new(false);
+    public readonly State<bool> _pinchZoom = new(true);
+
     public readonly State<bool> _showAntDesignGallery = new(false);
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
@@ -170,6 +187,23 @@ public sealed class MainViewModel
         "settings" => SwitcherSettings.Count > 0,
         _ => SwitcherCommands.Count > 0 || SwitcherSessions.Count > 0 || SwitcherSettings.Count > 0,
     };
+    public int FontSize => _fontSize.Value;
+    public string FontSizeLabel => _fontSize.Value + " px";
+    public string SidebarSortLabel => _sidebarSort.Value == "manual" ? T("label.manualSort") : T("label.recentSort");
+    public bool ReduceMotion => _reduceMotion.Value;
+    public bool SmoothTimeline => _smoothTimeline.Value;
+    public bool ScrollToBottomOnSubmit => _scrollToBottomOnSubmit.Value;
+    public bool WrapCodeBlocks => _wrapCodeBlocks.Value;
+    public bool FileLinks => _fileLinks.Value;
+    public bool ShowTimestamps => _showTimestamps.Value;
+    public bool Sounds => _sounds.Value;
+    public bool KeepBackgroundService => _keepBackgroundService.Value;
+    public bool CloseToTray => _closeToTray.Value;
+    public bool AutoCheckUpdates => _autoCheckUpdates.Value;
+    public bool SpellCheck => _spellCheck.Value;
+    public bool TerminalOptionAsMeta => _terminalOptionAsMeta.Value;
+    public bool PinchZoom => _pinchZoom.Value;
+
     public IReadOnlyList<string> ShortcutSections => ShortcutCatalog.Sections;
     public IReadOnlyList<ShortcutEntry> ShortcutsBySection(string section) => ShortcutCatalog.BySection(section);
     public IReadOnlyList<ProviderPreset> Providers => _providers;
@@ -454,6 +488,22 @@ public sealed class MainViewModel
         _followUp.Value = _settings.FollowUpBehavior;
         _serverMode.Value = _settings.ServerMode;
         _serverUrl.Value = _settings.ServerUrl;
+        _fontSize.Value = _settings.FontSize;
+        _sidebarSort.Value = _settings.SidebarSort;
+        _reduceMotion.Value = _settings.ReduceMotion;
+        _smoothTimeline.Value = _settings.SmoothTimeline;
+        _scrollToBottomOnSubmit.Value = _settings.ScrollToBottomOnSubmit;
+        _wrapCodeBlocks.Value = _settings.WrapCodeBlocks;
+        _fileLinks.Value = _settings.FileLinks;
+        _showTimestamps.Value = _settings.ShowTimestamps;
+        _sounds.Value = _settings.Sounds;
+        _keepBackgroundService.Value = _settings.KeepBackgroundService;
+        _closeToTray.Value = _settings.CloseToTray;
+        _autoCheckUpdates.Value = _settings.AutoCheckUpdates;
+        _spellCheck.Value = _settings.SpellCheck;
+        _terminalOptionAsMeta.Value = _settings.TerminalOptionAsMeta;
+        _pinchZoom.Value = _settings.PinchZoom;
+        ApplyFontSize();
     }
 
     public void SaveSettings()
@@ -468,6 +518,21 @@ public sealed class MainViewModel
         _settings.FollowUpBehavior = _followUp.Value;
         _settings.ServerMode = _serverMode.Value;
         _settings.ServerUrl = _serverUrl.Value;
+        _settings.FontSize = _fontSize.Value;
+        _settings.SidebarSort = _sidebarSort.Value;
+        _settings.ReduceMotion = _reduceMotion.Value;
+        _settings.SmoothTimeline = _smoothTimeline.Value;
+        _settings.ScrollToBottomOnSubmit = _scrollToBottomOnSubmit.Value;
+        _settings.WrapCodeBlocks = _wrapCodeBlocks.Value;
+        _settings.FileLinks = _settings.FileLinks;
+        _settings.ShowTimestamps = _showTimestamps.Value;
+        _settings.Sounds = _settings.Sounds;
+        _settings.KeepBackgroundService = _keepBackgroundService.Value;
+        _settings.CloseToTray = _closeToTray.Value;
+        _settings.AutoCheckUpdates = _autoCheckUpdates.Value;
+        _settings.SpellCheck = _spellCheck.Value;
+        _settings.TerminalOptionAsMeta = _terminalOptionAsMeta.Value;
+        _settings.PinchZoom = _pinchZoom.Value;
         DesktopSettingsStore.Save(_workspace.Value, _settings);
     }
 
@@ -696,6 +761,37 @@ public sealed class MainViewModel
         SaveSettings();
     }
 
+    public void CycleFontSize()
+    {
+        // 参考 OpenCode Appearance：字号 10–24，默认 14
+        _fontSize.Value = _fontSize.Value >= 24 ? 10 : _fontSize.Value + 2;
+        ApplyFontSize();
+        SaveSettings();
+    }
+
+    public void ApplyFontSize() => _applyTheme(_theme.Value);
+
+    public void CycleSidebarSort()
+    {
+        _sidebarSort.Value = _sidebarSort.Value == "recent" ? "manual" : "recent";
+        RefreshSessions();
+        SaveSettings();
+    }
+
+    public void ToggleReduceMotion() { _reduceMotion.Value = !_reduceMotion.Value; ApplyFontSize(); SaveSettings(); }
+    public void ToggleSmoothTimeline() { _smoothTimeline.Value = !_smoothTimeline.Value; SaveSettings(); }
+    public void ToggleScrollToBottomOnSubmit() { _scrollToBottomOnSubmit.Value = !_scrollToBottomOnSubmit.Value; SaveSettings(); }
+    public void ToggleWrapCodeBlocks() { _wrapCodeBlocks.Value = !_wrapCodeBlocks.Value; SaveSettings(); }
+    public void ToggleFileLinks() { _fileLinks.Value = !_fileLinks.Value; SaveSettings(); }
+    public void ToggleShowTimestamps() { _showTimestamps.Value = !_showTimestamps.Value; SaveSettings(); }
+    public void ToggleSounds() { _sounds.Value = !_sounds.Value; SaveSettings(); }
+    public void ToggleKeepBackgroundService() { _keepBackgroundService.Value = !_keepBackgroundService.Value; SaveSettings(); }
+    public void ToggleCloseToTray() { _closeToTray.Value = !_closeToTray.Value; SaveSettings(); }
+    public void ToggleAutoCheckUpdates() { _autoCheckUpdates.Value = !_autoCheckUpdates.Value; SaveSettings(); }
+    public void ToggleSpellCheck() { _spellCheck.Value = !_spellCheck.Value; SaveSettings(); }
+    public void ToggleTerminalOptionAsMeta() { _terminalOptionAsMeta.Value = !_terminalOptionAsMeta.Value; SaveSettings(); }
+    public void TogglePinchZoom() { _pinchZoom.Value = !_pinchZoom.Value; SaveSettings(); }
+
     public void ToggleAutoAccept()
     {
         _autoAcceptPermissions.Value = !_autoAcceptPermissions.Value;
@@ -778,7 +874,10 @@ public sealed class MainViewModel
             return;
         }
         if (_store is null) return;
-        _sessions.Value = _store.List().Take(20).ToList();
+        var list = _store.List();
+        if (_sidebarSort.Value == "manual")
+            list = list.OrderBy(s => s.UpdatedAt).ToList();
+        _sessions.Value = list.Take(20).ToList();
     }
 
     public async Task RefreshSessionsRemoteAsync()

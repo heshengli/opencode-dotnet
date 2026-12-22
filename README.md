@@ -70,6 +70,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 输入框输入 `/` 弹出 OpenCode 风格命令建议：`/help` `/clear` `/new` `/mode` `/terminal` `/settings` `/permissions` `/status` `/export`；偏好设置新增"权限"分类，可视化管理 allow/ask/deny 规则。
 - 顶部栏 `⌘K 命令面板` 提供统一搜索（全部 / 命令 / 会话 / 设置）；偏好设置支持实时搜索过滤分类，并补齐快捷键表与关于页。
 - 独立组件库 `OpenCode.AwaUI.AntDesign`（基于 AwAUI CSS 变量 + Ant Design 5 Token）：17 个组件与深浅主题，顶部栏 `AntD` 按钮可打开组件画廊。
+- 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
 - UI 支持简体中文 / English 两种语言，语言切换即时生效并写入 `.opencode-net/desktop-settings.json`；资源表缺失键自动回退中文。
@@ -97,7 +98,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v2.8）
+## 2. 它现在能做什么（v2.9）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -248,7 +249,7 @@ opencode-dotnet/
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
 ├─ src/OpenCode.AwaUI.AntDesign/  # Ant Design 5 风格组件库（17 组件 + 语义化 Token + 深浅主题）
-├─ tests/OpenCodeNet.Tests/       # 72 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 组件库）
+├─ tests/OpenCodeNet.Tests/       # 75 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 组件库/偏好设置）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```

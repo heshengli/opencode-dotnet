@@ -1,4 +1,3 @@
-{
                         <div class="settings-section-title">@Vm.T("settings.providersTitle")</div>
                         <text class="settings-lead">@Vm.T("settings.providersLead")</text>
                         <div class="provider-grid">

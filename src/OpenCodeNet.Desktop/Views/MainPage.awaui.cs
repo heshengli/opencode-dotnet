@@ -21,6 +21,16 @@ public partial class MainPage
         {
             FluentTheme.SetVariant(root, theme == "dark" ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
             AntDesignTheme.SetDark(root.Host?.Root, theme == "dark");
+            var rootElement = root.Host?.Root?.RootElement;
+            if (rootElement is not null)
+            {
+                rootElement.ClearStyleOverrides();
+                var size = Vm.FontSize + "px";
+                rootElement.SetStyleOverride("font-size", size);
+                rootElement.SetStyleOverride("--ant-font-size", size);
+                if (Vm.ReduceMotion)
+                    rootElement.SetStyleOverride("transition-duration", "0ms");
+            }
         }
     }
 }
