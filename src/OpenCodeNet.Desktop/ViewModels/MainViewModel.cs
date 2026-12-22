@@ -101,6 +101,8 @@ public sealed class MainViewModel
     public readonly State<bool> _connectionConfigExpanded = new(false);
     public readonly State<bool> _showModelPicker = new(false);
     public readonly State<string> _effort = new("high");
+    public readonly State<bool> _showIntegrations = new(false);
+    public readonly State<string> _integrationSearch = new("");
     public readonly State<HashSet<string>> _disabledModels = new([]);
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
@@ -220,6 +222,42 @@ public sealed class MainViewModel
     public void SwitchConnectToKey() => _connectUseKey.Value = true;
     public void SwitchConnectToLogin() => _connectUseKey.Value = false;
 
+    public bool ShowIntegrations => _showIntegrations.Value;
+    public State<string> IntegrationSearch => _integrationSearch;
+    public IReadOnlyList<string> FilteredIntegrations
+    {
+        get
+        {
+            var q = _integrationSearch.Value.Trim();
+            var list = ProviderCatalog.Integrations;
+            return string.IsNullOrEmpty(q)
+                ? list
+                : list.Where(x => x.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
+    public void OpenIntegrations() { _integrationSearch.Value = ""; _showIntegrations.Value = true; }
+    public void CloseIntegrations() => _showIntegrations.Value = false;
+    public void SelectIntegration(string name)
+    {
+        _showIntegrations.Value = false;
+        var id = name.ToLowerInvariant().Replace(" ", "-").Replace("(", "").Replace(")", "");
+        var preset = ProviderCatalog.All.FirstOrDefault(p =>
+            p.DisplayName.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+            p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        if (preset is not null)
+        {
+            SelectProvider(preset.Id);
+            SelectSettingsTab("models");
+        }
+        else
+        {
+            // 未内置预设的集成：带入自定义配置页
+            SelectProvider("custom");
+            SelectSettingsTab("models");
+            _status.Value = Tf("status.modelSelected", name);
+        }
+    }
+
     public void OpenConnectDialogForCurrent()
     {
         if (_providerId.Value == "opencode-free" || _providerId.Value == "custom")
@@ -230,6 +268,7 @@ public sealed class MainViewModel
 
     public string ProviderIcon(string label) => label switch
     {
+        var s when s.Contains("CodeBuddy", StringComparison.OrdinalIgnoreCase) => "✦",
         var s when s.Contains("OpenCode", StringComparison.OrdinalIgnoreCase) => "▣",
         var s when s.Contains("OpenAI", StringComparison.OrdinalIgnoreCase) => "◉",
         var s when s.Contains("DeepSeek", StringComparison.OrdinalIgnoreCase) => "◈",

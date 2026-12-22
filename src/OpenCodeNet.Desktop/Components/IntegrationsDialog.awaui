@@ -1,0 +1,27 @@
+@if (Vm.ShowIntegrations)
+{
+    <div class="integrations-overlay" @onclick="Vm.CloseIntegrations">
+        <div class="integrations-dialog" @onclick="Vm.Noop">
+            <div class="integrations-head">
+                <div class="integrations-copy">
+                    <text class="integrations-title">@Vm.T("integrations.title")</text>
+                    <text class="integrations-lead">@Vm.T("integrations.lead")</text>
+                </div>
+                <text class="integrations-close" @onclick="Vm.CloseIntegrations">×</text>
+            </div>
+            <input class="integrations-search" @bind="Vm.IntegrationSearch" placeholder="@Vm.T("settings.search")" />
+            <div class="integrations-scroll">
+                @foreach (var name in Vm.FilteredIntegrations)
+                {
+                    <div @key="name" class="integrations-row" @onclick="() => Vm.SelectIntegration(name)">
+                        <text class="integrations-icon">◈</text>
+                        <text class="integrations-name">@name</text>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

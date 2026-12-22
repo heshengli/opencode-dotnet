@@ -44,6 +44,8 @@
         }
     </div>
 
+    <text class="providers-more" @onclick="Vm.OpenIntegrations">@Vm.T("integrations.more")</text>
+
     @if (Vm.IsOpenCodeFree)
     {
         <text class="settings-lead">@Vm.T("account.freeNote")</text>

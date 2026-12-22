@@ -1,0 +1,98 @@
+.integrations-overlay {
+position: absolute;
+        inset: 0;
+        z-index: 135;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--ant-color-bg-mask, rgba(0, 0, 0, 0.72));
+}
+
+.integrations-dialog {
+display: flex;
+        flex-direction: column;
+        width: 620px;
+        max-height: 680px;
+        padding: 20px;
+        border-radius: var(--ant-border-radius-xl, 10px);
+        border: 1px solid var(--ant-color-border, #424242);
+        background-color: var(--ant-color-bg-elevated, #1f1f1f);
+        box-shadow: var(--ant-box-shadow-secondary);
+}
+
+.integrations-head {
+display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+}
+
+.integrations-copy {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+}
+
+.integrations-title {
+font-size: 18px;
+        font-weight: var(--ant-font-weight-strong, 700);
+        color: var(--ant-color-text, #0f172a);
+}
+
+.integrations-lead {
+font-size: var(--ant-font-size-sm, 12px);
+        color: var(--ant-color-text-secondary, #94a3b8);
+}
+
+.integrations-close {
+font-size: 20px;
+        line-height: 1;
+        color: var(--ant-color-text-tertiary, #94a3b8);
+        cursor: pointer;
+}
+
+.integrations-search {
+height: 36px;
+        padding: 0 12px;
+        margin-bottom: 10px;
+        border-radius: var(--ant-border-radius-base, 6px);
+        border: 1px solid var(--ant-color-border, #424242);
+        background-color: var(--ant-color-bg-container, #141414);
+        color: var(--ant-color-text, #0f172a);
+        font-size: var(--ant-font-size-sm, 12px);
+}
+
+.integrations-scroll {
+flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+}
+
+.integrations-row {
+display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: var(--ant-border-radius-base, 6px);
+        color: var(--ant-color-text, #0f172a);
+        font-size: var(--ant-font-size, 13px);
+        cursor: pointer;
+}
+
+.integrations-row:hover {
+background-color: var(--ant-color-fill-tertiary, rgba(255, 255, 255, 0.06));
+}
+
+.integrations-icon {
+color: var(--ant-color-text-tertiary, #94a3b8);
+        font-size: 12px;
+}
+
+.integrations-name {
+flex: 1;
+        font-weight: 500;
+}

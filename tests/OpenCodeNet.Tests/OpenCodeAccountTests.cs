@@ -170,6 +170,31 @@ public sealed class OpenCodeAccountTests
         OpenCodeCallbackSink.Clear();
     }
 
+    [Fact]
+    public void ProviderCatalog_IncludesCodeBuddyAndDeepSeekInPopular()
+    {
+        var popularIds = ProviderCatalog.Popular.Select(p => p.Id).ToList();
+        Assert.Contains("codebuddy", popularIds);
+        Assert.Contains("deepseek", popularIds);
+
+        var codebuddy = ProviderCatalog.Get("codebuddy");
+        Assert.Equal("https://copilot.tencent.com/v2", codebuddy.BaseUrl);
+        Assert.Contains("auto", codebuddy.Models);
+        Assert.Equal("codebuddy", ProviderCatalog.Detect("https://copilot.tencent.com/v2").Id);
+
+        var deepseek = ProviderCatalog.Get("deepseek");
+        Assert.Equal("https://api.deepseek.com/v1", deepseek.BaseUrl);
+        Assert.Contains("deepseek-chat", deepseek.Models);
+    }
+
+    [Fact]
+    public void IntegrationsCatalog_ContainsCodeBuddyAndDeepSeek()
+    {
+        Assert.Contains("CodeBuddy", ProviderCatalog.Integrations);
+        Assert.Contains("DeepSeek", ProviderCatalog.Integrations);
+        Assert.True(ProviderCatalog.Integrations.Count >= 25);
+    }
+
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 

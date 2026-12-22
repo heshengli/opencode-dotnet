@@ -34,12 +34,26 @@ public static class ProviderCatalog
     public static IReadOnlyList<HotProvider> Popular { get; } =
     [
         new("opencode", "OpenCode", "▣", "hot.opencode", true, "opencode-free"),
+        new("codebuddy", "CodeBuddy", "✦", "hot.codebuddy", false, "codebuddy"),
+        new("deepseek", "DeepSeek", "◈", "hot.deepseek", false, "deepseek"),
         new("google-ai-ultra", "Google AI Ultra plan", "✦", "hot.googleUltra", false, null),
         new("openai", "OpenAI", "◉", "hot.openai", false, "openai"),
         new("anthropic", "Anthropic", "✳", "hot.anthropic", false, null),
         new("github-copilot", "GitHub Copilot", "◈", "hot.githubCopilot", false, null),
         new("gemini", "Gemini API key", "✦", "hot.gemini", false, null),
         new("openrouter", "OpenRouter", "◎", "hot.openrouter", false, null),
+        new("vercel-ai-gateway", "Vercel AI Gateway", "▲", "hot.vercel", false, null),
+    ];
+
+    /// <summary>「查看更多提供商」集成目录（对齐 OpenCode desktop 集成弹窗）。</summary>
+    public static IReadOnlyList<string> Integrations { get; } =
+    [
+        "Anthropic", "AWS Bedrock", "Azure OpenAI", "Cerebras", "Cloudflare",
+        "CodeBuddy", "Codemod", "Crusoe", "D.Run (China)", "DaoE",
+        "Databricks", "Decision Models", "Deep Infra", "DeepSeek", "DevPass (LLM Gateway)",
+        "DigitalOcean", "Dinference", "DotHooSH", "Doubleword", "E2BCloud",
+        "Echo", "Fireworks", "Google AI Ultra plan", "GitHub Copilot", "Groq",
+        "Mistral", "Ollama", "OpenAI", "OpenRouter", "Together AI", "Vercel AI Gateway",
     ];
 
     public static readonly ProviderPreset Custom = new(
@@ -53,6 +67,14 @@ public static class ProviderCatalog
 
     public static IReadOnlyList<ProviderPreset> All { get; } =
     [
+        new(
+            "codebuddy",
+            "CodeBuddy",
+            "https://copilot.tencent.com/v2",
+            "CODEBUDDY_API_KEY",
+            "auto",
+            ["auto", "Hy4 flash", "DeepSeek V4.1 Flash 1214", "DeepSeek V4.1 Flash"],
+            false), // OAuth Bearer token 或 CODEBUDDY_API_KEY；对齐 opencode-codebuddy-oauth 的 /v2 端点
         new(
             "openai",
             "OpenAI",
@@ -175,6 +197,10 @@ public static class ProviderCatalog
                 return preset;
         }
 
+        if (baseUrl.Contains("copilot.tencent.com", StringComparison.Ordinal) ||
+            baseUrl.Contains("codebuddy.cn/v2", StringComparison.Ordinal) ||
+            baseUrl.Contains("codebuddy.ai/v2", StringComparison.Ordinal))
+            return Get("codebuddy");
         if (baseUrl.Contains("opencode.ai/zen/v1", StringComparison.Ordinal) ||
             baseUrl.Contains("opencode.ai/inference", StringComparison.Ordinal))
             return Get("opencode-free");
