@@ -1,0 +1,9 @@
+<div class="ant-breadcrumb">
+    @foreach (var item in Items)
+    {
+        <text @key="item" class="ant-breadcrumb-item">@item</text>
+    }
+</div>
+@code {
+    public IReadOnlyList<string> Items { get; set; } = [];
+}

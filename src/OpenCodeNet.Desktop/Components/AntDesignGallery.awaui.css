@@ -1,0 +1,77 @@
+.antd-gallery {
+position: absolute;
+        inset: 0;
+        z-index: 110;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--aw-bg, #f8fafc);
+        color: var(--aw-text, #0f172a);
+}
+
+.antd-gallery-head {
+display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--aw-border, #e2e8f0);
+}
+
+.antd-gallery-title {
+font-size: 15px;
+        font-weight: 700;
+}
+
+.ghost {
+height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: transparent;
+        font-size: 12px;
+}
+
+.antd-gallery-body {
+flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding: 20px 28px;
+        overflow-y: auto;
+}
+
+.antd-gallery-section {
+display: flex;
+        flex-direction: column;
+        gap: 10px;
+}
+
+.antd-gallery-sec-title {
+font-size: 13px;
+        font-weight: 700;
+        color: var(--ant-color-text-secondary, #64748b);
+}
+
+.antd-gallery-row {
+display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+}
+
+.antd-gallery-col {
+display: flex;
+        flex-direction: column;
+        gap: 8px;
+}
+
+.antd-gallery-progress {
+width: 180px;
+}
+
+.antd-gallery-list {
+display: flex;
+        flex-direction: column;
+        border: 1px solid var(--ant-color-border-secondary);
+        border-radius: var(--ant-border-radius-lg);
+        overflow: hidden;
+}

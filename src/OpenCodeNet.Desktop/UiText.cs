@@ -304,6 +304,8 @@ public static class UiText
         ["about.version"] = "版本：v2.7（.NET 10 · AwAUI 0.3.5）",
         ["about.arch"] = "Core（UI 无关） + Client + Server + Desktop + Persistence",
         ["about.learning"] = "学习型 Agent Harness：参考 OpenCode 的事件溯源、权限治理与多端架构。",
+        ["switcher.antDesignGallery"] = "Ant Design 组件库画廊",
+        ["switcher.antDesignGalleryDesc"] = "预览 OpenCode.AwaUI.AntDesign 组件",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -578,6 +580,8 @@ public static class UiText
         ["about.version"] = "Version v2.7 (.NET 10 · AwAUI 0.3.5)",
         ["about.arch"] = "Core (UI-agnostic) + Client + Server + Desktop + Persistence",
         ["about.learning"] = "A learning Agent Harness: inspired by OpenCode's event sourcing, permission governance and multi-client architecture.",
+        ["switcher.antDesignGallery"] = "Ant Design Component Gallery",
+        ["switcher.antDesignGalleryDesc"] = "Preview OpenCode.AwaUI.AntDesign components",
     };
 
 }

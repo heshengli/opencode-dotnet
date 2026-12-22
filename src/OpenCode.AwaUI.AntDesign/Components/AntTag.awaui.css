@@ -1,0 +1,18 @@
+.ant-tag {
+display: inline-flex;
+        align-items: center;
+        padding: 1px 8px;
+        border-radius: var(--ant-border-radius-sm);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-fill-tertiary);
+        color: var(--ant-color-text-secondary);
+        font-size: var(--ant-font-size-sm);
+        line-height: 20px;
+        white-space: nowrap;
+}
+.ant-tag-blue { color: var(--ant-color-primary); background-color: var(--ant-color-primary-bg); border-color: var(--ant-color-primary-border); }
+.ant-tag-green { color: var(--ant-color-success); background-color: var(--ant-color-success-bg); border-color: var(--ant-color-success-border); }
+.ant-tag-gold { color: var(--ant-color-warning); background-color: var(--ant-color-warning-bg); border-color: var(--ant-color-warning-border); }
+.ant-tag-red { color: var(--ant-color-error); background-color: var(--ant-color-error-bg); border-color: var(--ant-color-error-border); }
+.ant-tag-purple { color: #722ed1; background-color: #f9f0ff; border-color: #d3adf7; }
+.ant-tag-processing { color: var(--ant-color-primary); background-color: var(--ant-color-primary-bg); border-color: var(--ant-color-primary-border); }

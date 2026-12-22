@@ -1,0 +1,7 @@
+<div class="ant-empty">
+    <text class="ant-empty-icon">◌</text>
+    <text class="ant-empty-description">@Description</text>
+</div>
+@code {
+    public string Description { get; set; } = "暂无数据";
+}

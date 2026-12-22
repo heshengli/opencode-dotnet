@@ -1,0 +1,11 @@
+.ant-input {
+height: var(--ant-control-height);
+        padding: 0 11px;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-border);
+        background-color: var(--ant-color-bg-container);
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size);
+}
+.ant-input-sm { height: var(--ant-control-height-sm); font-size: var(--ant-font-size-sm); }
+.ant-input-lg { height: var(--ant-control-height-lg); font-size: var(--ant-font-size-lg); }

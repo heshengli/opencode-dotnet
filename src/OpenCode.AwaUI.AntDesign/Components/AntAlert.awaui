@@ -1,0 +1,17 @@
+<div class="@Class">
+    <text class="ant-alert-icon">@Icon</text>
+    <div class="ant-alert-copy">
+        <text class="ant-alert-message">@Message</text>
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <text class="ant-alert-desc">@Description</text>
+        }
+    </div>
+</div>
+@code {
+    public string Message { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Type { get; set; } = "info";
+    public string Icon => Type switch { "success" => "✓", "warning" => "!", "error" => "✕", _ => "i" };
+    public string Class => "ant-alert ant-alert-" + Type;
+}

@@ -1,0 +1,12 @@
+<div class="ant-switch-row">
+    <div class="@TrackClass"><div class="ant-switch-handle"></div></div>
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <text class="ant-switch-label">@Label</text>
+    }
+</div>
+@code {
+    public bool Checked { get; set; }
+    public string Label { get; set; } = "";
+    public string TrackClass => Checked ? "ant-switch ant-switch-checked" : "ant-switch";
+}

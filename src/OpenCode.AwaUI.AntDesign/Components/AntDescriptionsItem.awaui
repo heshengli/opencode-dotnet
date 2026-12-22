@@ -1,0 +1,8 @@
+<div class="ant-descriptions-item">
+    <text class="ant-descriptions-item-label">@Label</text>
+    <text class="ant-descriptions-item-content">@Content</text>
+</div>
+@code {
+    public string Label { get; set; } = "";
+    public string Content { get; set; } = "";
+}

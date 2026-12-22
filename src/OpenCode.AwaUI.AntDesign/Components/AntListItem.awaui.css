@@ -1,0 +1,28 @@
+.ant-list-item {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--ant-color-split);
+}
+.ant-list-item-meta {
+display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1;
+}
+.ant-list-item-title {
+font-size: var(--ant-font-size);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text);
+}
+.ant-list-item-desc {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-secondary);
+}
+.ant-list-item-actions {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-primary);
+        white-space: nowrap;
+}

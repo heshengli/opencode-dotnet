@@ -1,0 +1,18 @@
+<div class="ant-badge">
+    <text class="ant-badge-label">@Label</text>
+    @if (Count > 0)
+    {
+        <text class="ant-badge-count">@CountText</text>
+    }
+    else if (!string.IsNullOrEmpty(Status))
+    {
+        <text class="ant-badge-status">●</text>
+    }
+</div>
+@code {
+    public string Label { get; set; } = "";
+    public int Count { get; set; }
+    public int Max { get; set; } = 99;
+    public string Status { get; set; } = "";
+    public string CountText => Count > Max ? Max + "+" : Count.ToString();
+}

@@ -1,0 +1,28 @@
+.ant-switch-row {
+display: inline-flex;
+        align-items: center;
+        gap: 8px;
+}
+.ant-switch {
+width: 44px;
+        height: 22px;
+        border-radius: 11px;
+        background-color: var(--ant-color-fill);
+        display: flex;
+        align-items: center;
+        padding: 2px;
+}
+.ant-switch-checked {
+background-color: var(--ant-color-primary);
+        justify-content: flex-end;
+}
+.ant-switch-handle {
+width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background-color: #ffffff;
+}
+.ant-switch-label {
+font-size: var(--ant-font-size);
+        color: var(--ant-color-text);
+}

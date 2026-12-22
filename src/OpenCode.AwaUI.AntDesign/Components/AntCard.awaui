@@ -1,0 +1,28 @@
+<div class="@Class">
+    @if (!string.IsNullOrEmpty(Title) || !string.IsNullOrEmpty(Extra))
+    {
+        <div class="ant-card-head">
+            <text class="ant-card-title">@Title</text>
+            <text class="ant-card-extra">@Extra</text>
+        </div>
+    }
+    <div class="ant-card-body">@Body</div>
+</div>
+@code {
+    public string Title { get; set; } = "";
+    public string Extra { get; set; } = "";
+    public string Body { get; set; } = "";
+    public bool Bordered { get; set; } = true;
+    public bool Hoverable { get; set; }
+
+    public string Class
+    {
+        get
+        {
+            var cls = "ant-card";
+            if (!Bordered) cls += " ant-card-borderless";
+            if (Hoverable) cls += " ant-card-hoverable";
+            return cls;
+        }
+    }
+}

@@ -64,6 +64,7 @@ public sealed class MainViewModel
     public readonly State<bool> _showSettings = new(false);
     public readonly State<string> _settingsTab = new("preferences");
     public readonly State<string> _settingsSearch = new("");
+    public readonly State<bool> _showAntDesignGallery = new(false);
     public readonly State<bool> _showSwitcher = new(false);
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
@@ -148,6 +149,9 @@ public sealed class MainViewModel
     public IReadOnlyList<string> FilteredSettingsTabs => _settingsTabs
         .Where(t => SwitcherCatalog.Matches(_settingsSearch.Value, t, T("settings.tab." + t), t))
         .ToList();
+    public bool ShowAntDesignGallery => _showAntDesignGallery.Value;
+    public void OpenAntDesignGallery() => _showAntDesignGallery.Value = true;
+    public void CloseAntDesignGallery() => _showAntDesignGallery.Value = false;
     public bool ShowSwitcher => _showSwitcher.Value;
     public State<string> SwitcherQuery => _switcherQuery;
     public string SwitcherTab => _switcherTab.Value;
@@ -635,6 +639,7 @@ public sealed class MainViewModel
             case "toggle-auto-accept": ToggleAutoAccept(); break;
             case "refresh-sessions": RefreshSessions(); break;
             case "stop-run": CancelRun(); break;
+            case "ant-design-gallery": OpenAntDesignGallery(); break;
         }
     }
 

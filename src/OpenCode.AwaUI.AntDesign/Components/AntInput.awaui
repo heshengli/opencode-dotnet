@@ -1,0 +1,7 @@
+<input class="@Class" @bind="Value" placeholder="@Placeholder" />
+@code {
+    public string Value { get; set; } = "";
+    public string Placeholder { get; set; } = "";
+    public string Size { get; set; } = "middle";
+    public string Class => "ant-input ant-input-" + Size;
+}

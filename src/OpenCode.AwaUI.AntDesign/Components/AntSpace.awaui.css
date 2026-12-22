@@ -1,0 +1,6 @@
+.ant-space { display: flex; }
+.ant-space-horizontal { flex-direction: row; align-items: center; }
+.ant-space-vertical { flex-direction: column; align-items: flex-start; }
+.ant-space-small { gap: 4px; }
+.ant-space-middle { gap: 8px; }
+.ant-space-large { gap: 16px; }

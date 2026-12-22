@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    OpenCode.AwaUI.AntDesign：基于 AwAUI CSS 变量与组件级作用域样式，
+    参照 Ant Design 5 设计 Token 体系构建的声明式组件库。
+    对应 OpenCode desktop 共享的 ui/theme/locale 设计系统思想（TUI/桌面/CLI 复用）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>OpenCode.AwaUI.AntDesign</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AwAUIMarkupNamespaces>OpenCode.AwaUI.AntDesign.Components</AwAUIMarkupNamespaces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI.Markup" Version="0.3.5" />
+    <PackageReference Include="AwAUI.Controls" Version="0.3.5" />
+    <PackageReference Include="AwAUI.UI" Version="0.3.5" />
+  </ItemGroup>
+
+  <!-- 项目级共享样式：Ant Design 5 语义化 Token（深浅双主题），自动登记到 AppStyleSheets -->
+  <ItemGroup>
+    <AwAUIGlobalStylesheet Include="Styles/antd-tokens.css" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,20 @@
+.ant-statistic {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 72px;
+        padding-right: 16px;
+}
+.ant-statistic-title {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-secondary);
+}
+.ant-statistic-value {
+font-size: 28px;
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text);
+}
+.ant-statistic-suffix {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}

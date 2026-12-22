@@ -1,0 +1,23 @@
+.ant-progress {
+display: flex;
+        align-items: center;
+        gap: 8px;
+}
+.ant-progress-outer { flex: 1; }
+.ant-progress-inner {
+height: 8px;
+        border-radius: 4px;
+        background-color: var(--ant-color-fill-secondary);
+        overflow: hidden;
+}
+.ant-progress-bg {
+height: 100%;
+        border-radius: 4px;
+        background-color: var(--ant-color-primary);
+}
+.ant-progress-text {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-secondary);
+        min-width: 36px;
+        text-align: right;
+}

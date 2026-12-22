@@ -1,0 +1,10 @@
+.ant-breadcrumb {
+display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-secondary);
+}
+.ant-breadcrumb-item {
+color: var(--ant-color-text-secondary);
+}

@@ -6,6 +6,7 @@ using AwAUI.Desktop;
 using AwAUI.Platform;
 using AwAUI.Themes.Fluent;
 using AwAUI.UI;
+using OpenCode.AwaUI.AntDesign;
 using OpenCodeNet.Desktop;
 using OpenCodeNet.Desktop.Views;
 
@@ -22,9 +23,13 @@ CultureInfo.DefaultThreadCurrentCulture = new CultureInfo(cultureName);
 CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo(cultureName);
 
 return AwAppBuilder.Create()
-    .ConfigureHost(host => FluentTheme.SetVariant(
-        host.Root,
-        startDark ? FluentThemeVariant.Dark : FluentThemeVariant.Light))
+    .ConfigureHost(host =>
+    {
+        FluentTheme.SetVariant(
+            host.Root,
+            startDark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
+        AntDesignTheme.SetDark(host.Root, startDark);
+    })
     .Run<App>(args);
 
 namespace OpenCodeNet.Desktop

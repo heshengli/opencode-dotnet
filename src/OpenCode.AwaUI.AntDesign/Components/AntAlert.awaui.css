@@ -1,0 +1,20 @@
+.ant-alert {
+display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-info-border);
+        background-color: var(--ant-color-info-bg);
+        color: var(--ant-color-text);
+}
+.ant-alert-success { border-color: var(--ant-color-success-border); background-color: var(--ant-color-success-bg); }
+.ant-alert-warning { border-color: var(--ant-color-warning-border); background-color: var(--ant-color-warning-bg); }
+.ant-alert-error { border-color: var(--ant-color-error-border); background-color: var(--ant-color-error-bg); }
+.ant-alert-icon { font-size: 14px; font-weight: 700; color: var(--ant-color-info); }
+.ant-alert-success .ant-alert-icon { color: var(--ant-color-success); }
+.ant-alert-warning .ant-alert-icon { color: var(--ant-color-warning); }
+.ant-alert-error .ant-alert-icon { color: var(--ant-color-error); }
+.ant-alert-copy { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.ant-alert-message { font-size: var(--ant-font-size); font-weight: var(--ant-font-weight-strong); }
+.ant-alert-desc { font-size: var(--ant-font-size-sm); color: var(--ant-color-text-secondary); }

@@ -1,0 +1,7 @@
+<div class="@Class">@Label</div>
+@code {
+    public string Label { get; set; } = "";
+    public string Size { get; set; } = "middle";
+    public string Shape { get; set; } = "circle";
+    public string Class => "ant-avatar ant-avatar-" + Size + " ant-avatar-" + Shape;
+}

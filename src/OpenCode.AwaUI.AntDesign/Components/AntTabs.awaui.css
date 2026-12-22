@@ -1,0 +1,30 @@
+.ant-tabs {
+display: flex;
+        flex-direction: column;
+        gap: 12px;
+}
+.ant-tabs-nav {
+display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+.ant-tabs-tab {
+display: inline-flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 16px;
+        border-radius: var(--ant-border-radius-base) var(--ant-border-radius-base) 0 0;
+        background-color: transparent;
+        color: var(--ant-color-text-secondary);
+        font-size: var(--ant-font-size);
+        cursor: pointer;
+}
+.ant-tabs-tab-active {
+color: var(--ant-color-primary);
+        font-weight: var(--ant-font-weight-strong);
+        border-bottom: 2px solid var(--ant-color-primary);
+}
+.ant-tabs-content {
+font-size: var(--ant-font-size);
+        color: var(--ant-color-text);
+}

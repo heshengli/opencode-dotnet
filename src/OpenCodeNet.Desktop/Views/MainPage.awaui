@@ -17,6 +17,10 @@
     </div>
     <SettingsOverlay Vm="Vm" />
     <SwitcherOverlay Vm="Vm" />
+    @if (Vm.ShowAntDesignGallery)
+    {
+        <AntDesignGallery Vm="Vm" />
+    }
 </div>
 
 

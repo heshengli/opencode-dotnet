@@ -1,0 +1,15 @@
+.ant-empty {
+display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 32px 16px;
+}
+.ant-empty-icon {
+font-size: 36px;
+        color: var(--ant-color-text-quaternary);
+}
+.ant-empty-description {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}

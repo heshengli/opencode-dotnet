@@ -1,0 +1,15 @@
+.ant-avatar {
+display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: var(--ant-color-primary);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+}
+.ant-avatar-sm { width: 24px; height: 24px; font-size: 11px; }
+.ant-avatar-lg { width: 40px; height: 40px; font-size: 16px; }
+.ant-avatar-square { border-radius: var(--ant-border-radius-base); }

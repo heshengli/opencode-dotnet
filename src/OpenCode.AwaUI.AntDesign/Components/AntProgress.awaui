@@ -1,0 +1,9 @@
+<div class="ant-progress">
+    <div class="ant-progress-outer">
+        <div class="ant-progress-inner"><div class="ant-progress-bg" style="width: @Percent%;"></div></div>
+    </div>
+    <text class="ant-progress-text">@Percent%</text>
+</div>
+@code {
+    public int Percent { get; set; }
+}

@@ -1,0 +1,75 @@
+@using OpenCode.AwaUI.AntDesign.Components
+
+<div class="antd-gallery">
+    <div class="antd-gallery-head">
+        <Button Class="ghost" @onclick="Vm.CloseAntDesignGallery">@Vm.T("action.backToApp")</Button>
+        <text class="antd-gallery-title">OpenCode.AwaUI.AntDesign · 组件库</text>
+    </div>
+
+    <div class="antd-gallery-body">
+        <div class="antd-gallery-section">
+            <text class="antd-gallery-sec-title">Button 按钮</text>
+            <div class="antd-gallery-row">
+                <AntButton Label="Primary" Type="primary" />
+                <AntButton Label="Default" Type="default" />
+                <AntButton Label="Dashed" Type="dashed" />
+                <AntButton Label="Text" Type="text" />
+                <AntButton Label="Link" Type="link" />
+                <AntButton Label="Danger" Type="primary" Danger="true" />
+            </div>
+        </div>
+
+        <div class="antd-gallery-section">
+            <text class="antd-gallery-sec-title">Tag 标签 / Badge 徽标 / Avatar 头像</text>
+            <div class="antd-gallery-row">
+                <AntTag Label="default" />
+                <AntTag Label="blue" Color="blue" />
+                <AntTag Label="green" Color="green" />
+                <AntTag Label="gold" Color="gold" />
+                <AntTag Label="red" Color="red" />
+                <AntTag Label="purple" Color="purple" />
+                <AntBadge Label="消息" Count="12" />
+                <AntAvatar Label="OC" />
+            </div>
+        </div>
+
+        <div class="antd-gallery-section">
+            <text class="antd-gallery-sec-title">Alert 提示</text>
+            <div class="antd-gallery-col">
+                <AntAlert Type="info" Message="提示" Description="这是一条信息提示。" />
+                <AntAlert Type="success" Message="成功" Description="操作已成功完成。" />
+                <AntAlert Type="warning" Message="警告" Description="请注意检查配置。" />
+                <AntAlert Type="error" Message="错误" Description="连接失败，请重试。" />
+            </div>
+        </div>
+
+        <div class="antd-gallery-section">
+            <text class="antd-gallery-sec-title">Card 卡片 / List 列表</text>
+            <AntCard Title="已连接的提供商" Extra="2 个" Body="OpenCode · CodeBuddy" />
+            <div class="antd-gallery-list">
+                <AntListItem Title="OpenCode" Description="742611727@qq.com" Actions="已连接" />
+                <AntListItem Title="CodeBuddy" Description="codebuddy" Actions="已连接" />
+            </div>
+        </div>
+
+        <div class="antd-gallery-section">
+            <text class="antd-gallery-sec-title">Statistic 统计 / Progress 进度 / Switch 开关</text>
+            <div class="antd-gallery-row">
+                <AntStatistic Title="会话" Value="24" />
+                <AntStatistic Title="消息" Value="186" />
+                <div class="antd-gallery-progress"><AntProgress Percent="68" /></div>
+                <AntSwitch Checked="true" Label="自动接受权限" />
+            </div>
+        </div>
+
+        <div class="antd-gallery-section">
+            <text class="antd-gallery-sec-title">Input 输入框 / Divider 分隔线 / Empty 空状态</text>
+            <AntInput Placeholder="搜索组件…" />
+            <AntDivider Text="分隔线" />
+            <AntEmpty Description="暂无数据" />
+        </div>
+    </div>
+</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

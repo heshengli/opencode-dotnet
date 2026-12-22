@@ -1,0 +1,23 @@
+.ant-divider {
+width: 100%;
+        height: 1px;
+        border-top: 1px solid var(--ant-color-split);
+        margin: 8px 0;
+}
+.ant-divider-dashed { border-top-style: dashed; }
+.ant-divider-with-text {
+display: flex;
+        align-items: center;
+        gap: 12px;
+        border-top: none;
+}
+.ant-divider-with-text::before, .ant-divider-with-text::after {
+content: "";
+        flex: 1;
+        border-top: 1px solid var(--ant-color-split);
+}
+.ant-divider-text {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-secondary);
+        white-space: nowrap;
+}

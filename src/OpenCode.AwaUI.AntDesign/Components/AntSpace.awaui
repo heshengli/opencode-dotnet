@@ -1,0 +1,7 @@
+<div class="@Class">@Body</div>
+@code {
+    public string Body { get; set; } = "";
+    public string Direction { get; set; } = "horizontal";
+    public string Size { get; set; } = "middle";
+    public string Class => "ant-space ant-space-" + Direction + " ant-space-" + Size;
+}

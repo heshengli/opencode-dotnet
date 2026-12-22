@@ -1,0 +1,43 @@
+.ant-card {
+display: flex;
+        flex-direction: column;
+        border-radius: var(--ant-border-radius-lg);
+        border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-container);
+        box-shadow: var(--ant-box-shadow);
+        overflow: hidden;
+}
+
+.ant-card-borderless {
+border: none;
+        box-shadow: none;
+}
+
+.ant-card-hoverable {
+cursor: pointer;
+}
+
+.ant-card-head {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--ant-color-split);
+}
+
+.ant-card-title {
+font-size: var(--ant-font-size-lg);
+        font-weight: var(--ant-font-weight-strong);
+        color: var(--ant-color-text);
+}
+
+.ant-card-extra {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-secondary);
+}
+
+.ant-card-body {
+padding: 24px;
+        font-size: var(--ant-font-size);
+        color: var(--ant-color-text);
+}

@@ -1,0 +1,17 @@
+.ant-descriptions-item {
+display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--ant-color-split);
+}
+.ant-descriptions-item-label {
+min-width: 96px;
+        font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary);
+}
+.ant-descriptions-item-content {
+font-size: var(--ant-font-size);
+        color: var(--ant-color-text);
+        flex: 1;
+}

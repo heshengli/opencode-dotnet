@@ -1,0 +1,60 @@
+.ant-btn {
+display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--ant-control-height);
+        padding: 0 15px;
+        border-radius: var(--ant-border-radius-base);
+        border: 1px solid var(--ant-color-border);
+        background-color: var(--ant-color-bg-container);
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size);
+        font-weight: 400;
+        cursor: pointer;
+}
+
+.ant-btn-sm {
+height: var(--ant-control-height-sm);
+        padding: 0 8px;
+        font-size: var(--ant-font-size-sm);
+}
+
+.ant-btn-lg {
+height: var(--ant-control-height-lg);
+        padding: 0 20px;
+        font-size: var(--ant-font-size-lg);
+}
+
+.ant-btn-block {
+width: 100%;
+}
+
+.ant-btn-primary {
+background-color: var(--ant-color-primary);
+        border-color: var(--ant-color-primary);
+        color: var(--ant-color-primary-text);
+        font-weight: 400;
+}
+
+.ant-btn-dashed {
+background-color: transparent;
+        border-style: dashed;
+}
+
+.ant-btn-text {
+background-color: transparent;
+        border-color: transparent;
+}
+
+.ant-btn-link {
+background-color: transparent;
+        border-color: transparent;
+        color: var(--ant-color-primary);
+}
+
+.ant-btn-dangerous {
+background-color: var(--ant-color-error);
+        border-color: var(--ant-color-error);
+        color: #ffffff;
+}

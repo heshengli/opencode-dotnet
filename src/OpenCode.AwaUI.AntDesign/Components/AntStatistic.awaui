@@ -1,0 +1,13 @@
+<div class="ant-statistic">
+    <text class="ant-statistic-title">@Title</text>
+    <text class="ant-statistic-value">@Value</text>
+    @if (!string.IsNullOrEmpty(Suffix))
+    {
+        <text class="ant-statistic-suffix">@Suffix</text>
+    }
+</div>
+@code {
+    public string Title { get; set; } = "";
+    public string Value { get; set; } = "";
+    public string Suffix { get; set; } = "";
+}

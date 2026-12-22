@@ -1,0 +1,6 @@
+<text class="@Class">@Label</text>
+@code {
+    public string Label { get; set; } = "";
+    public string Color { get; set; } = "default";
+    public string Class => "ant-tag ant-tag-" + Color;
+}

@@ -30,6 +30,7 @@ public static class SwitcherCatalog
         new("toggle-auto-accept", "switcher.toggleAutoAccept", "switcher.toggleAutoAcceptDesc", 90, "auto accept 自动 接受"),
         new("refresh-sessions", "switcher.refreshSessions", "switcher.refreshSessionsDesc", 100, "refresh 刷新 会话"),
         new("stop-run", "switcher.stopRun", "switcher.stopRunDesc", 110, "stop cancel 停止 取消"),
+        new("ant-design-gallery", "switcher.antDesignGallery", "switcher.antDesignGalleryDesc", 120, "antd design ant design 组件库 画廊 gallery"),
     ];
 
     public static IReadOnlyList<SwitcherCommand> FilterCommands(string? query)

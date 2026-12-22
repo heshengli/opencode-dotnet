@@ -1,0 +1,18 @@
+<div class="ant-list-item">
+    <div class="ant-list-item-meta">
+        <text class="ant-list-item-title">@Title</text>
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <text class="ant-list-item-desc">@Description</text>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(Actions))
+    {
+        <text class="ant-list-item-actions">@Actions</text>
+    }
+</div>
+@code {
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Actions { get; set; } = "";
+}

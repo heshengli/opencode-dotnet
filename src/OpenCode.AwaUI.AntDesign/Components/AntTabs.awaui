@@ -1,0 +1,23 @@
+<div class="ant-tabs">
+    <div class="ant-tabs-nav">
+        @foreach (var tab in Tabs)
+        {
+            <div @key="tab" class="@TabClass(tab)" @onclick="() => Select(tab)">@tab</div>
+        }
+    </div>
+    <div class="ant-tabs-content">@Content</div>
+</div>
+@code {
+    public IReadOnlyList<string> Tabs { get; set; } = [];
+    public string Active { get; set; } = "";
+    public string Content { get; set; } = "";
+    public Action<string>? OnChange { get; set; }
+
+    public void Select(string tab)
+    {
+        Active = tab;
+        OnChange?.Invoke(tab);
+    }
+
+    public string TabClass(string tab) => tab == Active ? "ant-tabs-tab ant-tabs-tab-active" : "ant-tabs-tab";
+}
