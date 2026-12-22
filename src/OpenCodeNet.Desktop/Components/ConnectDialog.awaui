@@ -3,7 +3,7 @@
     <div class="connect-overlay">
         <div class="connect-dialog">
             <div class="connect-crumb">
-                @if (Vm.ConnectUseKey)
+                @if (Vm.IsOpenCodeConnectTarget && Vm.ConnectUseKey)
                 {
                     <text class="connect-crumb-link" @onclick="Vm.SwitchConnectToLogin">@Vm.T("connect.breadcrumb")</text>
                     <text>›</text>
@@ -15,27 +15,34 @@
                 }
                 <text class="connect-close" @onclick="Vm.CloseConnectDialog">×</text>
             </div>
-            @if (Vm.ConnectUseKey)
-            {
-                <text class="connect-title">@Vm.T("connect.useKey")</text>
-                <input class="connect-input" @bind="Vm.AccountKeyInput" placeholder="OPENCODE_API_KEY" />
-                <Button Class="accent" @onclick="Vm.ConnectWithApiKey">@Vm.T("action.connect")</Button>
-                <Button Class="ghost" @onclick="Vm.SwitchConnectToLogin">@Vm.T("connect.backToLogin")</Button>
-            }
-            else
+
+            @if (Vm.IsOpenCodeConnectTarget && !Vm.ConnectUseKey)
             {
                 <text class="connect-title">@Vm.T("connect.title")</text>
                 <text class="connect-lead">@Vm.T("connect.lead")</text>
                 <Button Class="connect-primary" @onclick="Vm.StartDeviceLogin">@Vm.T("connect.login")</Button>
                 <Button Class="connect-secondary" @onclick="Vm.SwitchConnectToKey">@Vm.T("connect.useKey")</Button>
+                @if (Vm.IsAccountConnected)
+                {
+                    <Button Class="ghost" @onclick="Vm.DisconnectAccount">@Vm.T("account.disconnect")</Button>
+                }
+            }
+            else
+            {
+                <text class="connect-lead">@Vm.ConnectLeadText</text>
+                <text class="connect-field-label">@Vm.ConnectKeyLabel</text>
+                <input class="connect-input" @bind="Vm.ProviderKeyInput" placeholder="@Vm.T("connect.apiKeyPlaceholder")" />
+                <div class="connect-footer">
+                    <Button Class="accent" @onclick="Vm.SubmitConnectKey">@Vm.T("action.continue")</Button>
+                </div>
+                @if (Vm.IsOpenCodeConnectTarget)
+                {
+                    <Button Class="ghost" @onclick="Vm.SwitchConnectToLogin">@Vm.T("connect.backToLogin")</Button>
+                }
             }
             @if (!string.IsNullOrEmpty(Vm.DeviceLoginStatus))
             {
                 <text class="connect-hint">@Vm.DeviceLoginStatus</text>
-            }
-            @if (Vm.IsAccountConnected)
-            {
-                <Button Class="ghost" @onclick="Vm.DisconnectAccount">@Vm.T("account.disconnect")</Button>
             }
         </div>
     </div>

@@ -61,6 +61,7 @@ public sealed class MainViewModel
     public readonly State<string> _permBehavior = new("allow");
     public PermissionRuleStore? _permissionRuleStore;
     public OpenCodeAccountStore? _accountStore;
+    public ProviderCredentialStore? _credentialStore;
     public OpenCodeFreeClient? _openCodeClient;
     public readonly State<OpenCodeAccount> _account = new(new OpenCodeAccount());
     public readonly State<List<OpenCodeModelInfo>> _freeModels = new([]);
@@ -95,6 +96,7 @@ public sealed class MainViewModel
     public readonly State<bool> _showConnectDialog = new(false);
     public readonly State<string> _connectTarget = new("opencode");
     public readonly State<bool> _connectUseKey = new(false);
+    public readonly State<string> _providerKeyInput = new("");
     public readonly State<string> _modelSearch = new("");
     public readonly State<string> _titleGenerationModel = new("auto");
     public readonly State<bool> _freeGroupExpanded = new(true);
@@ -197,25 +199,44 @@ public sealed class MainViewModel
     public string ConnectTarget => _connectTarget.Value;
     public bool ConnectUseKey => _connectUseKey.Value;
     public string ConnectTargetTitle => ConnectTarget == "opencode" ? "OpenCode" : ProviderCatalog.Get(ConnectTarget).DisplayName;
+    public bool IsOpenCodeConnectTarget => ConnectTarget == "opencode";
+    public State<string> ProviderKeyInput => _providerKeyInput;
+    public string ConnectKeyLabel => Tf("connect.apiKeyLabel", ConnectTargetTitle);
+    public string ConnectLeadText =>
+        ConnectTargetTitle == "OpenCode" ? T("connect.lead") : Tf("connect.providerLead", ConnectTargetTitle);
     public IReadOnlyList<HotProvider> PopularProviders => ProviderCatalog.Popular;
 
     public void OpenConnectDialog(string target)
     {
         _connectTarget.Value = target;
         _connectUseKey.Value = false;
+        _providerKeyInput.Value = "";
         _deviceLoginStatus.Value = "";
-        if (target == "opencode")
+        _showConnectDialog.Value = true;
+    }
+
+    /// <summary>为需要 API Key 的供应商保存密钥并直接应用（对齐 OpenCode 连接 DeepSeek 流程）。</summary>
+    public void ConnectProviderWithApiKey()
+    {
+        var key = _providerKeyInput.Value.Trim();
+        if (key.Length == 0)
         {
-            _showConnectDialog.Value = true;
+            _deviceLoginStatus.Value = T("account.keyRequired");
+            return;
         }
-        else
-        {
-            // 其他热门供应商：直接选中预设并跳转到模型配置页
-            var preset = ProviderCatalog.Get(target);
-            SelectProvider(target);
-            SelectSettingsTab("models");
-            _status.Value = Tf("status.modelSelected", preset.DisplayName);
-        }
+        var preset = ProviderCatalog.Get(_connectTarget.Value);
+        _credentialStore?.Save(preset.Id, key);
+        _providerKeyInput.Value = "";
+        _showConnectDialog.Value = false;
+        SelectProvider(preset.Id);
+        SaveAndApplyModelConfig();
+        _status.Value = Tf("status.providerConnected", preset.DisplayName);
+    }
+
+    public void SubmitConnectKey()
+    {
+        if (IsOpenCodeConnectTarget) ConnectWithApiKey();
+        else ConnectProviderWithApiKey();
     }
 
     public void CloseConnectDialog() => _showConnectDialog.Value = false;
@@ -246,8 +267,8 @@ public sealed class MainViewModel
             p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
         if (preset is not null)
         {
-            SelectProvider(preset.Id);
-            SelectSettingsTab("models");
+            // 对齐 OpenCode：点击集成目录中有内置预设的供应商，打开连接对话框输入 API 密钥
+            OpenConnectDialog(preset.Id);
         }
         else
         {
@@ -571,9 +592,32 @@ public sealed class MainViewModel
         await Task.CompletedTask;
     }
 
-    /// <summary>已连接供应商（示例：OpenCode Free 视为已连接，其余按本地环境凭据判断）。</summary>
-    public IReadOnlyList<ProviderPreset> ConnectedProviders =>
-        ProviderCatalog.All.Where(p => p == ProviderCatalog.Custom || !p.RequiresApiKey || p.Id == "opencode-free").ToList();
+    /// <summary>已连接供应商：无需密钥、OpenCode Free、环境变量已配置或本地已保存凭据的供应商。</summary>
+    public IReadOnlyList<ProviderPreset> ConnectedProviders
+    {
+        get
+        {
+            var creds = _credentialStore?.Load() ?? new Dictionary<string, string>();
+            return ProviderCatalog.All.Where(p =>
+                p == ProviderCatalog.Custom ||
+                !p.RequiresApiKey ||
+                p.Id == "opencode-free" ||
+                creds.ContainsKey(p.Id) ||
+                (!string.IsNullOrWhiteSpace(p.ApiKeyEnv) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(p.ApiKeyEnv)))
+            ).ToList();
+        }
+    }
+
+    /// <summary>热门供应商中尚未连接的部分（对齐 OpenCode 已连接/待连接分区）。</summary>
+    public IReadOnlyList<HotProvider> UnconnectedPopularProviders
+    {
+        get
+        {
+            var connected = ConnectedProviders.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return ProviderCatalog.Popular.Where(p =>
+                p.PresetId is null || !connected.Contains(p.PresetId)).ToList();
+        }
+    }
 
     public string ProviderLabel => ProviderCatalog.Get(_providerId.Value).DisplayName;
 
@@ -582,13 +626,19 @@ public sealed class MainViewModel
         get
         {
             var env = _apiKeyEnv.Value.Trim();
-            if (env.Length == 0) return T("apiKey.local");
-            return string.IsNullOrEmpty(Environment.GetEnvironmentVariable(env)) ? T("apiKey.missing") : T("apiKey.configured");
+            var hasEnv = !string.IsNullOrEmpty(env) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(env));
+            if (hasEnv) return T("apiKey.configured");
+            var stored = _credentialStore?.Get(ProviderCatalog.Detect(_baseUrl.Value).Id);
+            if (!string.IsNullOrEmpty(stored)) return T("apiKey.configured");
+            return env.Length == 0 ? T("apiKey.local") : T("apiKey.missing");
         }
     }
 
     public string ProviderClass(string id) =>
         _providerId.Value == id ? "provider-card selected" : "provider-card";
+
+    public string ProviderRowClass(string id) =>
+        _providerId.Value == id ? "provider-row connected selected" : "provider-row connected";
 
     public string ModelClass(string model) =>
         _modelNameText.Value == model ? "model-chip selected" : "model-chip";
@@ -600,6 +650,7 @@ public sealed class MainViewModel
         _store = new SessionStore(workspace);
         _permissionRuleStore = new PermissionRuleStore(workspace);
         _accountStore = new OpenCodeAccountStore(workspace);
+        _credentialStore = new ProviderCredentialStore(workspace);
         _openCodeClient = new OpenCodeFreeClient(
             cachePath: Path.Combine(workspace, ".opencode-net", "opencode-models.json"));
         _account.Value = _accountStore.Load();
@@ -693,13 +744,19 @@ public sealed class MainViewModel
         }
 
         var apiKeyEnv = string.IsNullOrWhiteSpace(config.ApiKeyEnv) ? "OPENAI_API_KEY" : config.ApiKeyEnv;
+        var provider = ProviderCatalog.Detect(baseUrl);
         var apiKey = Environment.GetEnvironmentVariable(apiKeyEnv);
-        var isOpenCodeFree = ProviderCatalog.Detect(baseUrl).Id == "opencode-free";
-        if (isOpenCodeFree)
+        if (string.IsNullOrEmpty(apiKey))
+            apiKey = _credentialStore?.Get(provider.Id);
+        if (provider.Id == "opencode-free")
         {
             // OpenCode Free：已登录用账号 token，未登录用匿名 "public"（对齐 OpenCode 免费模式）
             var account = _accountStore?.Load() ?? new OpenCodeAccount();
             apiKey = string.IsNullOrEmpty(apiKey) ? account.EffectiveToken : apiKey;
+        }
+        else if (provider.Id == "codebuddy" && string.IsNullOrEmpty(apiKey))
+        {
+            apiKey = "codebuddy"; // 对齐 opencode-codebuddy-oauth 的占位 apiKey，实际鉴权走 Bearer token
         }
         if (string.IsNullOrEmpty(apiKey) && !IsLocalEndpoint(baseUrl))
         {
@@ -946,7 +1003,7 @@ public sealed class MainViewModel
 
     public async Task ConnectWithApiKeyAsync()
     {
-        var key = _accountKeyInput.Value.Trim();
+        var key = _providerKeyInput.Value.Trim();
         if (key.Length == 0 || _openCodeClient is null || _accountStore is null)
         {
             _deviceLoginStatus.Value = T("account.keyRequired");
@@ -957,7 +1014,8 @@ public sealed class MainViewModel
             var account = await _openCodeClient.ConnectWithKeyAsync(key);
             _accountStore.Save(account);
             _account.Value = account;
-            _accountKeyInput.Value = "";
+            _providerKeyInput.Value = "";
+            _showConnectDialog.Value = false;
             _deviceLoginStatus.Value = Tf("account.connected", account.DisplayName);
             ApplyOpenCodeAccount();
         }
@@ -1061,8 +1119,10 @@ public sealed class MainViewModel
             var baseUrl = string.IsNullOrWhiteSpace(config.BaseUrl) ? "https://api.openai.com/v1" : config.BaseUrl!;
             var apiKeyEnv = config.ApiKeyEnv;
             var apiKey = string.IsNullOrWhiteSpace(apiKeyEnv) ? null : Environment.GetEnvironmentVariable(apiKeyEnv);
-            var isOpenCodeFree = ProviderCatalog.Detect(baseUrl).Id == "opencode-free";
-            if (isOpenCodeFree)
+            var provider = ProviderCatalog.Detect(baseUrl);
+            if (string.IsNullOrEmpty(apiKey))
+                apiKey = _credentialStore?.Get(provider.Id);
+            if (provider.Id == "opencode-free")
                 apiKey = string.IsNullOrEmpty(apiKey) ? (_accountStore?.Load().EffectiveToken ?? "public") : apiKey;
             if (!IsLocalEndpoint(baseUrl) && string.IsNullOrEmpty(apiKey))
             {

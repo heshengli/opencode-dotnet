@@ -4,25 +4,25 @@
 
     <div class="settings-section-title spaced">@Vm.T("settings.connectedProviders")</div>
     <div class="provider-rows">
-        <div class="provider-row connected">
-            <div class="provider-row-main">
-                <text class="provider-row-icon">@Vm.ProviderIcon(Vm.ProviderLabel)</text>
-                <text class="provider-row-name">@Vm.ProviderLabel</text>
-                @if (Vm.IsAccountConnected)
-                {
+        @foreach (var provider in Vm.ConnectedProviders)
+        {
+            <div @key="provider.Id" class="@Vm.ProviderRowClass(provider.Id)">
+                <div class="provider-row-main">
+                    <text class="provider-row-icon">@Vm.ProviderIcon(provider.DisplayName)</text>
+                    <text class="provider-row-name">@provider.DisplayName</text>
                     <text class="provider-row-badge">@Vm.T("connect.accountBadge")</text>
-                }
+                </div>
+                <div class="provider-row-trailing">
+                    <text class="provider-row-model">@provider.DefaultModel</text>
+                    <Button Class="ghost" @onclick="() => Vm.SelectProvider(provider.Id)">@Vm.T("action.select")</Button>
+                </div>
             </div>
-            <div class="provider-row-trailing">
-                <text class="provider-row-model">@Vm._modelNameText.Value</text>
-                <Button Class="ghost" @onclick="Vm.OpenConnectDialogForCurrent">@Vm.T("action.connect")</Button>
-            </div>
-        </div>
+        }
     </div>
 
     <div class="settings-section-title spaced">@Vm.T("settings.popularProviders")</div>
     <div class="provider-rows">
-        @foreach (var provider in Vm.PopularProviders)
+        @foreach (var provider in Vm.UnconnectedPopularProviders)
         {
             <div @key="provider.Id" class="provider-row">
                 <text class="provider-row-icon">@provider.Icon</text>

@@ -38,6 +38,10 @@ display: flex;
 background-color: var(--ant-color-bg-subtle, #fafafa);
 }
 
+.provider-row.selected {
+border-color: var(--ant-color-primary, #1677ff);
+}
+
 .provider-row-icon {
 width: 28px;
         height: 28px;

@@ -195,6 +195,23 @@ public sealed class OpenCodeAccountTests
         Assert.True(ProviderCatalog.Integrations.Count >= 25);
     }
 
+    [Fact]
+    public void ProviderCredentialStore_RoundTripsPerProvider()
+    {
+        using var ws = new TempDir();
+        var store = new OpenCodeNet.Desktop.Services.ProviderCredentialStore(ws.Root);
+        Assert.Null(store.Get("deepseek"));
+
+        store.Save("deepseek", "sk-deepseek-123");
+        store.Save("codebuddy", "cb-token");
+        Assert.Equal("sk-deepseek-123", store.Get("deepseek"));
+        Assert.Equal("cb-token", store.Get("codebuddy"));
+
+        store.Remove("deepseek");
+        Assert.Null(store.Get("deepseek"));
+        Assert.Equal("cb-token", store.Get("codebuddy"));
+    }
+
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 

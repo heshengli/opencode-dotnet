@@ -77,6 +77,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 主对话区对齐 OpenCode desktop：OPENCODE 背景水印、双行圆角输入框（输入行 + `+`/Build·Plan/模型选择器/发送箭头工具栏）、模型选择弹层（搜索/收藏/最近/免费标签/Low·High·Max 思考强度）、工作区/分支状态栏；模型下拉与设置页启用开关联动（仅列已启用模型），选择后切换供应商并真正应用配置。
 - 模型错误友好化：解析 `error.type` 并跳过确定性 429 重试，把 OpenCode Free 的 `FreeUsageLimitError` 转成可操作中文提示（登录/订阅/切换模型），而非原始 JSON。
 - 热门提供商新增 CodeBuddy（对齐 `opencode-codebuddy-oauth` 的 `https://copilot.tencent.com/v2` + auto 等模型）与 DeepSeek，并提供「查看更多提供商」集成目录弹窗（搜索 + 30 个集成）。
+- 供应商连接流程对齐 OpenCode：点击集成目录/热门供应商弹出「连接 › {供应商}」密钥输入对话框（DeepSeek 等），`ProviderCredentialStore` 持久化 API 密钥并真正应用到推理请求；已连接/待连接分区按凭据动态联动。
 - 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
@@ -105,7 +106,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v3.9）
+## 2. 它现在能做什么（v4.0）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -252,13 +253,13 @@ opencode-dotnet/
 │     ├─ Views/                   # MainPage.awaui + MainPage.awaui.cs（组合根）
 │     ├─ Components/              # 12 个组件，每个组件配套 .awaui.css（组件级作用域）
 │     ├─ ViewModels/              # MainViewModel.cs + ChatLine.cs + TerminalLine.cs + 目录模型
-│     ├─ Services/                # OpenCodeAccountStore / OpenCodeFreeClient / ProtocolRegistrar / OpenCodeCallbackSink（账号、免费模型与协议回调）
+│     ├─ Services/                # OpenCodeAccountStore / ProviderCredentialStore / OpenCodeFreeClient / ProtocolRegistrar / OpenCodeCallbackSink（账号、凭据、免费模型与协议回调）
 │     └─ Program.cs + DesktopSettings.cs + ProviderCatalog.cs + UiText.cs + MarkdownRenderer.cs + TerminalRunner.cs
 ├─ schemas/run-events.json        # 事件 schema 单一事实源
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/OpenCodeNet.Tests/       # 95 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/偏好设置）
+├─ tests/OpenCodeNet.Tests/       # 96 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/供应商凭据/偏好设置）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```

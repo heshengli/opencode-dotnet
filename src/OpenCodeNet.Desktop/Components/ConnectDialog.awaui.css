@@ -78,6 +78,19 @@ height: 38px;
         font-size: var(--ant-font-size-sm, 12px);
 }
 
+.connect-field-label {
+font-size: var(--ant-font-size, 13px);
+        font-weight: var(--ant-font-weight-strong, 600);
+        color: var(--ant-color-text, #0f172a);
+        margin-top: 8px;
+}
+
+.connect-footer {
+display: flex;
+        justify-content: flex-end;
+        margin-top: 8px;
+}
+
 .connect-hint {
 font-size: var(--ant-font-size-sm, 12px);
         color: var(--ant-color-primary, #1677ff);
