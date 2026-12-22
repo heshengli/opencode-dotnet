@@ -1,0 +1,27 @@
+<div class="topbar">
+        <div class="brand">
+            <text class="brand-mark">OCN</text>
+            <div class="brand-text">
+                <text class="brand-title">OpenCodeNet</text>
+                <text class="brand-subtitle">@Vm.T("app.subtitle")</text>
+            </div>
+        </div>
+
+        @if (Vm.ShowAgents)
+        {
+            <div class="mode-switch">
+                <Button Class="@Vm.ModeClass(AgentKind.Build)" @onclick="() => Vm.SetMode(AgentKind.Build)">BUILD</Button>
+                <Button Class="@Vm.ModeClass(AgentKind.Plan)" @onclick="() => Vm.SetMode(AgentKind.Plan)">PLAN</Button>
+            </div>
+        }
+
+        <div class="top-actions">
+            <Button Class="ghost" @onclick="Vm.NewSession">@Vm.T("action.newSession")</Button>
+            <Button Class="ghost" @onclick="Vm.RefreshSessions">@Vm.T("action.refreshSessions")</Button>
+            <Button Class="ghost" @onclick="Vm.ToggleTerminal">@Vm.T("action.terminal")</Button>
+            <Button Class="accent" @onclick="Vm.OpenSettings">@Vm.T("action.preferences")</Button>
+        </div>
+    </div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

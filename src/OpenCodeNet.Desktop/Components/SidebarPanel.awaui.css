@@ -1,0 +1,40 @@
+.sidebar {
+width: 260px;
+        min-width: 260px;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--aw-border, #e2e8f0);
+        background-color: var(--aw-surface, #ffffff);
+}
+
+.side-footer {
+display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 14px 16px;
+        border-top: 1px solid var(--aw-border, #e2e8f0);
+}
+
+.side-label {
+font-size: 10px;
+        font-weight: 700;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.side-value {
+margin-bottom: 6px;
+        font-size: 11px;
+        word-break: break-all;
+}
+
+.sidebar-tabs {
+width: 200px;
+        min-width: 200px;
+}
+
+.sidebar-tabs .session-list {
+display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-content: flex-start;
+}

@@ -1,0 +1,38 @@
+<div class="side-section">
+                <text class="side-title">@Vm.T("label.sessions")</text>
+                <text class="side-caption">@Vm.T("label.recentSessions") · @Vm.LayoutLabel</text>
+            </div>
+
+            <div class="session-list">
+                @if (Vm.Sessions.Count == 0)
+                {
+                    <div class="empty-session">
+                        <text class="empty-session-title">@Vm.T("empty.noSessions")</text>
+                        <text class="empty-session-hint">@Vm.T("empty.noSessionsHint")</text>
+                    </div>
+                }
+                else if (Vm.Layout == "tabs")
+                {
+                    @foreach (var item in Vm.Sessions)
+                    {
+                        <Button @key="item.Id" Class="session-tab" @onclick="() => Vm.ResumeSession(item.Id)">
+                            <text class="session-mode">@Vm.ModeShort(item.AgentKind)</text>
+                            <text class="session-title">@Vm.SessionTitle(item.Title)</text>
+                        </Button>
+                    }
+                }
+                else
+                {
+                    @foreach (var item in Vm.Sessions)
+                    {
+                        <Button @key="item.Id" Class="session-item" @onclick="() => Vm.ResumeSession(item.Id)">
+                            <text class="session-mode">@Vm.ModeShort(item.AgentKind)</text>
+                            <text class="session-title">@Vm.SessionTitle(item.Title)</text>
+                            <text class="session-meta">@item.MessageCount @Vm.T("label.messagesSuffix") · @item.UpdatedAt.LocalDateTime.ToString("MM-dd HH:mm")</text>
+                        </Button>
+                    }
+                }
+            </div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

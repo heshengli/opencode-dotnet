@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace OpenCodeNet.Desktop;
+
+/// <summary>
+/// OpenAI 兼容供应商预设。每个预设只描述连接参数，不引入第三方 SDK：
+/// OpenCodeNet 的 IChatModel 仍然是唯一的模型适配面。
+/// </summary>
+public sealed record ProviderPreset(
+    string Id,
+    string DisplayName,
+    string BaseUrl,
+    string ApiKeyEnv,
+    string DefaultModel,
+    IReadOnlyList<string> Models,
+    bool RequiresApiKey);
+
+public static class ProviderCatalog
+{
+    public static readonly ProviderPreset Custom = new(
+        "custom",
+        "自定义 / OpenAI 兼容",
+        "https://api.openai.com/v1",
+        "OPENAI_API_KEY",
+        "gpt-4.1-mini",
+        ["gpt-4.1-mini", "gpt-4.1", "custom-model"],
+        true);
+
+    public static IReadOnlyList<ProviderPreset> All { get; } =
+    [
+        new(
+            "openai",
+            "OpenAI",
+            "https://api.openai.com/v1",
+            "OPENAI_API_KEY",
+            "gpt-4.1-mini",
+            ["gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini", "o4-mini"],
+            true),
+        new(
+            "deepseek",
+            "DeepSeek",
+            "https://api.deepseek.com/v1",
+            "DEEPSEEK_API_KEY",
+            "deepseek-chat",
+            ["deepseek-chat", "deepseek-reasoner"],
+            true),
+        new(
+            "qwen",
+            "Qwen / 百炼",
+            "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            "DASHSCOPE_API_KEY",
+            "qwen-plus",
+            ["qwen-plus", "qwen-max", "qwen2.5-coder-latest", "qwen3-coder-plus"],
+            true),
+        new(
+            "glm",
+            "智谱 GLM",
+            "https://open.bigmodel.cn/api/paas/v4",
+            "ZHIPU_API_KEY",
+            "glm-4.5-air",
+            ["glm-4.5-air", "glm-4.5", "glm-4-plus"],
+            true),
+        new(
+            "moonshot",
+            "Moonshot / Kimi",
+            "https://api.moonshot.cn/v1",
+            "MOONSHOT_API_KEY",
+            "moonshot-v1-8k",
+            ["moonshot-v1-8k", "moonshot-v1-32k", "kimi-k2"],
+            true),
+        new(
+            "ollama",
+            "Ollama（本地）",
+            "http://127.0.0.1:11434/v1",
+            "",
+            "qwen2.5-coder",
+            ["qwen2.5-coder", "llama3.1", "codellama"],
+            false),
+        new(
+            "vllm",
+            "vLLM（本地）",
+            "http://127.0.0.1:8000/v1",
+            "",
+            "local-model",
+            ["local-model"],
+            false),
+        new(
+            "fake",
+            "Fake / 离线演示",
+            "http://127.0.0.1:8765/v1",
+            "",
+            "fake-model",
+            ["fake-model"],
+            false),
+        new(
+            "opencode-free",
+            "OpenCode Free",
+            "https://opencode.ai/zen/v1",
+            "OPENCODE_API_KEY",
+            "big-pickle",
+            [
+                "big-pickle",
+                "deepseek-v4.1-flash-free",
+                "flint-v1.1-free",
+                "flint-40b-free",
+                "hy4-flash-free",
+                "iceman-free",
+                "mimo-v2.6-flash-free",
+                "nemotron-3.5-lightning-free",
+                "nemotron-3.5-super-vl-free",
+                "jev-1.13-free",
+            ],
+            true),
+        Custom,
+    ];
+
+    public static IReadOnlyDictionary<string, string> ModelDisplayNames { get; } = new Dictionary<string, string>
+    {
+        ["big-pickle"] = "Big Pickle",
+        ["deepseek-v4.1-flash-free"] = "DeepSeek V4.1 Flash 1214 Free",
+        ["flint-v1.1-free"] = "Flint 1.1 Free",
+        ["flint-40b-free"] = "Flint 40B Free",
+        ["hy4-flash-free"] = "Hy4 flash Free",
+        ["iceman-free"] = "Iceman Free",
+        ["mimo-v2.6-flash-free"] = "MiMo-V2.6-Flash Free",
+        ["nemotron-3.5-lightning-free"] = "Nemotron 3.5 Lightning Free",
+        ["nemotron-3.5-super-vl-free"] = "Nemotron 3.5 Super VL Free",
+        ["jev-1.13-free"] = "Jev 1.13 Free",
+    };
+
+    public static string ModelLabel(string id) =>
+        ModelDisplayNames.TryGetValue(id, out var label) ? label : id;
+
+    public static ProviderPreset Get(string? id) =>
+        All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) ?? Custom;
+
+    public static ProviderPreset Detect(string? baseUrl)
+    {
+        if (string.IsNullOrWhiteSpace(baseUrl)) return Custom;
+
+        foreach (var preset in All)
+        {
+            if (preset == Custom) continue;
+            if (string.Equals(baseUrl.TrimEnd('/'), preset.BaseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+                return preset;
+        }
+
+        if (baseUrl.Contains("opencode.ai/zen/v1", StringComparison.Ordinal) ||
+            baseUrl.Contains("opencode.ai/inference/openai/v1", StringComparison.Ordinal))
+            return Get("opencode-free");
+        if (baseUrl.Contains("127.0.0.1:8765", StringComparison.Ordinal)) return Get("fake");
+        if (baseUrl.Contains("127.0.0.1:11434", StringComparison.Ordinal)) return Get("ollama");
+        if (baseUrl.Contains("127.0.0.1:8000", StringComparison.Ordinal)) return Get("vllm");
+        return Custom;
+    }
+}

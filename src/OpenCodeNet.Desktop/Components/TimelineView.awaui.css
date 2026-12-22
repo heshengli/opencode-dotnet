@@ -1,0 +1,124 @@
+.timeline {
+flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        overflow-y: auto;
+}
+
+.welcome {
+display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: auto;
+        padding: 26px;
+        border-radius: 14px;
+        border: 1px dashed var(--aw-border, #cbd5e1);
+        background-color: var(--aw-surface, #ffffff);
+}
+
+.welcome-title {
+font-size: 20px;
+        font-weight: 700;
+}
+
+.welcome-hint {
+font-size: 13px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.line {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 1px solid var(--aw-border, #e2e8f0);
+        background-color: var(--aw-surface, #ffffff);
+}
+
+.line-user {
+margin-left: 80px;
+        background-color: #eef2ff;
+        border-color: #c7d2fe;
+}
+
+.line-assistant {
+margin-right: 80px;
+}
+
+.line-tool {
+background-color: #f8fafc;
+}
+
+.line-system {
+background-color: #fff7ed;
+        border-color: #fed7aa;
+}
+
+.line-role {
+font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.line-text {
+font-size: 13px;
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+
+.md-heading {
+font-size: 15px;
+        font-weight: 700;
+        margin-top: 4px;
+}
+
+.md-paragraph {
+font-size: 13px;
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+
+.md-bullet {
+font-size: 13px;
+        padding-left: 14px;
+        word-break: break-word;
+}
+
+.md-numbered {
+font-size: 13px;
+        padding-left: 14px;
+        word-break: break-word;
+}
+
+.md-code {
+padding: 10px 12px;
+        border-radius: 8px;
+        background-color: var(--aw-surface-subtle, #f1f5f9);
+        color: var(--aw-text, #0f172a);
+        font-family: var(--aw-font-family);
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+
+.md-quote {
+padding-left: 10px;
+        border-left: 3px solid #94a3b8;
+        font-size: 13px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.md-table {
+padding: 10px 12px;
+        border-radius: 8px;
+        background-color: var(--aw-surface-subtle, #f1f5f9);
+        color: var(--aw-text, #0f172a);
+        font-family: var(--aw-font-family);
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+}

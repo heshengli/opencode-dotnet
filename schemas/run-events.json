@@ -1,0 +1,118 @@
+{
+  "namespace": "OpenCodeNet.Persistence.Generated",
+  "events": [
+    {
+      "type": "run.enqueued",
+      "version": 1,
+      "description": "输入进入 inbox",
+      "requiredFields": ["Id", "Delivery", "Text"],
+      "fields": [
+        { "name": "Id", "type": "string", "required": true },
+        { "name": "Delivery", "type": "int", "required": true },
+        { "name": "Text", "type": "string", "required": true },
+        { "name": "EnqueuedAt", "type": "datetime", "required": false }
+      ]
+    },
+    {
+      "type": "run.delivered",
+      "version": 1,
+      "description": "请求已完成（旧版）",
+      "requiredFields": ["requestId"],
+      "upcastToVersion": 2,
+      "upcastDefaults": { "ownerId": "legacy-v1" },
+      "fields": [
+        { "name": "requestId", "type": "string", "required": true }
+      ]
+    },
+    {
+      "type": "run.delivered",
+      "version": 2,
+      "description": "请求已由某 owner 完成",
+      "requiredFields": ["requestId", "ownerId"],
+      "fields": [
+        { "name": "requestId", "type": "string", "required": true },
+        { "name": "ownerId", "type": "string", "required": true }
+      ]
+    },
+    {
+      "type": "run.cancelled",
+      "version": 1,
+      "description": "session 取消",
+      "requiredFields": [],
+      "fields": []
+    },
+    {
+      "type": "run.claimed",
+      "version": 1,
+      "description": "旧版认领，无 owner 信息",
+      "requiredFields": [],
+      "upcastToVersion": 2,
+      "upcastDefaults": { "ownerId": "legacy-v1", "leaseUntil": null },
+      "fields": []
+    },
+    {
+      "type": "run.claimed",
+      "version": 2,
+      "description": "带 owner 与租约的认领",
+      "requiredFields": ["ownerId", "leaseUntil"],
+      "fields": [
+        { "name": "ownerId", "type": "string", "required": true },
+        { "name": "leaseUntil", "type": "datetime", "required": false }
+      ]
+    },
+    {
+      "type": "run.idle",
+      "version": 1,
+      "description": "旧版空闲，无 owner 信息",
+      "requiredFields": [],
+      "upcastToVersion": 2,
+      "upcastDefaults": { "ownerId": "legacy-v1" },
+      "fields": []
+    },
+    {
+      "type": "run.idle",
+      "version": 2,
+      "description": "指定 owner 释放租约",
+      "requiredFields": ["ownerId"],
+      "fields": [
+        { "name": "ownerId", "type": "string", "required": true }
+      ]
+    },
+    {
+      "type": "run.recovered",
+      "version": 1,
+      "description": "旧版崩溃恢复",
+      "requiredFields": [],
+      "upcastToVersion": 2,
+      "upcastDefaults": { "ownerId": null, "leaseUntil": null },
+      "fields": []
+    },
+    {
+      "type": "run.recovered",
+      "version": 2,
+      "description": "崩溃恢复并清空 owner/lease",
+      "requiredFields": [],
+      "fields": []
+    },
+    {
+      "type": "run.archived",
+      "version": 1,
+      "description": "旧事件已归档",
+      "requiredFields": ["cutoff", "archived"],
+      "fields": [
+        { "name": "cutoff", "type": "long", "required": true },
+        { "name": "archived", "type": "int", "required": true }
+      ]
+    },
+    {
+      "type": "run.compacted",
+      "version": 1,
+      "description": "归档事件已快照压缩",
+      "requiredFields": ["cutoff", "status"],
+      "fields": [
+        { "name": "cutoff", "type": "long", "required": true },
+        { "name": "status", "type": "string", "required": true }
+      ]
+    }
+  ]
+}

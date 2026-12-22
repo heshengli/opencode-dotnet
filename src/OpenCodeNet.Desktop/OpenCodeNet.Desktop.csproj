@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    OpenCodeNet 桌面端：AwAUI 0.3.5 纯 C# 自绘 UI 引擎 + .awaui 标记源码生成器。
+    Core 仍保持 UI 无关，Desktop 只引用 Core 并把 AgentLoop 事件映射成界面状态。
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>OpenCodeNet.Desktop</RootNamespace>
+    <AssemblyName>OpenCodeNet.Desktop</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.5" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../OpenCodeNet.Core/OpenCodeNet.Core.csproj" />
+    <ProjectReference Include="../OpenCodeNet.Client/OpenCodeNet.Client.csproj" />
+    <ProjectReference Include="../OpenCodeNet.Persistence/OpenCodeNet.Persistence.csproj" />
+  </ItemGroup>
+</Project>

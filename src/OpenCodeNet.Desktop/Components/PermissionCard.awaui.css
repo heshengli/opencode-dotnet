@@ -1,0 +1,85 @@
+.permission-card {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 12px 16px 0 16px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid #f59e0b;
+        background-color: #fffbeb;
+}
+
+.permission-head {
+display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        min-width: 0;
+}
+
+.permission-icon {
+width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        color: #ffffff;
+        background-color: #f59e0b;
+        font-weight: 700;
+}
+
+.permission-copy {
+display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+}
+
+.permission-title {
+font-size: 13px;
+        font-weight: 700;
+}
+
+.permission-detail {
+font-size: 11px;
+        color: #92400e;
+        word-break: break-all;
+}
+
+.permission-actions {
+display: flex;
+        gap: 8px;
+}
+
+.accent {
+height: 42px;
+        padding: 0 18px;
+        border-radius: 10px;
+        color: #ffffff;
+        background-color: #4f46e5;
+        font-size: 13px;
+        font-weight: 700;
+}
+
+.ghost {
+height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: transparent;
+        font-size: 12px;
+        font-weight: 600;
+}
+
+.danger {
+height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        background-color: #fef2f2;
+        font-size: 12px;
+        font-weight: 600;
+}

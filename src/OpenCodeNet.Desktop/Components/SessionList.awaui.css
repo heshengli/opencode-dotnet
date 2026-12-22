@@ -1,0 +1,85 @@
+.side-section {
+display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 16px 16px 10px 16px;
+}
+
+.side-title {
+font-size: 14px;
+        font-weight: 700;
+}
+
+.side-caption {
+font-size: 11px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.session-list {
+flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 0 10px 10px 10px;
+        overflow-y: auto;
+}
+
+.empty-session {
+display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px 12px;
+        border-radius: 10px;
+        background-color: var(--aw-surface-subtle, #f8fafc);
+}
+
+.empty-session-title {
+font-size: 13px;
+        font-weight: 600;
+}
+
+.empty-session-hint {
+font-size: 11px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.session-item {
+display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background-color: transparent;
+}
+
+.session-mode {
+font-size: 10px;
+        font-weight: 700;
+        color: #4f46e5;
+}
+
+.session-title {
+font-size: 13px;
+        font-weight: 600;
+}
+
+.session-meta {
+font-size: 10px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.sidebar-tabs .session-list {
+display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-content: flex-start;
+}
+
+.session-tab {
+padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--aw-border, #e2e8f0);
+        background-color: var(--aw-surface-subtle, #f8fafc);
+}

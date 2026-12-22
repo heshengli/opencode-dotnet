@@ -1,0 +1,33 @@
+<div class="timeline">
+                @if (Vm.Lines.Count == 0)
+                {
+                    <div class="welcome">
+                        <text class="welcome-title">@Vm.T("welcome.title")</text>
+                        <text class="welcome-hint">@Vm.T("welcome.hint1")</text>
+                        <text class="welcome-hint">@Vm.T("welcome.hint2")</text>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var line in Vm.Lines)
+                    {
+                        <div @key="line.Id" class="@Vm.LineClass(line.Role)">
+                            <text class="line-role">@line.Role</text>
+                            @if (line.Role == "assistant" && line.Blocks.Count > 0)
+                            {
+                                @foreach (var block in line.Blocks)
+                                {
+                                    <text @key="block" class="@Vm.BlockClass(block.Kind)">@block.Text</text>
+                                }
+                            }
+                            else
+                            {
+                                <text class="line-text">@line.Text</text>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

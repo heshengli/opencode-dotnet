@@ -1,0 +1,1125 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using AwAUI.UI;
+using OpenCodeNet.Client;
+using OpenCodeNet.Core.Agents;
+using OpenCodeNet.Core.Chat;
+using OpenCodeNet.Core.Config;
+using OpenCodeNet.Core.Loop;
+using OpenCodeNet.Core.Protocol;
+using OpenCodeNet.Core.Permissions;
+using OpenCodeNet.Core.Providers;
+using OpenCodeNet.Core.Sessions;
+using OpenCodeNet.Core.Tools;
+using OpenCodeNet.Persistence;
+
+namespace OpenCodeNet.Desktop.ViewModels;
+
+public sealed class MainViewModel
+{
+    public readonly State<string> _draft = new("");
+    public readonly State<string> _status = new("status.initializing");
+    public readonly State<string> _model = new("");
+    public readonly State<string> _workspace = new("");
+    public readonly State<string> _sessionId = new("");
+    public readonly State<bool> _busy = new(false);
+    public readonly State<AgentKind> _mode = new(AgentKind.Build);
+    public readonly State<List<ChatLine>> _lines = new([]);
+    public readonly State<List<SessionSummary>> _sessions = new([]);
+    public readonly State<PermissionRequest?> _pendingPermission = new((PermissionRequest?)null);
+
+    public SessionStore? _store;
+    public AgentLoop? _loop;
+    public Session? _session;
+    public string? _agentsMd;
+    public string? _systemPrompt;
+    public HttpClient? _http;
+    public string _modelName = "";
+    public TaskCompletionSource<PermissionDecision>? _permissionTcs;
+    public CancellationTokenSource? _runCts;
+    public string? _streamingLineId;
+
+    public readonly IReadOnlyList<string> _settingsTabs =
+    [
+        "preferences", "appearance", "notifications", "shortcuts", "providers", "models", "extensions", "projects",
+        "workspaces", "servers", "pairing", "browser", "experiments", "about",
+    ];
+    private SessionRunCoordinator _coordinator;
+    public DesktopSettings _settings = new();
+
+    public readonly State<bool> _showSettings = new(false);
+    public readonly State<string> _settingsTab = new("preferences");
+    public readonly State<string> _theme = new("dark");
+    public readonly State<string> _layout = new("sidebar");
+    public readonly State<string> _language = new("zh-CN");
+    public readonly State<string> _newSessionLocation = new("current-project");
+    public readonly State<string> _worktree = new("default");
+    public readonly State<bool> _autoAcceptPermissions = new(false);
+    public readonly State<bool> _showAgents = new(true);
+    public readonly State<string> _followUp = new("steer");
+    public readonly State<bool> _serverMode = new(false);
+    public readonly State<string> _serverUrl = new("http://127.0.0.1:4096");
+    public readonly State<int> _queuedCount = new(0);
+
+    public readonly IReadOnlyList<ProviderPreset> _providers = ProviderCatalog.All;
+    public readonly State<string> _providerId = new("custom");
+    public readonly State<string> _baseUrl = new("https://api.openai.com/v1");
+    public readonly State<string> _modelNameText = new("");
+    public readonly State<string> _apiKeyEnv = new("OPENAI_API_KEY");
+    public readonly State<string> _temperature = new("0.2");
+    public readonly State<int> _maxSteps = new(30);
+    public readonly State<string> _modelStatus = new("");
+    public readonly State<string> _testResult = new("");
+    public readonly State<bool> _showTerminal = new(false);
+    public readonly State<string> _terminalCommand = new("");
+    public readonly State<List<TerminalLine>> _terminalLines = new([]);
+    public readonly State<bool> _terminalRunning = new(false);
+    private readonly TerminalRunner _terminalRunner = new();
+    private CancellationTokenSource? _terminalCts;
+    private OpenCodeClient? _client;
+
+    public readonly Action<string> _applyTheme;
+
+    public MainViewModel(Action<string> applyTheme)
+    {
+        _applyTheme = applyTheme;
+        _coordinator = new SessionRunCoordinator(HandleRunRequestAsync);
+        _status.Value = T("status.initializing");
+    }
+
+    public State<string> Draft => _draft;
+    public string Status => _status.Value;
+    public string Model => _model.Value;
+    public string Workspace => _workspace.Value;
+    public string SessionId => _sessionId.Value;
+    public bool Busy => _busy.Value;
+    public AgentKind Mode => _mode.Value;
+    public IReadOnlyList<ChatLine> Lines => _lines.Value;
+    public IReadOnlyList<SessionSummary> Sessions => _sessions.Value;
+    public PermissionRequest? PendingPermission => _pendingPermission.Value;
+    public bool ShowSettings => _showSettings.Value;
+    public string SettingsTab => _settingsTab.Value;
+    public string Theme => _theme.Value;
+    public string Layout => _layout.Value;
+    public string Language => _language.Value;
+    public string NewSessionLocation => _newSessionLocation.Value;
+    public string Worktree => _worktree.Value;
+    public bool AutoAcceptPermissions => _autoAcceptPermissions.Value;
+    public bool ShowAgents => _showAgents.Value;
+    public string FollowUp => _followUp.Value;
+    public bool ServerMode => _serverMode.Value;
+    public State<string> ServerUrl => _serverUrl;
+    public int QueuedCount => _queuedCount.Value;
+    public string ProviderId => _providerId.Value;
+    public State<string> BaseUrl => _baseUrl;
+    public State<string> ModelNameText => _modelNameText;
+    public State<string> ApiKeyEnv => _apiKeyEnv;
+    public State<string> Temperature => _temperature;
+    public int MaxSteps => _maxSteps.Value;
+    public string ModelStatus => _modelStatus.Value;
+    public string TestResult => _testResult.Value;
+    public bool ShowTerminal => _showTerminal.Value;
+    public State<string> TerminalCommand => _terminalCommand;
+    public IReadOnlyList<TerminalLine> TerminalLines => _terminalLines.Value;
+    public bool TerminalRunning => _terminalRunning.Value;
+    public string TerminalPlaceholder => T("terminal.placeholder");
+    public string TerminalPrompt => Path.GetFileName(_workspace.Value.TrimEnd(Path.DirectorySeparatorChar)) + " ❯";
+    public IReadOnlyList<string> SettingsTabs => _settingsTabs;
+    public IReadOnlyList<ProviderPreset> Providers => _providers;
+    public IReadOnlyList<string> ProviderModels => ProviderCatalog.Get(_providerId.Value).Models;
+
+    public string T(string key) => UiText.Get(_language.Value, key);
+
+    public string Tf(string key, params object[] args) => UiText.Format(_language.Value, key, args);
+
+    public bool HasPendingPermission => _pendingPermission.Value is not null;
+
+    public string PendingPermissionTitle => _pendingPermission.Value?.ToolName ?? "";
+
+    public string PendingPermissionDetail => _pendingPermission.Value is null
+        ? ""
+        : $"{_pendingPermission.Value.Fingerprint}（{(_pendingPermission.Value.IsReadOnly ? T("label.readOnly") : T("label.writable"))}）";
+
+    public string ModeLabel => _mode.Value == AgentKind.Plan
+        ? $"PLAN · {T("label.readOnly")}"
+        : $"BUILD · {T("label.writable")}";
+
+    public string SendLabel => _busy.Value ? T("action.running") : T("action.send");
+
+    public string ModeClass(AgentKind kind) =>
+        _mode.Value == kind ? "mode-btn mode-selected" : "mode-btn";
+
+    public string ModeShort(AgentKind kind) => kind == AgentKind.Plan ? "PLAN" : "BUILD";
+
+    public string SessionTitle(string title) => string.IsNullOrWhiteSpace(title) ? T("label.untitledSession") : title;
+
+    public string LineClass(string role) => role switch
+    {
+        "user" => "line line-user",
+        "assistant" => "line line-assistant",
+        "tool" => "line line-tool",
+        _ => "line line-system",
+    };
+
+    public string BlockClass(MarkdownBlockKind kind) => kind switch
+    {
+        MarkdownBlockKind.Heading => "md-heading",
+        MarkdownBlockKind.Bullet => "md-bullet",
+        MarkdownBlockKind.Numbered => "md-numbered",
+        MarkdownBlockKind.Code => "md-code",
+        MarkdownBlockKind.Quote => "md-quote",
+        MarkdownBlockKind.Table => "md-table",
+        _ => "md-paragraph",
+    };
+
+    public string TerminalLineClass(TerminalLine line) => line.IsError ? "terminal-line error" : "terminal-line";
+
+    public string SidebarClass => _layout.Value == "tabs" ? "sidebar sidebar-tabs" : "sidebar";
+
+    public string ThemeLabel => _theme.Value == "dark" ? T("label.dark") : T("label.light");
+
+    public string LayoutLabel => _layout.Value == "sidebar" ? T("label.sidebar") : T("label.tabs");
+
+    public string LanguageLabel => UiText.LanguageLabel(_language.Value);
+
+    public string NewSessionLocationLabel => _newSessionLocation.Value == "workspace-root"
+        ? T("label.workspaceRoot")
+        : T("label.currentProject");
+
+    public string WorktreeLabel => _worktree.Value == "new-branch" ? T("label.newWorktree") : T("label.defaultWorktree");
+
+    public string FollowUpLabel => _followUp.Value == "queue" ? T("label.queueMode") : T("label.steer");
+
+    public string ToggleLabel(bool value) => value ? T("label.on") : T("label.off");
+
+    public string ToggleClass(bool value) => value ? "toggle toggle-on" : "toggle toggle-off";
+
+    public string SettingsTabClass(string tab) =>
+        _settingsTab.Value == tab ? "settings-nav-item selected" : "settings-nav-item";
+
+    public string SettingsTabLabel(string tab) => T("settings.tab." + tab);
+
+    public string PromptPlaceholder => T("placeholder.prompt");
+
+    public string ModelLabel(string id) => ProviderCatalog.ModelLabel(id);
+
+    public bool IsOpenCodeFree => _providerId.Value == "opencode-free";
+
+    public string ProviderLabel => ProviderCatalog.Get(_providerId.Value).DisplayName;
+
+    public string ApiKeyStatus
+    {
+        get
+        {
+            var env = _apiKeyEnv.Value.Trim();
+            if (env.Length == 0) return T("apiKey.local");
+            return string.IsNullOrEmpty(Environment.GetEnvironmentVariable(env)) ? T("apiKey.missing") : T("apiKey.configured");
+        }
+    }
+
+    public string ProviderClass(string id) =>
+        _providerId.Value == id ? "provider-card selected" : "provider-card";
+
+    public string ModelClass(string model) =>
+        _modelNameText.Value == model ? "model-chip selected" : "model-chip";
+
+    public void Initialize()
+    {
+        var workspace = ResolveWorkspace();
+        _workspace.Value = workspace;
+        _store = new SessionStore(workspace);
+        LoadSettings();
+        _ = InitializeRunStoreAsync(workspace);
+
+        if (_serverMode.Value)
+        {
+            _client = new OpenCodeClient(_serverUrl.Value);
+            _ = InitializeRemoteAsync();
+            return;
+        }
+
+        try
+        {
+            var config = ConfigLoader.Load(workspace);
+            LoadConfigIntoUi(config);
+            InitializeAgent(config, createNewSession: true);
+        }
+        catch (Exception ex)
+        {
+            _status.Value = Tf("status.initFailed", ex.Message);
+        }
+    }
+
+    private async Task InitializeRunStoreAsync(string workspace)
+    {
+        try
+        {
+            var store = new SqliteRunEventStore(Path.Combine(workspace, ".opencode-net", "runs.db"));
+            await store.InitializeAsync("desktop");
+            var pending = await store.RecoverAsync("desktop");
+            _coordinator = new SessionRunCoordinator(HandleRunRequestAsync, store);
+            await _coordinator.RestoreAsync(pending);
+            if (pending.Count > 0)
+                _status.Value = Tf("status.recoveredRuns", pending.Count);
+        }
+        catch (Exception)
+        {
+            // 持久化失败时退回内存协调器，不影响 Desktop 基本可用。
+            _coordinator = new SessionRunCoordinator(HandleRunRequestAsync);
+        }
+    }
+
+    public async Task InitializeRemoteAsync()
+    {
+        try
+        {
+            var config = ConfigLoader.Load(_workspace.Value);
+            LoadConfigIntoUi(config);
+            var info = await _client!.Server.GetInfoAsync();
+            _status.Value = Tf("status.serverConnected", info.Version);
+            await RefreshSessionsRemoteAsync();
+        }
+        catch (Exception ex)
+        {
+            _status.Value = Tf("status.serverFailed", ex.Message);
+        }
+    }
+
+    public void ToggleServerMode()
+    {
+        _serverMode.Value = !_serverMode.Value;
+        if (_serverMode.Value) _client = new OpenCodeClient(_serverUrl.Value);
+        SaveSettings();
+        _ = _serverMode.Value ? InitializeRemoteAsync() : Task.CompletedTask;
+        _status.Value = Tf("status.serverMode", _serverMode.Value ? T("label.on") : T("label.off"));
+    }
+
+    public void ApplyServerUrl()
+    {
+        _client = new OpenCodeClient(_serverUrl.Value);
+        SaveSettings();
+        _ = InitializeRemoteAsync();
+    }
+
+    public void InitializeAgent(OpenCodeNetConfig config, bool createNewSession)
+    {
+        var baseUrl = ResolveWithEnv("OPENAI_BASE_URL", config.BaseUrl, "https://api.openai.com/v1");
+        var modelName = ResolveWithEnv("OPENCODE_MODEL", config.Model, "");
+
+        if (string.IsNullOrWhiteSpace(modelName))
+        {
+            _status.Value = T("status.notConfigured");
+            RefreshSessions();
+            return;
+        }
+
+        var apiKeyEnv = string.IsNullOrWhiteSpace(config.ApiKeyEnv) ? "OPENAI_API_KEY" : config.ApiKeyEnv;
+        var apiKey = Environment.GetEnvironmentVariable(apiKeyEnv);
+        if (string.IsNullOrEmpty(apiKey) && !IsLocalEndpoint(baseUrl))
+        {
+            _status.Value = Tf("status.missingApiKey", apiKeyEnv);
+            RefreshSessions();
+            return;
+        }
+
+        _http?.Dispose();
+        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
+
+        double? temperature = config.Temperature;
+        if (temperature is null && double.TryParse(_temperature.Value, out var parsed))
+            temperature = parsed;
+
+        IChatModel chatModel = new OpenAiCompatibleModel(_http, new OpenAiModelOptions
+        {
+            BaseUrl = baseUrl,
+            ApiKey = apiKey,
+            Model = modelName,
+            Temperature = temperature,
+        });
+
+        var tools = new ToolRegistry(BuiltInTools.CreateAll());
+        var permissions = PermissionService.FromConfig(config.Permission);
+        var loopOptions = new AgentLoopOptions { MaxSteps = config.MaxSteps ?? 30 };
+        _loop = new AgentLoop(chatModel, tools, permissions, _workspace.Value, loopOptions);
+
+        _agentsMd = ConfigLoader.LoadAgentsMd(_workspace.Value);
+        _modelName = modelName;
+
+        if (createNewSession || _session is null)
+        {
+            _mode.Value = AgentKind.Build;
+            _session = Session.New(_mode.Value, _modelName);
+        }
+        else
+        {
+            _session.Model = _modelName;
+            _session.AgentKind = _mode.Value;
+        }
+
+        UpdatePrompt();
+        _model.Value = _modelName;
+        _sessionId.Value = _session.Id;
+        RefreshSessions();
+        _status.Value = T("status.ready");
+    }
+
+    public static string ResolveWithEnv(string envName, string? configured, string fallback)
+    {
+        var env = Environment.GetEnvironmentVariable(envName);
+        if (!string.IsNullOrWhiteSpace(env)) return env;
+        return string.IsNullOrWhiteSpace(configured) ? fallback : configured;
+    }
+
+    public static string ResolveWorkspace()
+    {
+        var explicitPath = Environment.GetEnvironmentVariable("OPENCODE_NET_WORKSPACE");
+        return string.IsNullOrWhiteSpace(explicitPath)
+            ? Environment.CurrentDirectory
+            : Path.GetFullPath(explicitPath);
+    }
+
+    public void LoadSettings()
+    {
+        _settings = DesktopSettingsStore.Load(_workspace.Value);
+        _theme.Value = _settings.Theme;
+        _layout.Value = _settings.Layout;
+        _language.Value = _settings.Language;
+        _newSessionLocation.Value = _settings.NewSessionLocation;
+        _worktree.Value = _settings.Worktree;
+        _autoAcceptPermissions.Value = _settings.AutoAcceptPermissions;
+        _showAgents.Value = _settings.ShowAgents;
+        _followUp.Value = _settings.FollowUpBehavior;
+        _serverMode.Value = _settings.ServerMode;
+        _serverUrl.Value = _settings.ServerUrl;
+    }
+
+    public void SaveSettings()
+    {
+        _settings.Theme = _theme.Value;
+        _settings.Layout = _layout.Value;
+        _settings.Language = _language.Value;
+        _settings.NewSessionLocation = _newSessionLocation.Value;
+        _settings.Worktree = _worktree.Value;
+        _settings.AutoAcceptPermissions = _autoAcceptPermissions.Value;
+        _settings.ShowAgents = _showAgents.Value;
+        _settings.FollowUpBehavior = _followUp.Value;
+        _settings.ServerMode = _serverMode.Value;
+        _settings.ServerUrl = _serverUrl.Value;
+        DesktopSettingsStore.Save(_workspace.Value, _settings);
+    }
+
+    public void LoadConfigIntoUi(OpenCodeNetConfig config)
+    {
+        var baseUrl = ResolveWithEnv("OPENAI_BASE_URL", config.BaseUrl, "https://api.openai.com/v1");
+        var model = ResolveWithEnv("OPENCODE_MODEL", config.Model, "");
+        var provider = ProviderCatalog.Detect(baseUrl);
+
+        _providerId.Value = provider.Id;
+        _baseUrl.Value = baseUrl;
+        _modelNameText.Value = model;
+        _apiKeyEnv.Value = string.IsNullOrWhiteSpace(config.ApiKeyEnv) ? provider.ApiKeyEnv : config.ApiKeyEnv;
+        _temperature.Value = config.Temperature?.ToString() ?? "0.2";
+        _maxSteps.Value = config.MaxSteps ?? 30;
+        _modelStatus.Value = string.IsNullOrWhiteSpace(model)
+            ? T("status.noModel")
+            : Tf("status.modelCurrent", provider.DisplayName, model);
+    }
+
+    public OpenCodeNetConfig BuildConfigFromUi()
+    {
+        var config = ConfigLoader.Load(_workspace.Value);
+        config.Model = _modelNameText.Value.Trim();
+        config.BaseUrl = _baseUrl.Value.Trim();
+        config.ApiKeyEnv = string.IsNullOrWhiteSpace(_apiKeyEnv.Value) ? null : _apiKeyEnv.Value.Trim();
+        config.Temperature = double.TryParse(_temperature.Value, out var temperature) ? temperature : null;
+        config.MaxSteps = _maxSteps.Value;
+        return config;
+    }
+
+    public void SelectProvider(string id)
+    {
+        var provider = ProviderCatalog.Get(id);
+        _providerId.Value = provider.Id;
+        _baseUrl.Value = provider.BaseUrl;
+        _apiKeyEnv.Value = provider.ApiKeyEnv;
+        _modelNameText.Value = provider.DefaultModel;
+        _modelStatus.Value = Tf("status.modelSelected", provider.DisplayName);
+    }
+
+    public void SelectModel(string model) => _modelNameText.Value = model;
+
+    public void DecreaseMaxSteps() => _maxSteps.Value = Math.Max(1, _maxSteps.Value - 1);
+
+    public void IncreaseMaxSteps() => _maxSteps.Value = Math.Min(200, _maxSteps.Value + 1);
+
+    public void SaveAndApplyModelConfig() => _ = SaveAndApplyModelConfigAsync();
+
+    public async Task SaveAndApplyModelConfigAsync()
+    {
+        if (_busy.Value)
+        {
+            _modelStatus.Value = T("status.cannotSwitch");
+            return;
+        }
+
+        try
+        {
+            var config = BuildConfigFromUi();
+            ConfigLoader.Save(_workspace.Value, config);
+            InitializeAgent(config, createNewSession: false);
+            _modelStatus.Value = Tf("status.savedApplied", ProviderLabel, _modelNameText.Value);
+        }
+        catch (Exception ex)
+        {
+            _modelStatus.Value = Tf("status.saveFailed", ex.Message);
+        }
+    }
+
+    public void TestConnection() => _ = TestConnectionAsync();
+
+    public async Task TestConnectionAsync()
+    {
+        _testResult.Value = T("status.testing");
+        try
+        {
+            if (_serverMode.Value)
+            {
+                var client = new OpenCodeClient(_serverUrl.Value);
+                var info = await client.Server.GetInfoAsync();
+                _testResult.Value = Tf("status.testSuccess", $"OpenCodeNet.Server {info.Version}");
+                return;
+            }
+
+            var config = BuildConfigFromUi();
+            if (string.IsNullOrWhiteSpace(config.Model))
+            {
+                _testResult.Value = T("status.testModelEmpty");
+                return;
+            }
+
+            var baseUrl = string.IsNullOrWhiteSpace(config.BaseUrl) ? "https://api.openai.com/v1" : config.BaseUrl!;
+            var apiKeyEnv = config.ApiKeyEnv;
+            var apiKey = string.IsNullOrWhiteSpace(apiKeyEnv) ? null : Environment.GetEnvironmentVariable(apiKeyEnv);
+            if (!IsLocalEndpoint(baseUrl) && string.IsNullOrEmpty(apiKey))
+            {
+                _testResult.Value = Tf("status.testMissingKey", apiKeyEnv ?? "OPENAI_API_KEY");
+                return;
+            }
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            IChatModel model = new OpenAiCompatibleModel(http, new OpenAiModelOptions
+            {
+                BaseUrl = baseUrl,
+                ApiKey = apiKey,
+                Model = config.Model!,
+                Temperature = config.Temperature,
+            });
+
+            var turn = await model.CompleteAsync([ChatMessage.User("请只回复 OK")], []);
+            _testResult.Value = string.IsNullOrWhiteSpace(turn.Text)
+                ? T("status.testEmpty")
+                : Tf("status.testSuccess", Truncate(turn.Text.ReplaceLineEndings(" "), 120));
+        }
+        catch (Exception ex)
+        {
+            _testResult.Value = ex is ModelHttpException { StatusCode: 403 }
+                ? T("status.opencode403")
+                : Tf("status.testFailed", ex.Message);
+        }
+    }
+
+    public void ApplyTheme() => _applyTheme(_theme.Value);
+
+    public void OpenSettings()
+    {
+        ApplyTheme();
+        _showSettings.Value = true;
+    }
+
+    public void CloseSettings()
+    {
+        SaveSettings();
+        _showSettings.Value = false;
+        _status.Value = T("status.settingsSaved");
+    }
+
+    public void SelectSettingsTab(string tab) => _settingsTab.Value = tab;
+
+    public void CycleTheme()
+    {
+        _theme.Value = _theme.Value == "dark" ? "light" : "dark";
+        ApplyTheme();
+        SaveSettings();
+    }
+
+    public void CycleLayout()
+    {
+        _layout.Value = _layout.Value == "sidebar" ? "tabs" : "sidebar";
+        SaveSettings();
+    }
+
+    public void CycleLanguage()
+    {
+        var index = UiText.SupportedLanguages.ToList().IndexOf(_language.Value);
+        _language.Value = UiText.SupportedLanguages[(index + 1) % UiText.SupportedLanguages.Count];
+        var cultureName = _language.Value switch
+        {
+            "en" => "en-US",
+            _ => "zh-CN",
+        };
+        CultureInfo.DefaultThreadCurrentCulture = new CultureInfo(cultureName);
+        CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo(cultureName);
+        SaveSettings();
+        _status.Value = T("status.settingsSaved");
+    }
+
+    public void CycleNewSessionLocation()
+    {
+        _newSessionLocation.Value = _newSessionLocation.Value == "current-project" ? "workspace-root" : "current-project";
+        SaveSettings();
+    }
+
+    public void CycleWorktree()
+    {
+        _worktree.Value = _worktree.Value == "default" ? "new-branch" : "default";
+        SaveSettings();
+    }
+
+    public void ToggleAutoAccept()
+    {
+        _autoAcceptPermissions.Value = !_autoAcceptPermissions.Value;
+        SaveSettings();
+    }
+
+    public void ToggleShowAgents()
+    {
+        _showAgents.Value = !_showAgents.Value;
+        SaveSettings();
+    }
+
+    public void CycleFollowUp()
+    {
+        _followUp.Value = _followUp.Value == "steer" ? "queue" : "steer";
+        SaveSettings();
+    }
+
+    public void UpdatePrompt()
+    {
+        if (_session is not null)
+            _systemPrompt = PromptBuilder.Build(_mode.Value, _workspace.Value, _agentsMd);
+    }
+
+    public void SetMode(AgentKind kind)
+    {
+        if (_busy.Value) return;
+        _mode.Value = kind;
+        if (_session is not null)
+            _session.AgentKind = kind;
+        UpdatePrompt();
+        AppendLine("system", kind == AgentKind.Plan ? T("status.modePlan") : T("status.modeBuild"));
+        _status.Value = T("status.modeSwitched");
+    }
+
+    public void NewSession()
+    {
+        if (_busy.Value) return;
+        if (_serverMode.Value)
+        {
+            _ = NewRemoteSessionAsync();
+            return;
+        }
+        if (_store is not null && _session is not null && _session.Messages.Count > 0)
+            _ = _store.SaveAsync(_session);
+
+        _session = Session.New(_mode.Value, _modelName);
+        _sessionId.Value = _session.Id;
+        _lines.Value = [];
+        _streamingLineId = null;
+        UpdatePrompt();
+        RefreshSessions();
+        _status.Value = T("status.newSession");
+    }
+
+    private async Task NewRemoteSessionAsync()
+    {
+        if (_client is null) return;
+        try
+        {
+            var created = await _client.Session.CreateAsync(ModeShort(_mode.Value), _modelNameText.Value);
+            _session = created;
+            _sessionId.Value = created.Id;
+            _lines.Value = [];
+            _streamingLineId = null;
+            await RefreshSessionsRemoteAsync();
+            _status.Value = T("status.newSession");
+        }
+        catch (Exception ex)
+        {
+            _status.Value = Tf("status.serverFailed", ex.Message);
+        }
+    }
+
+    public void RefreshSessions()
+    {
+        if (_serverMode.Value)
+        {
+            _ = RefreshSessionsRemoteAsync();
+            return;
+        }
+        if (_store is null) return;
+        _sessions.Value = _store.List().Take(20).ToList();
+    }
+
+    public async Task RefreshSessionsRemoteAsync()
+    {
+        if (_client is null) return;
+        _sessions.Value = (await _client.Session.ListAsync(20)).ToList();
+    }
+
+    public void ToggleTerminal() => _showTerminal.Value = !_showTerminal.Value;
+
+    public void ClearTerminal() => _terminalLines.Value = [];
+
+    public void CancelTerminalCommand() => _terminalCts?.Cancel();
+
+    public void RunTerminalCommand() => _ = RunTerminalCommandAsync();
+
+    public async Task RunTerminalCommandAsync()
+    {
+        if (_terminalRunning.Value) return;
+        var command = _terminalCommand.Value.Trim();
+        if (command.Length == 0) return;
+
+        _terminalCommand.Value = "";
+        AppendTerminalLine(Tf("terminal.command", command), false);
+        _terminalRunning.Value = true;
+        _terminalCts = new CancellationTokenSource();
+
+        try
+        {
+            var exitCode = await _terminalRunner.RunAsync(
+                command,
+                _workspace.Value,
+                (text, isError) => AppendTerminalLine(text, isError),
+                _terminalCts.Token);
+            AppendTerminalLine(Tf("terminal.exitCode", exitCode), exitCode != 0);
+        }
+        catch (OperationCanceledException)
+        {
+            AppendTerminalLine(T("terminal.cancelled"), true);
+        }
+        catch (Exception ex)
+        {
+            AppendTerminalLine(ex.Message, true);
+        }
+        finally
+        {
+            _terminalCts?.Dispose();
+            _terminalCts = null;
+            _terminalRunning.Value = false;
+        }
+    }
+
+    private void AppendTerminalLine(string text, bool isError) =>
+        _terminalLines.Update(list =>
+        {
+            list.Add(new TerminalLine(text, isError));
+            return list.Count > 500 ? list.Skip(list.Count - 500).ToList() : list;
+        });
+
+    public void ResumeSession(string id)
+    {
+        if (_busy.Value) return;
+        _ = ResumeSessionAsync(id);
+    }
+
+    public async Task ResumeSessionAsync(string id)
+    {
+        if (_serverMode.Value)
+        {
+            if (_client is null) return;
+            var remote = await _client.Session.GetAsync(id);
+            if (remote is null)
+            {
+                _status.Value = Tf("status.sessionNotFound", id);
+                return;
+            }
+            _session = remote;
+            _mode.Value = remote.AgentKind;
+            _modelName = remote.Model ?? _modelName;
+            _sessionId.Value = remote.Id;
+            UpdatePrompt();
+            RebuildLines();
+            _status.Value = Tf("status.sessionRestored", remote.Id, remote.Messages.Count);
+            return;
+        }
+
+        if (_store is null) return;
+        var loaded = await _store.LoadAsync(id);
+        if (loaded is null)
+        {
+            _status.Value = Tf("status.sessionNotFound", id);
+            return;
+        }
+
+        _session = loaded;
+        _mode.Value = loaded.AgentKind;
+        _modelName = loaded.Model ?? _modelName;
+        _sessionId.Value = loaded.Id;
+        UpdatePrompt();
+        RebuildLines();
+        _status.Value = Tf("status.sessionRestored", loaded.Id, loaded.Messages.Count);
+    }
+
+    public void RebuildLines()
+    {
+        if (_session is null)
+        {
+            _lines.Value = [];
+            _streamingLineId = null;
+            return;
+        }
+
+        var list = new List<ChatLine>();
+        foreach (var message in _session.Messages)
+        {
+            if (message.Role == ChatRole.System || string.IsNullOrWhiteSpace(message.Content))
+                continue;
+            var role = message.Role switch
+            {
+                ChatRole.User => "user",
+                ChatRole.Assistant => "assistant",
+                ChatRole.Tool => "tool",
+                _ => "system",
+            };
+            list.Add(new ChatLine(Guid.NewGuid().ToString("N"), role, message.Content!));
+        }
+        _lines.Value = list;
+        _streamingLineId = null;
+    }
+
+    public void Send()
+    {
+        if (!_serverMode.Value && (_loop is null || _session is null || _store is null || _systemPrompt is null))
+        {
+            _status.Value = T("status.notReady");
+            return;
+        }
+        if (_serverMode.Value && _client is null)
+        {
+            _status.Value = T("status.notReady");
+            return;
+        }
+
+        var text = _draft.Value.Trim();
+        if (text.Length == 0) return;
+
+        _draft.Value = "";
+
+        var delivery = _followUp.Value == "queue" ? RunDelivery.Queue : RunDelivery.Steer;
+        _ = _coordinator.SubmitAsync("desktop", text, delivery);
+        UpdateQueuedCount();
+        _status.Value = delivery == RunDelivery.Queue
+            ? Tf("status.queued", _queuedCount.Value)
+            : T("status.steered");
+    }
+
+    private async Task HandleRunRequestAsync(RunRequest request, CancellationToken cancellationToken)
+    {
+        UpdateQueuedCount();
+        if (_serverMode.Value)
+            await RunRemoteTurnAsync(request.Text, cancellationToken);
+        else
+            await RunTurnAsync(request.Text, cancellationToken);
+        UpdateQueuedCount();
+    }
+
+    private void UpdateQueuedCount() => _queuedCount.Value = _coordinator.PendingCount("desktop");
+
+    public async Task RunTurnAsync(string input, CancellationToken externalToken = default)
+    {
+        _busy.Value = true;
+        _status.Value = T("status.running");
+        _runCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
+
+        AppendLine("user", input);
+        if (string.IsNullOrWhiteSpace(_session!.Title))
+            _session.Title = Truncate(input, 48);
+        _session.Model = _modelName;
+        _session.Messages.Add(ChatMessage.User(input));
+
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            var result = await _loop!.RunAsync(
+                _session,
+                _mode.Value,
+                _systemPrompt!,
+                AskPermissionAsync,
+                OnEvent,
+                _runCts.Token);
+
+            AppendLine("system",
+                Tf("status.completed", result.Steps, result.TotalUsage.InputTokens, result.TotalUsage.OutputTokens, sw.Elapsed.TotalSeconds));
+            if (result.HitMaxSteps || result.Failed)
+                AppendLine("system", result.FinalText);
+
+            await _store!.SaveAsync(_session);
+            RefreshSessions();
+            _status.Value = result.Failed
+                ? T("status.failed")
+                : result.HitMaxSteps
+                    ? T("status.maxSteps")
+                    : T("status.readyShort");
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLine("system", T("status.cancelled"));
+            _status.Value = T("status.cancelled");
+        }
+        catch (Exception ex)
+        {
+            AppendLine("system", Tf("status.runErrorDetail", ex.Message));
+            _status.Value = T("status.runError");
+        }
+        finally
+        {
+            _busy.Value = false;
+            _runCts?.Dispose();
+            _runCts = null;
+            _pendingPermission.Value = null;
+            _permissionTcs = null;
+            _streamingLineId = null;
+        }
+    }
+
+    private async Task RunRemoteTurnAsync(string input, CancellationToken externalToken = default)
+    {
+        _busy.Value = true;
+        _status.Value = T("status.running");
+        _runCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
+        AppendLine("user", input);
+        var sawAssistant = false;
+        var sw = Stopwatch.StartNew();
+
+        try
+        {
+            var listener = ListenRemoteEventsAsync(_runCts.Token, () => sawAssistant = true);
+
+            if (string.IsNullOrWhiteSpace(_sessionId.Value))
+            {
+                var created = await _client!.Session.CreateAsync(ModeShort(_mode.Value), _modelNameText.Value, _runCts.Token);
+                _session = created;
+                _sessionId.Value = created.Id;
+            }
+
+            var result = await _client!.Session.PromptAsync(_sessionId.Value, input, ModeShort(_mode.Value), _runCts.Token);
+            await Task.Delay(120, _runCts.Token); // 让 SSE 事件先于完成行落盘
+
+            if (!sawAssistant && !string.IsNullOrWhiteSpace(result.FinalText))
+                AppendLine("assistant", result.FinalText);
+
+            AppendLine("system", Tf("status.completed", result.Steps, result.TotalUsage.InputTokens, result.TotalUsage.OutputTokens, sw.Elapsed.TotalSeconds));
+            await RefreshSessionsRemoteAsync();
+            _status.Value = result.Failed
+                ? T("status.failed")
+                : result.HitMaxSteps
+                    ? T("status.maxSteps")
+                    : T("status.readyShort");
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLine("system", T("status.cancelled"));
+            _status.Value = T("status.cancelled");
+        }
+        catch (Exception ex)
+        {
+            AppendLine("system", Tf("status.runErrorDetail", ex.Message));
+            _status.Value = T("status.runError");
+        }
+        finally
+        {
+            _runCts?.Cancel();
+            _busy.Value = false;
+            _runCts?.Dispose();
+            _runCts = null;
+            _pendingPermission.Value = null;
+            _permissionTcs = null;
+            _streamingLineId = null;
+        }
+    }
+
+    private async Task ListenRemoteEventsAsync(CancellationToken cancellationToken, Action onAssistant)
+    {
+        if (_client is null) return;
+        try
+        {
+            await foreach (var json in _client.Event.SubscribeAsync(cancellationToken: cancellationToken))
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (!root.TryGetProperty("type", out var typeNode)) continue;
+                var type = typeNode.GetString();
+                if (type is null || !root.TryGetProperty("payload", out var payload)) continue;
+
+                switch (type)
+                {
+                    case EventCatalog.StepStarted:
+                        _streamingLineId = null;
+                        AppendLine("system", Tf("status.step", GetInt(payload, "step")));
+                        break;
+                    case EventCatalog.AssistantDelta:
+                        AppendOrUpdateAssistantDelta(GetString(payload, "text"));
+                        break;
+                    case EventCatalog.AssistantMessage:
+                        _streamingLineId = null;
+                        var text = GetString(payload, "text");
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            AppendLine("assistant", text);
+                            onAssistant();
+                        }
+                        break;
+                    case EventCatalog.ToolCallStarted:
+                        _streamingLineId = null;
+                        AppendLine("tool", Tf("status.toolStart", GetString(payload, "name"), GetString(payload, "args")));
+                        break;
+                    case EventCatalog.ToolCallFinished:
+                        _streamingLineId = null;
+                        AppendLine("tool", Tf("status.toolFinish", GetString(payload, "name"), GetBool(payload, "isError") ? T("status.errorTool") : T("status.doneTool"), GetString(payload, "output")));
+                        break;
+                    case EventCatalog.ContextCompacted:
+                        _streamingLineId = null;
+                        AppendLine("system", Tf("status.compacted", GetInt(payload, "removedToolOutputs")));
+                        break;
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception) { /* SSE 断线不阻断主流程，PromptResult 仍会返回最终文本 */ }
+    }
+
+    private static string GetString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) ? value.ToString() : "";
+
+    private static int GetInt(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.TryGetInt32(out var n) ? n : 0;
+
+    private static bool GetBool(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+
+    public void OnEvent(AgentEvent ev)
+    {
+        switch (ev)
+        {
+            case StepStarted step:
+                _streamingLineId = null;
+                AppendLine("system", Tf("status.step", step.Step));
+                break;
+            case AssistantDelta delta:
+                AppendOrUpdateAssistantDelta(delta.Text);
+                break;
+            case AssistantMessage message:
+                _streamingLineId = null;
+                if (!string.IsNullOrWhiteSpace(message.Text))
+                    AppendLine("assistant", message.Text);
+                break;
+            case ToolCallStarted started:
+                _streamingLineId = null;
+                AppendLine("tool", Tf("status.toolStart", started.Name, ToolInputs.Truncate(started.ArgsJson, 180)));
+                break;
+            case ToolCallFinished finished:
+                _streamingLineId = null;
+                AppendLine("tool", Tf("status.toolFinish", finished.Name, finished.IsError ? T("status.errorTool") : T("status.doneTool"), finished.OutputPreview));
+                break;
+            case ContextCompacted compacted:
+                _streamingLineId = null;
+                AppendLine("system", Tf("status.compacted", compacted.RemovedToolOutputs));
+                break;
+        }
+    }
+
+    public void AppendOrUpdateAssistantDelta(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+
+        if (_streamingLineId is { } id)
+        {
+            _lines.Update(list =>
+            {
+                var line = list.FirstOrDefault(l => l.Id == id);
+                if (line is not null)
+                    line.AppendText(text);
+                return TrimLines(list);
+            });
+            return;
+        }
+
+        var newId = Guid.NewGuid().ToString("N");
+        _streamingLineId = newId;
+        _lines.Update(list => TrimLines(new List<ChatLine>(list)
+        {
+            new(newId, "assistant", text),
+        }));
+    }
+
+    public Task<PermissionDecision> AskPermissionAsync(PermissionRequest request)
+    {
+        if (_autoAcceptPermissions.Value)
+        {
+            AppendLine("system", Tf("status.autoAccepted", request.ToolName, ToolInputs.Truncate(request.Fingerprint, 180)));
+            return Task.FromResult(PermissionDecision.Allow);
+        }
+
+        _permissionTcs = new TaskCompletionSource<PermissionDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingPermission.Value = request;
+        _status.Value = T("status.waitingPermission");
+        return _permissionTcs.Task;
+    }
+
+    public void ResolvePermission(PermissionDecision decision)
+    {
+        _pendingPermission.Value = null;
+        var tcs = _permissionTcs;
+        _permissionTcs = null;
+        tcs?.TrySetResult(decision);
+        _status.Value = T("status.running");
+    }
+
+    public void CancelRun()
+    {
+        if (!_busy.Value) return;
+        if (_pendingPermission.Value is not null)
+            ResolvePermission(PermissionDecision.Deny);
+        _ = _coordinator.CancelAsync("desktop");
+        _runCts?.Cancel();
+        _queuedCount.Value = 0;
+        _status.Value = T("status.cancelling");
+    }
+
+    public void AppendLine(string role, string text)
+    {
+        _lines.Update(list => TrimLines(new List<ChatLine>(list)
+        {
+            new(Guid.NewGuid().ToString("N"), role, text),
+        }));
+    }
+
+    public static List<ChatLine> TrimLines(List<ChatLine> list) =>
+        list.Count > 500 ? list.Skip(list.Count - 500).ToList() : list;
+
+    public static bool IsLocalEndpoint(string baseUrl) =>
+        baseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase)
+        || baseUrl.Contains("127.0.0.1", StringComparison.Ordinal);
+
+    public static string Truncate(string value, int max) =>
+        value.Length <= max ? value : value[..max] + "…";
+}

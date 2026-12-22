@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OpenCodeNet.Cli/OpenCodeNet.Cli.csproj" />
+    <Project Path="src/OpenCodeNet.Client/OpenCodeNet.Client.csproj" />
+    <Project Path="src/OpenCodeNet.Core/OpenCodeNet.Core.csproj" />
+    <Project Path="src/OpenCodeNet.Desktop/OpenCodeNet.Desktop.csproj" />
+    <Project Path="src/OpenCodeNet.Persistence/OpenCodeNet.Persistence.csproj" />
+    <Project Path="src/OpenCodeNet.Server/OpenCodeNet.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpenCodeNet.Tests/OpenCodeNet.Tests.csproj" />
+  </Folder>
+</Solution>

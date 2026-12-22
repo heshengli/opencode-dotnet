@@ -1,0 +1,171 @@
+using OpenCodeNet.Core.Agents;
+using OpenCodeNet.Core.Config;
+using OpenCodeNet.Core.Protocol;
+using OpenCodeNet.Core.Services;
+using OpenCodeNet.Server;
+
+namespace OpenCodeNet.Server;
+
+public static class ServerApp
+{
+    public static async Task RunAsync(string[] args, string? workspace = null, string? url = null)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+        var ws = workspace ?? Environment.GetEnvironmentVariable("OPENCODE_NET_WORKSPACE");
+        if (string.IsNullOrWhiteSpace(ws)) ws = Directory.GetCurrentDirectory();
+        ws = Path.GetFullPath(ws);
+
+        if (!string.IsNullOrWhiteSpace(url)) builder.WebHost.UseUrls(url);
+
+        builder.Services.AddSingleton(new ServerWorkspace(ws));
+        builder.Services.AddSingleton<AgentService>();
+        builder.Services.AddSingleton<ModelService>();
+        builder.Services.AddSingleton(sp => new SessionService(sp.GetRequiredService<ServerWorkspace>().Root));
+        builder.Services.AddSingleton<ServerEventBus>();
+        builder.Services.AddSingleton<ServerAgentRunner>();
+
+        var app = builder.Build();
+
+        app.MapGet("/api/info", (ServerWorkspace w) => Results.Json(new
+        {
+            name = "OpenCodeNet.Server",
+            version = "1.1",
+            protocolVersion = 1,
+            workspace = w.Root,
+        }));
+
+        app.MapGet("/api/agent", (AgentService agents) => Results.Json(agents.List()));
+        app.MapGet("/api/agent/{name}", (string name, AgentService agents) =>
+        {
+            var agent = agents.Get(name);
+            return agent is null ? Results.NotFound() : Results.Json(agent);
+        });
+
+        app.MapGet("/api/model", (string? provider, ModelService models) => Results.Json(models.List(provider)));
+        app.MapGet("/api/model/{id}", (string id, ModelService models) =>
+        {
+            var model = models.Get(id);
+            return model is null ? Results.NotFound() : Results.Json(model);
+        });
+
+        app.MapGet("/api/session/stats", (SessionService sessions) => Results.Json(sessions.Stats()));
+        app.MapGet("/api/session", (int? take, SessionService sessions) => Results.Json(sessions.List(take)));
+        app.MapGet("/api/session/{id}", async (string id, SessionService sessions) =>
+        {
+            var session = await sessions.GetAsync(id);
+            return session is null ? Results.NotFound() : Results.Json(session);
+        });
+        app.MapDelete("/api/session/{id}", async (string id, SessionService sessions, ServerEventBus bus) =>
+        {
+            var ok = sessions.Delete(id);
+            if (ok) await bus.PublishAsync(EventEnvelope.Ephemeral("session.deleted", new { id }));
+            return ok ? Results.Ok(new { deleted = id }) : Results.NotFound();
+        });
+        app.MapGet("/api/session/{id}/export", async (string id, SessionService sessions) =>
+        {
+            try { return Results.Text(await sessions.ExportAsync(id), "application/json"); }
+            catch (FileNotFoundException) { return Results.NotFound(); }
+        });
+        app.MapPost("/api/session/import", async (HttpContext ctx, SessionService sessions, ServerEventBus bus) =>
+        {
+            var body = await ctx.Request.ReadFromJsonAsync<ImportRequest>();
+            if (body is null || string.IsNullOrWhiteSpace(body.Json)) return Results.BadRequest(new { error = "json is required" });
+            var session = await sessions.ImportAsync(body.Json);
+            if (session is null) return Results.BadRequest(new { error = "invalid session" });
+            await bus.PublishAsync(EventEnvelope.Ephemeral("session.imported", new { id = session.Id }));
+            return Results.Json(session);
+        });
+
+        app.MapPost("/api/session", async (HttpContext ctx, SessionService sessions, ServerEventBus bus) =>
+        {
+            var body = await ctx.Request.ReadFromJsonAsync<CreateSessionRequest>();
+            var kind = ParseAgent(body?.Agent) ?? AgentKind.Build;
+            var session = sessions.Create(kind, body?.Model);
+            await sessions.SaveAsync(session);
+            await bus.PublishAsync(EventEnvelope.Ephemeral("session.created", new { id = session.Id }));
+            return Results.Json(session, statusCode: StatusCodes.Status201Created);
+        });
+
+        app.MapPost("/api/session/{id}/prompt", async (string id, HttpContext ctx, SessionService sessions, ServerAgentRunner runner) =>
+        {
+            var body = await ctx.Request.ReadFromJsonAsync<PromptRequest>();
+            if (body is null || string.IsNullOrWhiteSpace(body.Text))
+                return Results.BadRequest(new { error = "text is required" });
+
+            var session = await sessions.GetAsync(id);
+            if (session is null) return Results.NotFound();
+
+            var kind = ParseAgent(body.Agent) ?? session.AgentKind;
+            try
+            {
+                var result = await runner.RunAsync(session, kind, body.Text, ctx.RequestAborted);
+                await sessions.SaveAsync(session);
+                return Results.Json(new
+                {
+                    result.FinalText,
+                    result.Steps,
+                    result.HitMaxSteps,
+                    result.Failed,
+                    result.TotalUsage,
+                });
+            }
+            catch (Exception ex)
+            {
+                return Results.Json(new { error = ex.Message }, statusCode: 500);
+            }
+        });
+
+        app.MapGet("/api/config", (ServerWorkspace w) =>
+        {
+            try { return Results.Json(ConfigLoader.Load(w.Root)); }
+            catch (Exception ex) { return Results.Json(new { error = ex.Message }, statusCode: 500); }
+        });
+
+        app.MapGet("/api/debug/paths", (ServerWorkspace w, SessionService sessions) => Results.Json(new
+        {
+            workspace = w.Root,
+            config = Path.Combine(w.Root, "opencode-net.json"),
+            agentsMd = Path.Combine(w.Root, "AGENTS.md"),
+            sessions = sessions.DirectoryPath,
+        }));
+
+        app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, CancellationToken cancellationToken) =>
+        {
+            ctx.Response.Headers.ContentType = "text/event-stream";
+            ctx.Response.Headers.CacheControl = "no-cache";
+            ctx.Response.Headers.Connection = "keep-alive";
+
+            await ctx.Response.WriteAsync(
+                ServerEventBus.ToSse(EventEnvelope.Ephemeral(EventCatalog.ServerConnected, new { version = "1.1" })),
+                cancellationToken);
+            await ctx.Response.Body.FlushAsync(cancellationToken);
+
+            var types = ctx.Request.Query["types"]
+                .SelectMany(v => (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                .Select(v => v.Trim())
+                .Where(v => v.Length > 0)
+                .ToList();
+
+            await foreach (var ev in bus.SubscribeAsync(types, cancellationToken))
+            {
+                await ctx.Response.WriteAsync(ServerEventBus.ToSse(ev), cancellationToken);
+                await ctx.Response.Body.FlushAsync(cancellationToken);
+            }
+        });
+
+        app.Logger.LogInformation("OpenCodeNet.Server workspace: {Workspace}", ws);
+        await app.RunAsync();
+    }
+
+    private static AgentKind? ParseAgent(string? value) => value?.ToLowerInvariant() switch
+    {
+        "build" => AgentKind.Build,
+        "plan" => AgentKind.Plan,
+        _ => null,
+    };
+}
+
+public sealed record ServerWorkspace(string Root);
+public sealed record ImportRequest(string Json);
+public sealed record CreateSessionRequest(string? Agent, string? Model);
+public sealed record PromptRequest(string Text, string? Agent);

@@ -1,0 +1,20 @@
+<div class="@Vm.SidebarClass">
+    <SessionList Vm="Vm" />
+    <div class="side-footer">
+        <text class="side-label">@Vm.T("label.workspace")</text>
+        <text class="side-value">@Vm.Workspace</text>
+        <text class="side-label">@Vm.T("label.model")</text>
+        <text class="side-value">@Vm.Model</text>
+        <text class="side-label">@Vm.T("label.sessions")</text>
+        <text class="side-value">@Vm.SessionId</text>
+        @if (Vm.QueuedCount > 0)
+        {
+            <text class="side-label">@Vm.T("label.queue")</text>
+            <text class="side-value">@Vm.QueuedCount @Vm.T("label.pendingSuffix")</text>
+        }
+    </div>
+</div>
+
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

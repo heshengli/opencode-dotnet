@@ -1,0 +1,89 @@
+{
+                        <div class="settings-section-title">@Vm.T("settings.general")</div>
+                        <div class="settings-card">
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.layout")</text>
+                                    <text class="setting-desc">@Vm.T("settings.layoutDesc")</text>
+                                </div>
+                                <Button Class="select-btn" @onclick="Vm.CycleLayout">@Vm.LayoutLabel</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.language")</text>
+                                    <text class="setting-desc">@Vm.T("settings.languageDesc")</text>
+                                </div>
+                                <Button Class="select-btn" @onclick="Vm.CycleLanguage">@Vm.LanguageLabel</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.newSessionLocation")</text>
+                                    <text class="setting-desc">@Vm.T("settings.newSessionLocationDesc")</text>
+                                </div>
+                                <Button Class="select-btn" @onclick="Vm.CycleNewSessionLocation">@Vm.NewSessionLocationLabel</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.worktree")</text>
+                                    <text class="setting-desc">@Vm.T("settings.worktreeDesc")</text>
+                                </div>
+                                <Button Class="select-btn" @onclick="Vm.CycleWorktree">@Vm.WorktreeLabel</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.theme")</text>
+                                    <text class="setting-desc">@Vm.T("settings.themeDesc")</text>
+                                </div>
+                                <Button Class="select-btn" @onclick="Vm.CycleTheme">@Vm.ThemeLabel</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.autoAccept")</text>
+                                    <text class="setting-desc">@Vm.T("settings.autoAcceptDesc")</text>
+                                </div>
+                                <Button Class="@Vm.ToggleClass(Vm.AutoAcceptPermissions)" @onclick="Vm.ToggleAutoAccept">@Vm.ToggleLabel(Vm.AutoAcceptPermissions)</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.showAgents")</text>
+                                    <text class="setting-desc">@Vm.T("settings.showAgentsDesc")</text>
+                                </div>
+                                <Button Class="@Vm.ToggleClass(Vm.ShowAgents)" @onclick="Vm.ToggleShowAgents">@Vm.ToggleLabel(Vm.ShowAgents)</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.followUp")</text>
+                                    <text class="setting-desc">@Vm.T("settings.followUpDesc")</text>
+                                </div>
+                                <Button Class="select-btn" @onclick="Vm.CycleFollowUp">@Vm.FollowUpLabel</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.serverMode")</text>
+                                    <text class="setting-desc">@Vm.T("settings.serverModeDesc")</text>
+                                </div>
+                                <Button Class="@Vm.ToggleClass(Vm.ServerMode)" @onclick="Vm.ToggleServerMode">@Vm.ToggleLabel(Vm.ServerMode)</Button>
+                            </div>
+
+                            <div class="setting-row">
+                                <div class="setting-copy">
+                                    <text class="setting-name">@Vm.T("settings.serverUrl")</text>
+                                    <text class="setting-desc">@Vm.T("settings.serverUrlDesc")</text>
+                                </div>
+                                <div class="setting-actions">
+                                    <input class="setting-input wide" @bind="Vm.ServerUrl" placeholder="http://127.0.0.1:4096" />
+                                    <Button Class="ghost" @onclick="Vm.ApplyServerUrl">@Vm.T("action.testConnection")</Button>
+                                </div>
+                            </div>
+                        </div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

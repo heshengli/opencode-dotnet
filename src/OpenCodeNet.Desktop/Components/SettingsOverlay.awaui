@@ -1,0 +1,46 @@
+@if (Vm.ShowSettings)
+{
+    <div class="settings-overlay">
+        <div class="settings-window">
+            <div class="settings-nav">
+                    <Button Class="settings-back" @onclick="Vm.CloseSettings">@Vm.T("action.backToApp")</Button>
+                    <div class="settings-search">@Vm.T("label.search")</div>
+                    @foreach (var tab in Vm.SettingsTabs)
+                    {
+                        <Button @key="tab" Class="@Vm.SettingsTabClass(tab)" @onclick="() => Vm.SelectSettingsTab(tab)">@Vm.SettingsTabLabel(tab)</Button>
+                    }
+                </div>
+
+            <div class="settings-content">
+                <div class="settings-heading">
+                        <text class="settings-title">@Vm.SettingsTabLabel(Vm.SettingsTab)</text>
+                        <text class="settings-subtitle">@Vm.T("settings.subtitle")</text>
+                    </div>
+
+                @if (Vm.SettingsTab == "preferences")
+                {
+                    <PreferencesPanel Vm="Vm" />
+                }
+                else if (Vm.SettingsTab == "providers")
+                {
+                    <ProvidersPanel Vm="Vm" />
+                }
+                else if (Vm.SettingsTab == "models")
+                {
+                    <ModelsPanel Vm="Vm" />
+                }
+                else
+                {
+                    <div class="settings-empty">
+                        <text class="settings-empty-title">@Vm.SettingsTabLabel(Vm.SettingsTab)</text>
+                        <text class="settings-empty-hint">@Vm.T("settings.placeholderHint")</text>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

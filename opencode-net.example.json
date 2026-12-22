@@ -1,0 +1,20 @@
+{
+  "model": "fake-model",
+  "baseUrl": "http://127.0.0.1:8765/v1",
+  "apiKeyEnv": "OPENAI_API_KEY",
+  "maxSteps": 30,
+  "permission": {
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "write": "ask",
+    "edit": "ask",
+    "bash": {
+      "git status*": "allow",
+      "git diff*": "allow",
+      "dotnet build*": "allow",
+      "dotnet test*": "allow",
+      "*": "ask"
+    }
+  }
+}

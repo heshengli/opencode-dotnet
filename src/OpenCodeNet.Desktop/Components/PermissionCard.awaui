@@ -1,0 +1,20 @@
+@if (Vm.HasPendingPermission)
+            {
+                <div class="permission-card">
+                    <div class="permission-head">
+                        <text class="permission-icon">!</text>
+                        <div class="permission-copy">
+                            <text class="permission-title">@Vm.Tf("permission.title", Vm.PendingPermissionTitle)</text>
+                            <text class="permission-detail">@Vm.PendingPermissionDetail</text>
+                        </div>
+                    </div>
+                    <div class="permission-actions">
+                        <Button Class="danger" @onclick="() => Vm.ResolvePermission(PermissionDecision.Deny)">@Vm.T("permission.deny")</Button>
+                        <Button Class="ghost" @onclick="() => Vm.ResolvePermission(PermissionDecision.Allow)">@Vm.T("permission.once")</Button>
+                        <Button Class="accent" @onclick="() => Vm.ResolvePermission(PermissionDecision.AlwaysAllow)">@Vm.T("permission.always")</Button>
+                    </div>
+                </div>
+            }
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

@@ -1,0 +1,22 @@
+{
+                        <div class="settings-section-title">@Vm.T("settings.providersTitle")</div>
+                        <text class="settings-lead">@Vm.T("settings.providersLead")</text>
+                        <div class="provider-grid">
+                            @foreach (var provider in Vm.Providers)
+                            {
+                                <Button @key="provider.Id" Class="@Vm.ProviderClass(provider.Id)" @onclick="() => Vm.SelectProvider(provider.Id)">
+                                    <text class="provider-name">@provider.DisplayName</text>
+                                    <text class="provider-url">@provider.BaseUrl</text>
+                                    <text class="provider-model">@provider.DefaultModel</text>
+                                    <text class="provider-key">@(provider.RequiresApiKey ? provider.ApiKeyEnv : Vm.T("label.noApiKey"))</text>
+                                </Button>
+                            }
+                        </div>
+                        @if (Vm.IsOpenCodeFree)
+                        {
+                            <text class="settings-lead">@Vm.T("providers.opencodeFreeNote")</text>
+                        }
+                        <div class="settings-inline-status">@Vm.ModelStatus</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

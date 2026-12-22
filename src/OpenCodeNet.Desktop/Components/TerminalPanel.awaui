@@ -1,0 +1,28 @@
+<div class="terminal-panel">
+    <div class="terminal-head">
+        <text class="terminal-title">@Vm.T("terminal.title")</text>
+        <text class="terminal-hint">@Vm.T("terminal.hint")</text>
+        <Button Class="ghost" @onclick="Vm.ClearTerminal">@Vm.T("terminal.clear")</Button>
+    </div>
+
+    <div class="terminal-output">
+        @foreach (var line in Vm.TerminalLines)
+        {
+            <text @key="line" class="@Vm.TerminalLineClass(line)">@line.Text</text>
+        }
+    </div>
+
+    <div class="terminal-input-row">
+        <text class="terminal-prompt">@Vm.TerminalPrompt</text>
+        <input class="terminal-input"
+               @bind="Vm.TerminalCommand"
+               placeholder="@Vm.TerminalPlaceholder"
+               @onsubmit="Vm.RunTerminalCommand" />
+        <Button Class="accent" @onclick="Vm.RunTerminalCommand">@Vm.T("terminal.run")</Button>
+        <Button Class="danger" @onclick="Vm.CancelTerminalCommand">@Vm.T("terminal.stop")</Button>
+    </div>
+</div>
+
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

@@ -1,0 +1,12 @@
+<div class="composer">
+                <input id="draft"
+                       class="draft-input"
+                       @bind="Vm.Draft"
+                       placeholder="@Vm.PromptPlaceholder"
+                       @onsubmit="Vm.Send" />
+                <Button Class="accent" @onclick="Vm.Send">@Vm.SendLabel</Button>
+                <Button Class="danger" @onclick="Vm.CancelRun">@Vm.T("action.stop")</Button>
+            </div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

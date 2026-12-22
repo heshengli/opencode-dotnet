@@ -1,0 +1,8 @@
+<div class="statusbar">
+                <text class="status-dot">●</text>
+                <text class="status-text">@Vm.Status</text>
+                <text class="status-right">@Vm.ModeLabel · @Vm.FollowUpLabel · @Vm.ThemeLabel · @Vm.Model</text>
+            </div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpenCodeNet.Core\OpenCodeNet.Core.csproj" />
+    <ProjectReference Include="..\OpenCodeNet.Client\OpenCodeNet.Client.csproj" />
+    <ProjectReference Include="..\OpenCodeNet.Server\OpenCodeNet.Server.csproj" />
+    <ProjectReference Include="..\OpenCodeNet.Persistence\OpenCodeNet.Persistence.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

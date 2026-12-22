@@ -1,0 +1,229 @@
+.accent {
+height: 42px;
+        padding: 0 18px;
+        border-radius: 10px;
+        color: #ffffff;
+        background-color: #4f46e5;
+        font-size: 13px;
+        font-weight: 700;
+}
+
+.ghost {
+height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: transparent;
+        font-size: 12px;
+        font-weight: 600;
+}
+
+.danger {
+height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        background-color: #fef2f2;
+        font-size: 12px;
+        font-weight: 600;
+}
+
+.settings-section-title {
+margin-bottom: 10px;
+        font-size: 13px;
+        font-weight: 700;
+}
+
+.settings-card {
+display: flex;
+        flex-direction: column;
+        border: 1px solid var(--aw-border, #e2e8f0);
+        border-radius: 12px;
+        overflow: hidden;
+}
+
+.setting-row {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        min-height: 68px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--aw-border, #e2e8f0);
+}
+
+.setting-copy {
+display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1;
+}
+
+.setting-name {
+font-size: 13px;
+        font-weight: 600;
+}
+
+.setting-desc {
+font-size: 11px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.select-btn {
+min-width: 132px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: var(--aw-surface-subtle, #f8fafc);
+        font-size: 12px;
+        font-weight: 600;
+}
+
+.toggle {
+min-width: 62px;
+        height: 30px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+}
+
+.toggle-on {
+color: #ffffff;
+        background-color: #2563eb;
+}
+
+.toggle-off {
+color: var(--aw-text-muted, #64748b);
+        background-color: var(--aw-surface-subtle, #e2e8f0);
+}
+
+.settings-lead {
+margin-bottom: 14px;
+        font-size: 12px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.settings-section-title.spaced {
+margin-top: 20px;
+}
+
+.settings-inline-status {
+margin-top: 14px;
+        font-size: 12px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.provider-grid {
+display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+}
+
+.provider-card {
+width: 250px;
+        min-height: 112px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+        padding: 14px;
+        border-radius: 12px;
+        border: 1px solid var(--aw-border, #e2e8f0);
+        background-color: var(--aw-surface-subtle, #f8fafc);
+}
+
+.provider-card.selected {
+border-color: #4f46e5;
+        background-color: #eef2ff;
+}
+
+.provider-name {
+font-size: 14px;
+        font-weight: 700;
+}
+
+.provider-url {
+font-size: 10px;
+        color: var(--aw-text-muted, #64748b);
+        word-break: break-all;
+}
+
+.provider-model {
+font-size: 11px;
+        font-weight: 600;
+        color: #4f46e5;
+}
+
+.provider-key {
+font-size: 10px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.setting-value {
+font-size: 12px;
+        font-weight: 600;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.setting-input {
+width: 240px;
+        height: 34px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        color: var(--aw-text, #0f172a);
+        background-color: var(--aw-surface, #ffffff);
+        font-size: 12px;
+}
+
+.setting-input.wide {
+width: 360px;
+}
+
+.setting-input.short {
+width: 100px;
+}
+
+.stepper {
+display: flex;
+        align-items: center;
+        gap: 10px;
+}
+
+.stepper-value {
+min-width: 42px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+}
+
+.setting-actions {
+display: flex;
+        gap: 8px;
+}
+
+.actions-row {
+align-items: flex-start;
+}
+
+.model-chips {
+display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+}
+
+.model-chip {
+padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--aw-border, #cbd5e1);
+        background-color: var(--aw-surface-subtle, #f8fafc);
+        font-size: 11px;
+        font-weight: 600;
+}
+
+.model-chip.selected {
+color: #ffffff;
+        background-color: #4f46e5;
+}

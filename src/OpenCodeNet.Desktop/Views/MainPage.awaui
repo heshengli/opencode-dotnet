@@ -1,0 +1,21 @@
+@using OpenCodeNet.Desktop.Components
+
+<div class="shell">
+    <TopBar Vm="Vm" />
+    <div class="body">
+        <SidebarPanel Vm="Vm" />
+        <div class="main">
+            <PermissionCard Vm="Vm" />
+            <TimelineView Vm="Vm" />
+            @if (Vm.ShowTerminal)
+            {
+                <TerminalPanel Vm="Vm" />
+            }
+            <ComposerBar Vm="Vm" />
+            <StatusBar Vm="Vm" />
+        </div>
+    </div>
+    <SettingsOverlay Vm="Vm" />
+</div>
+
+
