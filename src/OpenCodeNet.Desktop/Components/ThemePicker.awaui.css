@@ -1,0 +1,98 @@
+.theme-picker-overlay {
+position: absolute;
+        inset: 0;
+        z-index: 140;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--ant-color-bg-mask, rgba(0, 0, 0, 0.45));
+}
+
+.theme-picker {
+display: flex;
+        flex-direction: column;
+        width: 280px;
+        max-height: 420px;
+        padding: 8px;
+        border-radius: var(--ant-border-radius-lg, 8px);
+        border: 1px solid var(--ant-color-border, #424242);
+        background-color: var(--ant-color-bg-elevated, #1f1f1f);
+        box-shadow: var(--ant-box-shadow-secondary);
+}
+
+.theme-picker-head {
+display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+}
+
+.theme-picker-search {
+height: 30px;
+        padding: 0 8px;
+        flex: 1;
+        border-radius: var(--ant-border-radius-base, 6px);
+        border: 1px solid var(--ant-color-border, #424242);
+        background-color: var(--ant-color-bg-container, #141414);
+        color: var(--ant-color-text, #0f172a);
+        font-size: var(--ant-font-size-sm, 12px);
+}
+
+.theme-picker-close {
+font-size: 18px;
+        line-height: 1;
+        padding: 0 4px;
+        color: var(--ant-color-text-tertiary, #94a3b8);
+        cursor: pointer;
+}
+
+.theme-picker-scroll {
+flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+}
+
+.theme-opt {
+display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: var(--ant-border-radius-base, 6px);
+        cursor: pointer;
+}
+
+.theme-opt.selected {
+background-color: var(--ant-color-fill-secondary, rgba(255, 255, 255, 0.12));
+}
+
+.theme-swatch {
+display: flex;
+        align-items: center;
+        width: 44px;
+        height: 20px;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid var(--ant-color-border, #424242);
+}
+
+.theme-swatch-bg { width: 24px; height: 100%; }
+.theme-swatch-accent { width: 12px; height: 100%; }
+.theme-swatch-border { width: 8px; height: 100%; }
+
+.theme-opt-name {
+flex: 1;
+        font-size: var(--ant-font-size-sm, 12px);
+        color: var(--ant-color-text, #0f172a);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+}
+
+.theme-opt-check {
+font-size: 12px;
+        color: var(--ant-color-primary, #1677ff);
+        font-weight: 700;
+}

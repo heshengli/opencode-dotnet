@@ -104,6 +104,16 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("ModelPickerGroups", vm);
         Assert.Contains("SelectPickerEntry", vm);
         Assert.Contains("SaveAndApplyModelConfig()", vm);
+
+        var catalog = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ThemeCatalog.cs"));
+        Assert.Contains("\"vscode\"", catalog);
+        Assert.Contains("\"tokyonight\"", catalog);
+        Assert.Contains("\"rose-pine\"", catalog);
+        Assert.Contains("TokensFor", catalog);
+
+        var appearance = File.ReadAllText(Path.Combine(componentsDir, "AppearancePanel.awaui"));
+        Assert.Contains("appearance.colorScheme", appearance);
+        Assert.Contains("OpenThemePicker", appearance);
     }
 
     [Fact]

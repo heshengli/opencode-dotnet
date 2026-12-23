@@ -45,6 +45,14 @@ return AwAppBuilder.Create()
             host.Root,
             startDark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
         AntDesignTheme.SetDark(host.Root, startDark);
+        var rootElement = host.Root?.RootElement;
+        if (rootElement is not null)
+        {
+            foreach (var (key, value) in ThemeCatalog.TokensFor(settings.ThemePalette, startDark))
+                rootElement.SetStyleOverride(key, value);
+            rootElement.SetStyleOverride("font-size", settings.FontSize + "px");
+            rootElement.SetStyleOverride("--ant-font-size", settings.FontSize + "px");
+        }
     })
     .Run<App>(args);
 

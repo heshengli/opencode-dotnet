@@ -79,6 +79,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 热门提供商新增 CodeBuddy（对齐 `opencode-codebuddy-oauth` 的 `https://copilot.tencent.com/v2` + auto 等模型）与 DeepSeek，并提供「查看更多提供商」集成目录弹窗（搜索 + 30 个集成）。
 - 供应商连接流程对齐 OpenCode：点击集成目录/热门供应商弹出「连接 › {供应商}」密钥输入对话框（DeepSeek 等），`ProviderCredentialStore` 持久化 API 密钥并真正应用到推理请求；已连接/待连接分区按凭据动态联动。
 - 主对话区模型下拉与已连接供应商联动：按 `ConnectedProviders` 动态分组展示各已连接供应商的已启用模型，收藏「Auto · {当前供应商}」，选择后切换供应商/模型并应用。
+- 外观页与全局窗体主题：对齐 OpenCode「外观」设置（配色方案 系统/浅色/深色、界面/代码/终端字体、缩放、减弱动态效果、屏幕阅读器），`ThemeCatalog` 提供 11 套色板（VS Code / Rose Pine / TokyoNight / Solarized 等），零销毁覆盖 `--aw-*` 与 `--ant-*` 变量实现整个窗体实时换肤。
 - 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
@@ -107,7 +108,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v4.1）
+## 2. 它现在能做什么（v4.2）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -255,6 +256,7 @@ opencode-dotnet/
 │     ├─ Components/              # 12 个组件，每个组件配套 .awaui.css（组件级作用域）
 │     ├─ ViewModels/              # MainViewModel.cs + ChatLine.cs + TerminalLine.cs + 目录模型
 │     ├─ Services/                # OpenCodeAccountStore / ProviderCredentialStore / OpenCodeFreeClient / ProtocolRegistrar / OpenCodeCallbackSink（账号、凭据、免费模型与协议回调）
+│     ├─ ThemeCatalog.cs          # 11 套 OpenCode 主题色板（--aw-* / --ant-* 全局 token）
 │     └─ Program.cs + DesktopSettings.cs + ProviderCatalog.cs + UiText.cs + MarkdownRenderer.cs + TerminalRunner.cs
 ├─ schemas/run-events.json        # 事件 schema 单一事实源
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）

@@ -21,6 +21,10 @@
                 {
                     <PreferencesPanel Vm="Vm" />
                 }
+                else if (Vm.SettingsTab == "appearance")
+                {
+                    <AppearancePanel Vm="Vm" />
+                }
                 else if (Vm.SettingsTab == "permissions")
                 {
                     <PermissionsPanel Vm="Vm" />

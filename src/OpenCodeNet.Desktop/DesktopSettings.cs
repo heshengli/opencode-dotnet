@@ -12,6 +12,11 @@ namespace OpenCodeNet.Desktop;
 public sealed class DesktopSettings
 {
     public string Theme { get; set; } = "dark";
+    /// <summary>配色方案：system / light / dark（对齐 OpenCode 外观页）。</summary>
+    public string ColorScheme { get; set; } = "dark";
+    /// <summary>主题色板 ID（见 ThemeCatalog），默认 VS Code。</summary>
+    public string ThemePalette { get; set; } = "vscode";
+    public string ScreenReader { get; set; } = "auto";
     public string Layout { get; set; } = "sidebar";
     public string Language { get; set; } = "zh-CN";
     public string NewSessionLocation { get; set; } = "current-project";

@@ -19,11 +19,15 @@ public partial class MainPage
     {
         if (Root is { } root)
         {
-            FluentTheme.SetVariant(root, theme == "dark" ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
-            AntDesignTheme.SetDark(root.Host?.Root, theme == "dark");
+            var dark = theme == "dark";
+            FluentTheme.SetVariant(root, dark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
+            AntDesignTheme.SetDark(root.Host?.Root, dark);
             var rootElement = root.Host?.Root?.RootElement;
             if (rootElement is not null)
             {
+                // 全局主题色板：覆盖 --ant-* token，整个窗体颜色实时联动
+                foreach (var (key, value) in ThemeCatalog.TokensFor(Vm.ThemePalette, dark))
+                    rootElement.SetStyleOverride(key, value);
                 var size = Vm.FontSize + "px";
                 rootElement.SetStyleOverride("font-size", size);
                 rootElement.SetStyleOverride("--ant-font-size", size);

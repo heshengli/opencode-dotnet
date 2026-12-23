@@ -1,0 +1,31 @@
+@if (Vm.ShowThemePicker)
+{
+    <div class="theme-picker-overlay">
+        <div class="theme-picker">
+            <div class="theme-picker-head">
+                <input class="theme-picker-search" @bind="Vm.ThemeSearch" placeholder="@Vm.T("appearance.searchTheme")" />
+                <text class="theme-picker-close" @onclick="Vm.CloseThemePicker">×</text>
+            </div>
+            <div class="theme-picker-scroll">
+                @foreach (var palette in Vm.FilteredThemePalettes)
+                {
+                    <div @key="palette.Id" class="@Vm.ThemePaletteClass(palette.Id)" @onclick="() => Vm.SelectThemePalette(palette.Id)">
+                        <div class="theme-swatch">
+                            <div class="theme-swatch-bg" style="background-color: @palette.SwatchBg"></div>
+                            <div class="theme-swatch-accent" style="background-color: @palette.SwatchAccent"></div>
+                            <div class="theme-swatch-border" style="background-color: @palette.SwatchBorder"></div>
+                        </div>
+                        <text class="theme-opt-name">@palette.Name</text>
+                        @if (Vm.ThemePalette == palette.Id)
+                        {
+                            <text class="theme-opt-check">✓</text>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

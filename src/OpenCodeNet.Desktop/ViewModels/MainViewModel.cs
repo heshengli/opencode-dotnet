@@ -110,6 +110,10 @@ public sealed class MainViewModel
     public readonly State<string> _switcherQuery = new("");
     public readonly State<string> _switcherTab = new("all");
     public readonly State<string> _theme = new("dark");
+    public readonly State<string> _colorScheme = new("dark");
+    public readonly State<string> _themePalette = new("vscode");
+    public readonly State<bool> _showThemePicker = new(false);
+    public readonly State<string> _themeSearch = new("");
     public readonly State<string> _layout = new("sidebar");
     public readonly State<string> _language = new("zh-CN");
     public readonly State<string> _newSessionLocation = new("current-project");
@@ -163,6 +167,32 @@ public sealed class MainViewModel
     public bool ShowSettings => _showSettings.Value;
     public string SettingsTab => _settingsTab.Value;
     public string Theme => _theme.Value;
+    public string ColorScheme => _colorScheme.Value;
+    public string ThemePalette => _themePalette.Value;
+    public string ThemePaletteLabel => ThemeCatalog.Get(_themePalette.Value).Name;
+    public string ColorSchemeLabel => _colorScheme.Value switch
+    {
+        "system" => T("appearance.system"),
+        "light" => T("appearance.light"),
+        _ => T("appearance.dark"),
+    };
+    public string ColorSchemeSystemClass => _colorScheme.Value == "system" ? "scheme-btn selected" : "scheme-btn";
+    public string ColorSchemeLightClass => _colorScheme.Value == "light" ? "scheme-btn selected" : "scheme-btn";
+    public string ColorSchemeDarkClass => _colorScheme.Value == "dark" ? "scheme-btn selected" : "scheme-btn";
+    public bool ShowThemePicker => _showThemePicker.Value;
+    public State<string> ThemeSearch => _themeSearch;
+    public IReadOnlyList<ThemePalette> FilteredThemePalettes
+    {
+        get
+        {
+            var q = _themeSearch.Value.Trim();
+            return string.IsNullOrEmpty(q)
+                ? ThemeCatalog.All
+                : ThemeCatalog.All.Where(p => p.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
+    public string ThemePaletteClass(string id) =>
+        _themePalette.Value == id ? "theme-opt selected" : "theme-opt";
     public string Layout => _layout.Value;
     public string Language => _language.Value;
     public string NewSessionLocation => _newSessionLocation.Value;
@@ -872,6 +902,9 @@ public sealed class MainViewModel
         _settings = DesktopSettingsStore.Load(_workspace.Value);
         _settings.DisabledModels ??= [];
         _theme.Value = _settings.Theme;
+        _colorScheme.Value = string.IsNullOrEmpty(_settings.ColorScheme) ? _settings.Theme : _settings.ColorScheme;
+        _themePalette.Value = string.IsNullOrEmpty(_settings.ThemePalette) ? "vscode" : _settings.ThemePalette;
+        _screenReader.Value = string.IsNullOrEmpty(_settings.ScreenReader) ? "auto" : _settings.ScreenReader;
         _layout.Value = _settings.Layout;
         _language.Value = _settings.Language;
         _newSessionLocation.Value = _settings.NewSessionLocation;
@@ -904,6 +937,9 @@ public sealed class MainViewModel
     public void SaveSettings()
     {
         _settings.Theme = _theme.Value;
+        _settings.ColorScheme = _colorScheme.Value;
+        _settings.ThemePalette = _themePalette.Value;
+        _settings.ScreenReader = _screenReader.Value;
         _settings.Layout = _layout.Value;
         _settings.Language = _language.Value;
         _settings.NewSessionLocation = _newSessionLocation.Value;
@@ -1267,7 +1303,59 @@ public sealed class MainViewModel
     public void CycleTheme()
     {
         _theme.Value = _theme.Value == "dark" ? "light" : "dark";
+        _colorScheme.Value = _theme.Value;
         ApplyTheme();
+        SaveSettings();
+    }
+
+    /// <summary>设置配色方案（跟随系统 / 浅色 / 深色），并同步生效到整个窗体。</summary>
+    public void SetColorScheme(string scheme)
+    {
+        _colorScheme.Value = scheme;
+        _theme.Value = scheme == "system"
+            ? (Environment.OSVersion.Platform == PlatformID.Win32NT ? "dark" : "dark")
+            : scheme;
+        ApplyTheme();
+        SaveSettings();
+    }
+    public void SetColorSchemeSystem() => SetColorScheme("system");
+    public void SetColorSchemeLight() => SetColorScheme("light");
+    public void SetColorSchemeDark() => SetColorScheme("dark");
+
+    public void OpenThemePicker() { _themeSearch.Value = ""; _showThemePicker.Value = true; }
+    public void CloseThemePicker() => _showThemePicker.Value = false;
+    public void SelectThemePalette(string id)
+    {
+        _themePalette.Value = id;
+        _showThemePicker.Value = false;
+        ApplyTheme();
+        SaveSettings();
+    }
+    public void ToggleThemePickerVariant()
+    {
+        _theme.Value = _theme.Value == "dark" ? "light" : "dark";
+        _colorScheme.Value = _theme.Value;
+        ApplyTheme();
+        SaveSettings();
+    }
+    public string ThemePickerVariantLabel => _theme.Value == "dark" ? T("appearance.dark") : T("appearance.light");
+
+    /// <summary>屏幕阅读器模式：auto / on / off（对齐 OpenCode 外观页）。</summary>
+    public readonly State<string> _screenReader = new("auto");
+    public string ScreenReaderLabel => _screenReader.Value switch
+    {
+        "on" => T("appearance.on"),
+        "off" => T("appearance.off"),
+        _ => T("appearance.auto"),
+    };
+    public void CycleScreenReader()
+    {
+        _screenReader.Value = _screenReader.Value switch
+        {
+            "auto" => "on",
+            "on" => "off",
+            _ => "auto",
+        };
         SaveSettings();
     }
 

@@ -1,0 +1,80 @@
+<div class="appearance-panel">
+    <text class="appearance-title">@Vm.T("appearance.title")</text>
+    <text class="appearance-subtitle">@Vm.T("appearance.subtitle")</text>
+
+    <div class="settings-card">
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.colorScheme")</text>
+                <text class="setting-desc">@Vm.T("appearance.colorSchemeDesc")</text>
+            </div>
+            <div class="appearance-scheme">
+                <Button Class="@Vm.ColorSchemeSystemClass" @onclick="Vm.SetColorSchemeSystem">@Vm.T("appearance.system")</Button>
+                <Button Class="@Vm.ColorSchemeLightClass" @onclick="Vm.SetColorSchemeLight">@Vm.T("appearance.light")</Button>
+                <Button Class="@Vm.ColorSchemeDarkClass" @onclick="Vm.SetColorSchemeDark">@Vm.T("appearance.dark")</Button>
+            </div>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.theme")</text>
+                <text class="setting-desc">@Vm.T("appearance.themeDesc")</text>
+            </div>
+            <div class="appearance-theme-controls">
+                <Button Class="ghost" @onclick="Vm.ToggleThemePickerVariant">@Vm.ThemePickerVariantLabel</Button>
+                <Button Class="select-btn" @onclick="Vm.OpenThemePicker">@Vm.ThemePaletteLabel ▾</Button>
+            </div>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.uiFont")</text>
+                <text class="setting-desc">@Vm.T("appearance.uiFontDesc")</text>
+            </div>
+            <Button Class="select-btn" @onclick="Vm.CycleFontSize">@Vm.FontSizeLabel</Button>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.codeFont")</text>
+                <text class="setting-desc">@Vm.T("appearance.codeFontDesc")</text>
+            </div>
+            <text class="appearance-value">monospace</text>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.terminalFont")</text>
+                <text class="setting-desc">@Vm.T("appearance.terminalFontDesc")</text>
+            </div>
+            <text class="appearance-value">monospace</text>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.zoom")</text>
+                <text class="setting-desc">@Vm.T("appearance.zoomDesc")</text>
+            </div>
+            <Button Class="select-btn" @onclick="Vm.CycleFontSize">@Vm.FontSizeLabel</Button>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.reduceMotion")</text>
+                <text class="setting-desc">@Vm.T("appearance.reduceMotionDesc")</text>
+            </div>
+            <Button Class="@Vm.ToggleClass(Vm.ReduceMotion)" @onclick="Vm.ToggleReduceMotion">@Vm.ToggleLabel(Vm.ReduceMotion)</Button>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-copy">
+                <text class="setting-name">@Vm.T("appearance.screenReader")</text>
+                <text class="setting-desc">@Vm.T("appearance.screenReaderDesc")</text>
+            </div>
+            <Button Class="select-btn" @onclick="Vm.CycleScreenReader">@Vm.ScreenReaderLabel</Button>
+        </div>
+    </div>
+</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}
