@@ -1,6 +1,6 @@
-<div class="side-section">
-                <text class="side-title">@Vm.T("label.sessions")</text>
-                <text class="side-caption">@Vm.T("label.recentSessions") · @Vm.LayoutLabel</text>
+<div class="side-section project-section">
+                <text class="side-title">@Vm.WorkspaceProjectName</text>
+                <text class="side-menu-trigger" @onclick="Vm.ToggleProjectMenu" title="项目操作">⋮</text>
             </div>
 
             <div class="session-list">
@@ -25,10 +25,16 @@
                 {
                     @foreach (var item in Vm.Sessions)
                     {
-                        <div @key="item.Id" class="@Vm.SessionItemClass(item.Id)" @onclick="() => Vm.ResumeSession(item.Id)">
-                            <text class="session-mode">@Vm.ModeShort(item.AgentKind)</text>
-                            <text class="session-title">@Vm.SessionTitle(item.Title)</text>
-                            <text class="session-meta">@item.MessageCount @Vm.T("label.messagesSuffix") · @item.UpdatedAt.LocalDateTime.ToString("MM-dd HH:mm")</text>
+                        <div @key="item.Id" class="@Vm.SessionItemClass(item.Id)">
+                            <div class="session-row" @onclick="() => Vm.ResumeSession(item.Id)">
+                                <text class="session-pin">@Vm.SessionPinMark(item.Id)</text>
+                                <text class="session-mode">@Vm.ModeShort(item.AgentKind)</text>
+                                <text class="session-title">@Vm.SessionTitle(item.Title)</text>
+                            </div>
+                            <div class="session-meta-row">
+                                <text class="session-meta">@item.MessageCount @Vm.T("label.messagesSuffix") · @item.UpdatedAt.LocalDateTime.ToString("MM-dd HH:mm")</text>
+                                <text class="side-menu-trigger" @onclick="() => Vm.ToggleSessionMenu(item.Id)" title="会话操作">⋮</text>
+                            </div>
                         </div>
                     }
                 }

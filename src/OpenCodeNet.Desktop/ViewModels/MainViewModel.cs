@@ -169,6 +169,18 @@ public sealed class MainViewModel
     public AgentKind Mode => _mode.Value;
     public IReadOnlyList<ChatLine> Lines => _lines.Value;
     public IReadOnlyList<SessionSummary> Sessions => _sessions.Value;
+    // 会话/项目操作菜单（对齐 Trae：⋮ 上下文菜单）
+    public readonly State<string?> _sessionMenuId = new((string?)null);
+    public readonly State<bool> _showProjectMenu = new(false);
+    public readonly State<string> _renameDraft = new("");
+    private string? _renameTargetId;
+    public string? SessionMenuId => _sessionMenuId.Value;
+    public bool ShowProjectMenu => _showProjectMenu.Value;
+    public string RenameDraft => _renameDraft.Value;
+    public State<string> RenameInput => _renameDraft;
+    public IReadOnlyList<MenuItemSpec> SessionMenuItems => BuildSessionMenuItems(_sessionMenuId.Value);
+    public IReadOnlyList<MenuItemSpec> ProjectMenuItems => BuildProjectMenuItems();
+    public string WorkspaceProjectName => Path.GetFileName(_workspace.Value.TrimEnd(Path.DirectorySeparatorChar));
     public PermissionRequest? PendingPermission => _pendingPermission.Value;
     public bool ShowSettings => _showSettings.Value;
     public string SettingsTab => _settingsTab.Value;
@@ -403,10 +415,220 @@ public sealed class MainViewModel
     public string ModeShort(AgentKind kind) => kind == AgentKind.Plan ? "PLAN" : "BUILD";
 
     public string SessionTitle(string title) => string.IsNullOrWhiteSpace(title) ? T("label.untitledSession") : title;
+    public string SessionPinMark(string id) => IsPinned(id) ? "📌" : "";
     public string SessionItemClass(string id) =>
         _sessionId.Value == id ? "session-item active" : "session-item";
     public string SessionTabClass(string id) =>
         _sessionId.Value == id ? "session-tab active" : "session-tab";
+
+    // ===== 会话 / 项目操作菜单（对齐 Trae 图1/图2）=====
+    private bool IsPinned(string id) => _settings.PinnedSessions.Contains(id);
+    public bool IsSessionPinned(string id) => IsPinned(id);
+
+    private IReadOnlyList<MenuItemSpec> BuildSessionMenuItems(string? id)
+    {
+        if (id is null) return [];
+        var pinned = IsPinned(id);
+        return
+        [
+            new(T("session.menu.rename"), null, false, () => BeginRenameSession(id!)),
+            new(pinned ? T("session.menu.unpin") : T("session.menu.pin"), null, false, () => TogglePinSession(id!)),
+            new(T("session.menu.copy"), null, false, () => CopySession(id!)),
+            new("", null, true, null),
+            new(T("session.menu.openFolder"), null, false, OpenSessionFolder),
+            new(T("session.menu.export"), null, false, () => ExportSessionById(id!)),
+            new("", null, true, null),
+            new(T("session.menu.archive"), null, false, () => ArchiveSession(id!)),
+            new(T("session.menu.delete"), null, false, () => DeleteSession(id!)),
+        ];
+    }
+
+    private IReadOnlyList<MenuItemSpec> BuildProjectMenuItems() =>
+    [
+        new(T("project.menu.newTask"), null, false, () => { CloseContextMenus(); NewSession(); }),
+        new(T("project.menu.openFolder"), null, false, () => { CloseContextMenus(); OpenProjectFolder(); }),
+        new(T("project.menu.settings"), null, false, () => { CloseContextMenus(); OpenSettings(); }),
+        new("", null, true, null),
+        new(T("project.menu.exportAll"), null, false, () => { CloseContextMenus(); ExportAllSessions(); }),
+    ];
+
+    public void ToggleSessionMenu(string id)
+    {
+        var next = _sessionMenuId.Value == id ? null : id;
+        _sessionMenuId.Value = next;
+        _showProjectMenu.Value = false;
+        if (next is not null) ApplyTheme();
+    }
+    public void ToggleProjectMenu()
+    {
+        _showProjectMenu.Value = !_showProjectMenu.Value;
+        _sessionMenuId.Value = null;
+        if (_showProjectMenu.Value) ApplyTheme();
+    }
+    public void CloseContextMenus()
+    {
+        _sessionMenuId.Value = null;
+        _showProjectMenu.Value = false;
+    }
+    public void InvokeSessionMenuItem(MenuItemSpec item)
+    {
+        CloseContextMenus();
+        item.Click?.Invoke();
+    }
+    public void InvokeProjectMenuItem(MenuItemSpec item)
+    {
+        CloseContextMenus();
+        item.Click?.Invoke();
+    }
+    public string ContextMenuItemClass(string label) =>
+        label == T("session.menu.delete") ? "side-context-item danger" : "side-context-item";
+
+    private void BeginRenameSession(string id)
+    {
+        var s = _sessions.Value.FirstOrDefault(x => x.Id == id);
+        _renameTargetId = id;
+        _renameDraft.Value = s?.Title ?? "";
+        _sessionMenuId.Value = null;
+        _showRenameDialog.Value = true;
+        ApplyTheme();
+    }
+    public readonly State<bool> _showRenameDialog = new(false);
+    public bool ShowRenameDialog => _showRenameDialog.Value;
+    public void CloseRenameDialog() => _showRenameDialog.Value = false;
+
+    public async Task RenameSessionAsync(string newTitle)
+    {
+        CloseRenameDialog();
+        var id = _renameTargetId ?? _sessionId.Value;
+        newTitle = newTitle.Trim();
+        if (string.IsNullOrEmpty(newTitle) || _store is null) return;
+        if (_serverMode.Value)
+        {
+            _status.Value = T("session.menu.renameServerUnsupported");
+            return;
+        }
+        var s = await _store.LoadAsync(id);
+        if (s is null) return;
+        s.Title = newTitle;
+        await _store.SaveAsync(s);
+        if (_sessionId.Value == id && _session is not null) _session.Title = newTitle;
+        RefreshSessions();
+        _status.Value = T("session.menu.renamed");
+    }
+    public void RenameSession() => _ = RenameSessionAsync(_renameDraft.Value);
+
+    private void TogglePinSession(string id)
+    {
+        if (_settings.PinnedSessions.Contains(id)) _settings.PinnedSessions.Remove(id);
+        else _settings.PinnedSessions.Add(id);
+        SaveSettings();
+        RefreshSessions();
+    }
+
+    private void CopySession(string id)
+    {
+        if (_store is null) return;
+        _ = Task.Run(async () =>
+        {
+            var s = await _store.LoadAsync(id);
+            if (s is null) return;
+            var text = string.Join("\n", s.Messages.Select(m => $"## {m.Role}\n{m.Content}"));
+            await CopyTextToClipboard(text);
+            _status.Value = T("session.menu.copied");
+        });
+    }
+
+    private void OpenSessionFolder()
+    {
+        var dir = _store?.DirectoryPath ?? Path.Combine(_workspace.Value, ".opencode-net", "sessions");
+        Directory.CreateDirectory(dir);
+        OpenUrl(dir);
+    }
+
+    private void ExportSessionById(string id)
+    {
+        if (_store is null) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var s = await _store.LoadAsync(id);
+                if (s is null) return;
+                var dir = Path.Combine(_workspace.Value, ".opencode-net", "exports");
+                Directory.CreateDirectory(dir);
+                var path = Path.Combine(dir, $"session-{s.Id[..8]}.md");
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine($"# {s.Title}");
+                sb.AppendLine();
+                foreach (var m in s.Messages)
+                {
+                    if (m.Role == ChatRole.System) continue;
+                    sb.AppendLine($"## {m.Role}");
+                    sb.AppendLine(m.Content ?? "");
+                    sb.AppendLine();
+                }
+                File.WriteAllText(path, sb.ToString());
+                _status.Value = Tf("slash.exportSaved", path);
+            }
+            catch (Exception ex) { _status.Value = Tf("status.settingsFailed", ex.Message); }
+        });
+    }
+
+    private void ArchiveSession(string id)
+    {
+        if (!_settings.ArchivedSessions.Contains(id)) _settings.ArchivedSessions.Add(id);
+        SaveSettings();
+        RefreshSessions();
+        _status.Value = T("session.menu.archived");
+    }
+
+    private void DeleteSession(string id)
+    {
+        if (_store is null)
+        {
+            _status.Value = T("session.menu.deleteUnsupported");
+            return;
+        }
+        if (_store.Delete(id))
+        {
+            _settings.PinnedSessions.Remove(id);
+            _settings.ArchivedSessions.Remove(id);
+            SaveSettings();
+            RefreshSessions();
+            _status.Value = T("session.menu.deleted");
+        }
+    }
+
+    private void OpenProjectFolder() => OpenUrl(_workspace.Value);
+
+    private void ExportAllSessions()
+    {
+        if (_store is null) return;
+        try
+        {
+            var dir = Path.Combine(_workspace.Value, ".opencode-net", "exports");
+            Directory.CreateDirectory(dir);
+            var count = 0;
+            foreach (var s in _sessions.Value)
+            {
+                var full = _store.LoadAsync(s.Id).GetAwaiter().GetResult();
+                if (full is null) continue;
+                var path = Path.Combine(dir, $"session-{full.Id[..8]}.md");
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine($"# {full.Title}");
+                sb.AppendLine();
+                foreach (var m in full.Messages)
+                {
+                    if (m.Role == ChatRole.System) continue;
+                    sb.AppendLine($"## {m.Role}\n{m.Content}");
+                }
+                File.WriteAllText(path, sb.ToString());
+                count++;
+            }
+            _status.Value = Tf("project.menu.exportedAll", count);
+        }
+        catch (Exception ex) { _status.Value = Tf("status.settingsFailed", ex.Message); }
+    }
 
     public string LineClass(string role) => role switch
     {
@@ -1735,9 +1957,14 @@ public sealed class MainViewModel
             return;
         }
         if (_store is null) return;
-        var list = _store.List();
+        var list = _store.List()
+            .Where(s => !_settings.ArchivedSessions.Contains(s.Id))
+            .ToList();
         if (_sidebarSort.Value == "manual")
             list = list.OrderBy(s => s.UpdatedAt).ToList();
+        // 置顶会话优先，其余按当前排序
+        list = list.OrderByDescending(s => _settings.PinnedSessions.Contains(s.Id))
+            .ThenBy(s => list.IndexOf(s)).ToList();
         _sessions.Value = list.Take(20).ToList();
     }
 

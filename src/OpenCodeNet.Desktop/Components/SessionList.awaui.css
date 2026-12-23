@@ -4,6 +4,12 @@ display: flex;
         gap: 2px;
         padding: 16px 16px 10px 16px;
 }
+.project-section {
+flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px 6px 16px;
+}
 
 .side-title {
 font-size: 14px;
@@ -70,6 +76,20 @@ background-color: var(--aw-accent-soft, rgba(79, 70, 229, 0.14));
 }
 
 .session-item.active .session-title { color: var(--aw-accent-text, #ffffff); }
+
+.session-row {
+display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+}
+.session-pin { font-size: 10px; }
+.session-meta-row {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+}
 
 .session-mode {
 font-size: 10px;

@@ -1,5 +1,6 @@
 .sidebar {
-width: 260px;
+position: relative;
+        width: 260px;
         min-width: 260px;
         display: flex;
         flex-direction: column;
@@ -155,6 +156,91 @@ display: flex;
 .side-account-menu-item:hover { background-color: var(--aw-control-hover, rgba(255,255,255,0.1)); }
 .side-account-menu-item.danger { color: #f87171; }
 .side-account-menu-hint { font-size: 10px; color: var(--aw-text-muted, #9aa0a6); }
+
+/* 项目/会话 ⋮ 操作菜单（对齐 Trae 图1/图2） */
+.side-menu-trigger {
+font-size: 15px;
+        color: var(--aw-text-muted, #9aa0a6);
+        cursor: pointer;
+        padding: 0 4px;
+        border-radius: 4px;
+}
+.side-menu-trigger:hover { color: var(--aw-text, #cccccc); background-color: var(--aw-control-hover, rgba(255,255,255,0.1)); }
+
+.side-context-menu {
+position: absolute;
+        left: 8px;
+        top: 96px;
+        width: 236px;
+        padding: 6px;
+        border-radius: 10px;
+        border: 1px solid var(--aw-border, #424242);
+        background-color: var(--aw-surface, #252526);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        z-index: 160;
+}
+.side-context-item {
+display: flex;
+        align-items: center;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 6px;
+        color: var(--aw-text, #cccccc);
+        font-size: 12px;
+        cursor: pointer;
+}
+.side-context-item:hover { background-color: var(--aw-control-hover, rgba(255,255,255,0.1)); }
+.side-context-item.danger { color: #f87171; }
+.side-context-sep {
+height: 1px;
+        margin: 4px 6px;
+        background-color: var(--aw-border, #424242);
+}
+
+/* 重命名对话框 */
+.rename-overlay {
+position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(15, 23, 42, 0.55);
+        z-index: 170;
+}
+.rename-dialog {
+width: 300px;
+        padding: 18px;
+        border-radius: 12px;
+        border: 1px solid var(--aw-border, #424242);
+        background-color: var(--aw-surface, #252526);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+}
+.rename-title { font-size: 14px; font-weight: 700; color: var(--aw-text, #cccccc); }
+.rename-input {
+height: 34px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid var(--aw-border, #424242);
+        background-color: var(--aw-surface-subtle, #2d2d2d);
+        color: var(--aw-text, #cccccc);
+        font-size: 13px;
+}
+.rename-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.rename-btn {
+height: 30px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid var(--aw-border, #424242);
+        color: var(--aw-text, #cccccc);
+        font-size: 12px;
+        cursor: pointer;
+}
+.rename-btn.primary { background-color: var(--aw-accent, #007acc); border-color: transparent; color: #ffffff; }
 
 .sidebar-tabs {
 width: 200px;

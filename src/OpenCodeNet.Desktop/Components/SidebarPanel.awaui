@@ -30,6 +30,39 @@
 
     <SessionList Vm="Vm" />
 
+    @if (Vm.SessionMenuId is not null || Vm.ShowProjectMenu)
+    {
+        <div class="side-context-menu">
+            @foreach (var item in Vm.SessionMenuId is not null ? Vm.SessionMenuItems : Vm.ProjectMenuItems)
+            {
+                if (item.IsSeparator)
+                {
+                    <div @key="item" class="side-context-sep"></div>
+                }
+                else
+                {
+                    <div @key="item" class="@Vm.ContextMenuItemClass(item.Label)" @onclick="() => Vm.InvokeSessionMenuItem(item)">
+                        <text>@item.Label</text>
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    @if (Vm.ShowRenameDialog)
+    {
+        <div class="rename-overlay">
+            <div class="rename-dialog">
+                <text class="rename-title">@Vm.T("session.menu.renameTitle")</text>
+                <input class="rename-input" @bind="Vm.RenameInput" />
+                <div class="rename-actions">
+                    <div class="rename-btn" @onclick="Vm.CloseRenameDialog">@Vm.T("action.close")</div>
+                    <div class="rename-btn primary" @onclick="Vm.RenameSession">@Vm.T("action.saveApply")</div>
+                </div>
+            </div>
+        </div>
+    }
+
     <div class="side-account-wrap">
         @if (Vm.ShowAccountMenu)
         {

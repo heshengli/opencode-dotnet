@@ -47,6 +47,10 @@ public sealed class DesktopSettings
     // 模型页偏好（对齐 OpenCode desktop 模型设置）
     public string TitleGenerationModel { get; set; } = "auto";
     public List<string> DisabledModels { get; set; } = [];
+
+    // 侧边栏会话/项目操作（对齐 Trae：置顶与归档）
+    public List<string> PinnedSessions { get; set; } = [];
+    public List<string> ArchivedSessions { get; set; } = [];
 }
 
 public static class DesktopSettingsStore

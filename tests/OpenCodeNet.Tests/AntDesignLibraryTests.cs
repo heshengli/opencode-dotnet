@@ -179,6 +179,18 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("OpenAccountSettings", sidebar);
         Assert.Contains("AccountPlanLabel", vmTray);
 
+        // 会话/项目 ⋮ 操作菜单（对齐 Trae）
+        Assert.Contains("ToggleSessionMenu", vmTray);
+        Assert.Contains("ToggleProjectMenu", vmTray);
+        Assert.Contains("BuildSessionMenuItems", vmTray);
+        Assert.Contains("BuildProjectMenuItems", vmTray);
+        var sessionListSrc = File.ReadAllText(Path.Combine(componentsDir, "SessionList.awaui"));
+        Assert.Contains("side-menu-trigger", sessionListSrc);
+        Assert.Contains("WorkspaceProjectName", sessionListSrc);
+        var settingsSrc = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "DesktopSettings.cs"));
+        Assert.Contains("PinnedSessions", settingsSrc);
+        Assert.Contains("ArchivedSessions", settingsSrc);
+
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
         Assert.Contains("SettingsTabIcon", settingsOverlay);
