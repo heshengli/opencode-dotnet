@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,6 +34,9 @@ public sealed class SystemTray : IDisposable
 
     private const int IDM_OPEN = 1001;
     private const int IDM_EXIT = 1002;
+    private const int IDM_NEW_SESSION = 1003;
+    private const int IDM_MORE = 1004;
+    private const int IDM_RECENT_BASE = 2000;
     private const uint IMAGE_ICON = 1;
     private const uint LR_LOADFROMFILE = 0x00000010;
     private static readonly uint WM_TASKBARCREATED = RegisterWindowMessageW("TaskbarCreated");
@@ -45,8 +49,20 @@ public sealed class SystemTray : IDisposable
     private IntPtr _hIcon = IntPtr.Zero;
     private bool _disposed;
 
+    /// <summary>托盘右键菜单数据（对齐 WorkBuddy：最近任务分组 + 新对话/打开/退出）。</summary>
+    public sealed record MenuData(
+        IReadOnlyList<(string Id, string Title)> RecentSessions,
+        string RecentHeader,
+        string MoreLabel,
+        string NewSessionLabel,
+        string OpenLabel,
+        string ExitLabel);
+
     public event Action? OpenRequested;
     public event Action? ExitRequested;
+    public event Action? NewSessionRequested;
+    public event Action<string>? ResumeSessionRequested;
+    public Func<MenuData>? MenuDataProvider { get; set; }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public SystemTray(string iconPath, string toolTip, bool isZh)
@@ -119,12 +135,14 @@ public sealed class SystemTray : IDisposable
                 if (wParam.ToInt32() == HOTKEY_ID) OpenRequested?.Invoke();
                 return IntPtr.Zero;
             case WM_TRAYICON:
-                switch (lParam.ToInt32())
+                // NOTIFYICON_VERSION_4 下 lParam 为打包值：HIWORD=版本标记，LOWORD=真实 WM_* 消息
+                switch (lParam.ToInt32() & 0xFFFF)
                 {
                     case WM_LBUTTONUP:
                         OpenRequested?.Invoke();
                         break;
                     case WM_RBUTTONUP:
+                    case 0x007B: // WM_CONTEXTMENU
                         ShowContextMenu(hwnd);
                         break;
                 }
@@ -152,9 +170,30 @@ public sealed class SystemTray : IDisposable
     {
         var menu = CreatePopupMenu();
         if (menu == IntPtr.Zero) return;
-        AppendMenuW(menu, 0, IDM_OPEN, _isZh ? "打开界面" : "Open Window");
+
+        var data = MenuDataProvider?.Invoke() ?? new MenuData(
+            [], _isZh ? "最近任务" : "Recent", _isZh ? "更多" : "More",
+            _isZh ? "新对话" : "New Session", _isZh ? "打开 OpenCodeNet" : "Open OpenCodeNet",
+            _isZh ? "退出 OpenCodeNet" : "Exit OpenCodeNet");
+
+        // 「最近任务」分组标题（灰字、不可点）
+        AppendMenuW(menu, 0x0001 | 0x0002, 0, data.RecentHeader); // MF_DISABLED | MF_GRAYED
+        const int maxRecent = 3;
+        var count = Math.Min(maxRecent, data.RecentSessions.Count);
+        for (var i = 0; i < count; i++)
+        {
+            var s = data.RecentSessions[i];
+            var title = Truncate(s.Title, 36) + (_isZh ? " · 任务" : " · Task");
+            AppendMenuW(menu, 0, (uint)(IDM_RECENT_BASE + i), title);
+        }
+        if (data.RecentSessions.Count > maxRecent)
+            AppendMenuW(menu, 0, IDM_MORE, data.MoreLabel + "  ›");
         AppendMenuW(menu, 0x0008, 0, IntPtr.Zero); // MF_SEPARATOR
-        AppendMenuW(menu, 0, IDM_EXIT, _isZh ? "退出系统" : "Exit");
+
+        AppendMenuW(menu, 0, IDM_NEW_SESSION, data.NewSessionLabel);
+        AppendMenuW(menu, 0, IDM_OPEN, data.OpenLabel);
+        AppendMenuW(menu, 0x0008, 0, IntPtr.Zero);
+        AppendMenuW(menu, 0, IDM_EXIT, data.ExitLabel);
 
         GetCursorPos(out var pt);
         SetForegroundWindow(hwnd);
@@ -164,7 +203,16 @@ public sealed class SystemTray : IDisposable
 
         if (cmd == IDM_OPEN) OpenRequested?.Invoke();
         else if (cmd == IDM_EXIT) ExitRequested?.Invoke();
+        else if (cmd == IDM_NEW_SESSION) NewSessionRequested?.Invoke();
+        else if (cmd >= IDM_RECENT_BASE && cmd < IDM_RECENT_BASE + count)
+        {
+            var idx = (int)(cmd - IDM_RECENT_BASE);
+            ResumeSessionRequested?.Invoke(data.RecentSessions[idx].Id);
+        }
     }
+
+    private static string Truncate(string s, int max) =>
+        string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s[..max] + "…");
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static IntPtr LoadIconFromFile(string path)

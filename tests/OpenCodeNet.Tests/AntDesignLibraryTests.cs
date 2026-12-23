@@ -142,8 +142,12 @@ public sealed class AntDesignLibraryTests
         var progSource = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "Program.cs"));
         Assert.Contains("opencodenet-icon.ico", progSource);
         Assert.Contains("RegisterHotKey", tray);
-        Assert.Contains("打开界面", tray);
-        Assert.Contains("退出系统", tray);
+        Assert.Contains("lParam.ToInt32() & 0xFFFF", tray); // VERSION_4 打包 lParam 取低字
+        Assert.Contains("IDM_RECENT_BASE", tray);
+        Assert.Contains("IDM_NEW_SESSION", tray);
+        Assert.Contains("MenuDataProvider", tray);
+        Assert.Contains("最近任务", tray);
+        Assert.Contains("新对话", tray);
         var vmTray = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ViewModels", "MainViewModel.cs"));
         Assert.Contains("Window?.Hide()", vmTray);
         Assert.Contains("WindowExit", vmTray);

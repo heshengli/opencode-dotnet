@@ -92,6 +92,24 @@ namespace OpenCodeNet.Desktop
                 topLevel?.Activate();
             });
             tray.ExitRequested += () => dispatcher?.Post(() => topLevel?.Close());
+            tray.MenuDataProvider = () =>
+            {
+                var vm = MainVm;
+                var recent = vm is null ? [] : vm.Sessions
+                    .OrderByDescending(s => s.UpdatedAt)
+                    .Take(3)
+                    .Select(s => (s.Id, vm.SessionTitle(s.Title)))
+                    .ToList();
+                return new SystemTray.MenuData(
+                    recent,
+                    isZh ? "最近任务" : "Recent Tasks",
+                    isZh ? "更多" : "More",
+                    isZh ? "新对话" : "New Session",
+                    isZh ? "打开 OpenCodeNet" : "Open OpenCodeNet",
+                    isZh ? "退出 OpenCodeNet" : "Exit OpenCodeNet");
+            };
+            tray.NewSessionRequested += () => dispatcher?.Post(() => MainVm?.NewSession());
+            tray.ResumeSessionRequested += id => dispatcher?.Post(() => _ = MainVm?.ResumeSessionAsync(id));
             Tray = tray;
         }
 
