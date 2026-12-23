@@ -41,6 +41,11 @@ display: flex;
         cursor: pointer;
 }
 
+.settings-back:hover {
+background-color: var(--aw-control-hover, rgba(127, 127, 127, 0.08));
+        color: var(--aw-text, #0f172a);
+}
+
 .settings-search-box {
 display: flex;
         align-items: center;

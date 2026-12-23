@@ -486,23 +486,23 @@ public sealed class MainViewModel
 
     public string SettingsTabLabel(string tab) => T("settings.tab." + tab);
 
-    /// <summary>设置导航项图标（对齐 OpenCode desktop 设置页）。</summary>
+    /// <summary>设置导航项图标（统一单色几何符号，对齐 OpenCode desktop 设置页）。</summary>
     public string SettingsTabIcon(string tab) => tab switch
     {
-        "preferences" => "⚙",
+        "preferences" => "◉",
         "appearance" => "◐",
         "permissions" => "▣",
         "notifications" => "◎",
-        "shortcuts" => "⌘",
+        "shortcuts" => "⊞",
         "providers" => "◈",
         "models" => "✦",
         "extensions" => "▤",
         "projects" => "▦",
         "workspaces" => "◫",
-        "servers" => "⊞",
+        "servers" => "≡",
         "pairing" => "⇄",
-        "browser" => "◉",
-        "experiments" => "⚗",
+        "browser" => "◍",
+        "experiments" => "◇",
         "about" => "ⓘ",
         _ => "•",
     };

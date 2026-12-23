@@ -3,7 +3,7 @@
     <div class="settings-overlay">
         <div class="settings-window">
             <div class="settings-nav">
-                <div class="settings-back" @onclick="Vm.CloseSettings">← @Vm.T("action.backToApp")</div>
+                <div class="settings-back" @onclick="Vm.CloseSettings">@Vm.T("action.backToApp")</div>
                 <div class="settings-search-box">
                     <text class="settings-search-icon">⌕</text>
                     <input class="settings-search" @bind="Vm.SettingsSearch" placeholder="@Vm.T("settings.search")" />
