@@ -127,6 +127,16 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("SettingsTabIcon", settingsOverlay);
         var vmSource = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ViewModels", "MainViewModel.cs"));
         Assert.Contains("SettingsTabIcon", vmSource);
+
+        // 完整富文本 Markdown 与思考过程默认折叠
+        var xDir = Path.Combine(repoRoot, "src", "OpenCodeNet.AwaUI.AntDesign", "Components", "X");
+        var think = File.ReadAllText(Path.Combine(xDir, "XThink.awaui"));
+        Assert.Contains("new(false)", think); // 默认折叠
+        Assert.Contains("_expanded.Value", think);
+        var bubble = File.ReadAllText(Path.Combine(xDir, "XBubble.awaui"));
+        Assert.Contains("XThink", bubble);
+        Assert.Contains("block.Spans", bubble);
+        Assert.Contains("block.Language", bubble);
     }
 
     [Fact]

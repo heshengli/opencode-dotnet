@@ -82,6 +82,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 外观页与全局窗体主题：对齐 OpenCode「外观」设置（配色方案 系统/浅色/深色、界面/代码/终端字体、缩放、减弱动态效果、屏幕阅读器），`ThemeCatalog` 提供 11 套色板（VS Code / Rose Pine / TokyoNight / Solarized 等），零销毁覆盖 `--aw-*` 与 `--ant-*` 变量实现整个窗体实时换肤。
 - 主窗体受控与原生菜单栏：窗口标题「OpenCodeNet」、标题栏/主题跟随色板，`WindowMenu` 挂载 Win32 原生菜单「文件(F) 编辑(E) 查看(V) 帮助(H)」，支持新建会话、撤销/恢复/剪切/复制/粘贴、全屏/缩放/最大化、开发人员工具、打开日志目录、关于等动作。
 - 设置页导航对齐 OpenCode：左侧改为无边框图标+文字列表（选中浅色高亮），带搜索图标输入框；去掉 AntButton 默认凸起的边框样式。
+- 完整富文本 Markdown 渲染（对齐 OpenCode）：行内粗体/斜体/行内代码/删除线/可点击链接/图片，块级标题(1-6)/有序与无序列表/任务列表/带语言标签代码块/引用/表格/水平线；`<think>` 思考过程默认折叠、点击展开；连续文本流无逐块边框。
 - 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
@@ -110,7 +111,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v4.4）
+## 2. 它现在能做什么（v4.5）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|

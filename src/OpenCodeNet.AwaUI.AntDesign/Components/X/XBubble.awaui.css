@@ -46,9 +46,11 @@ padding: 10px 14px;
 background-color: var(--ant-color-primary-bg);
         border: 1px solid var(--ant-color-primary-border);
 }
+/* Assistant 富文本块使用连续文本流，不逐块加边框（对齐 OpenCode） */
 .ant-x-bubble-outlined .ant-x-bubble-content {
 background-color: transparent;
-        border: 1px solid var(--ant-color-border);
+        border: none;
+        padding: 2px 0;
 }
 .ant-x-bubble-shadow .ant-x-bubble-content {
 box-shadow: var(--ant-box-shadow-tertiary);
@@ -101,3 +103,75 @@ font-family: var(--ant-font-family-code);
         white-space: pre-wrap;
         word-break: break-word;
 }
+
+.ant-x-block-heading { display: block; }
+.ant-x-block-hr {
+height: 1px;
+        margin: 8px 0;
+        background-color: var(--ant-color-border-secondary);
+        border: none;
+}
+
+/* 行内富文本：inline 排布，让粗体/代码/链接与正文同行 */
+.ant-x-bubble-content { white-space: pre-wrap; }
+.ant-x-md-plain, .ant-x-md-bold, .ant-x-md-italic,
+.ant-x-md-code, .ant-x-md-strike, .ant-x-md-link, .ant-x-md-image {
+display: inline;
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+.ant-x-md-bold { font-weight: var(--ant-font-weight-strong, 700); }
+.ant-x-md-italic { font-style: italic; }
+.ant-x-md-strike { text-decoration: line-through; }
+.ant-x-md-code {
+font-family: var(--ant-font-family-code, monospace);
+        font-size: 0.92em;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background-color: var(--ant-color-fill-secondary, rgba(127, 127, 127, 0.15));
+        color: var(--ant-color-primary-text, #4b9bff);
+}
+.ant-x-md-link {
+color: var(--ant-color-primary, #1677ff);
+        text-decoration: underline;
+        cursor: pointer;
+}
+.ant-x-md-image { color: var(--ant-color-text-secondary); }
+
+/* 代码块语言标签与正文 */
+.ant-x-bubble-outlined .ant-x-block-code {
+border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-subtle);
+        padding: 10px 12px;
+        border-radius: var(--ant-border-radius-base);
+        margin: 4px 0;
+}
+.ant-x-bubble-outlined .ant-x-block-quote {
+border-left: 3px solid var(--ant-color-primary-border);
+        padding-left: 10px;
+        margin: 4px 0;
+}
+.ant-x-bubble-outlined .ant-x-block-table {
+border: 1px solid var(--ant-color-border-secondary);
+        background-color: var(--ant-color-bg-subtle);
+        padding: 10px 12px;
+        border-radius: var(--ant-border-radius-base);
+        margin: 4px 0;
+}
+.ant-x-block-code { display: flex; flex-direction: column; gap: 6px; }
+.ant-x-code-lang {
+font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--ant-color-text-tertiary, #94a3b8);
+        font-family: var(--ant-font-family-code, monospace);
+}
+.ant-x-code-text {
+font-family: var(--ant-font-family-code, monospace);
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+
+/* 任务列表 */
+.ant-x-block-task { display: flex; align-items: flex-start; gap: 8px; }
+.ant-x-md-check { color: var(--ant-color-primary, #1677ff); }

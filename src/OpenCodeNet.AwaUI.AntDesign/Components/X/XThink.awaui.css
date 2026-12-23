@@ -7,7 +7,23 @@ display: flex;
         border: 1px solid var(--ant-color-border-secondary);
         background-color: var(--ant-color-bg-subtle);
 }
-.ant-x-think-head { display: flex; align-items: center; gap: 6px; }
+.ant-x-think-head {
+display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        user-select: none;
+}
+.ant-x-think.collapsed {
+padding: 6px 12px;
+        background-color: transparent;
+        border-color: var(--ant-color-border-secondary);
+}
+.ant-x-think-chevron {
+font-size: 10px;
+        color: var(--ant-color-text-tertiary, #94a3b8);
+        width: 10px;
+}
 .ant-x-think-icon { color: var(--ant-color-primary); font-size: 13px; }
 .ant-x-think-title {
 font-size: var(--ant-font-size-sm);

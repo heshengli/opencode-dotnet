@@ -6,7 +6,44 @@
         {
             @foreach (var block in Blocks)
             {
-                <div @key="block" class="@BlockClass(block.Kind)">@block.Text</div>
+                if (block.Kind == "think")
+                {
+                    <XThink @key="block" Content="@block.Text" Title="思考过程" Status="已完成" />
+                }
+                else if (block.Kind == "hr")
+                {
+                    <div @key="block" class="ant-x-block-hr"></div>
+                }
+                else if (block.Kind == "code")
+                {
+                    <div @key="block" class="ant-x-block-code">
+                        @if (!string.IsNullOrEmpty(block.Language))
+                        {
+                            <div class="ant-x-code-lang">@block.Language</div>
+                        }
+                        <text class="ant-x-code-text">@block.Text</text>
+                    </div>
+                }
+                else
+                {
+                    <div @key="block" class="@BlockClass(block)" style="@IndentStyle(block)">
+                        @if (block.Kind == "task")
+                        {
+                            <text class="ant-x-md-check">@CheckMark(block.Checked)</text>
+                        }
+                        @if (block.Spans is { Count: > 0 })
+                        {
+                            @foreach (var span in block.Spans)
+                            {
+                                <text @key="span" class="@SpanClass(span.Kind)" @onclick="() => OnLink(span)">@span.Text</text>
+                            }
+                        }
+                        else
+                        {
+                            <text class="ant-x-md-plain">@block.Text</text>
+                        }
+                    </div>
+                }
             }
         }
         else
@@ -22,6 +59,26 @@
     public string MetaLabel { get; set; } = "Assistant";
     public string AvatarLabel { get; set; } = "A";
     public IReadOnlyList<XContentBlock>? Blocks { get; set; }
+    public Action<XInlineSpan>? OnSpanClick { get; set; }
     public string Class => "ant-x-bubble ant-x-bubble-" + Role + " ant-x-bubble-" + Variant;
-    public string BlockClass(string kind) => "ant-x-bubble-content ant-x-block-" + kind;
+    public string BlockClass(XContentBlock block) =>
+        "ant-x-bubble-content ant-x-block-" + block.Kind;
+    public string SpanClass(XInlineKind kind) => "ant-x-md-" + (kind switch
+    {
+        XInlineKind.Bold => "bold",
+        XInlineKind.Italic => "italic",
+        XInlineKind.Code => "code",
+        XInlineKind.Strike => "strike",
+        XInlineKind.Link => "link",
+        XInlineKind.Image => "image",
+        _ => "plain",
+    });
+    public string CheckMark(bool checkedState) => checkedState ? "☑" : "☐";
+    public string IndentStyle(XContentBlock block) =>
+        block.Indent > 0 ? "margin-left: " + (block.Indent * 16) + "px;" : "";
+    private void OnLink(XInlineSpan span)
+    {
+        if (span.Kind == XInlineKind.Link || span.Kind == XInlineKind.Image)
+            OnSpanClick?.Invoke(span);
+    }
 }

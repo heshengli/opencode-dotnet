@@ -19,7 +19,8 @@
                      MetaLabel="@Vm.BubbleMeta(line.Role)"
                      AvatarLabel="@Vm.BubbleAvatar(line.Role)"
                      Content="@line.Text"
-                     Blocks="@Vm.BubbleBlocks(line)" />
+                     Blocks="@Vm.BubbleBlocks(line)"
+                     OnSpanClick="Vm.OnMarkdownSpanClick" />
         }
     }
 </div>

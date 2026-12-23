@@ -433,8 +433,24 @@ public sealed class MainViewModel
     public IReadOnlyList<XContentBlock> BubbleBlocks(ChatLine line)
     {
         if (line.Role == "assistant" && line.Blocks.Count > 0)
-            return line.Blocks.Select(b => new XContentBlock(b.Kind.ToString().ToLowerInvariant(), b.Text)).ToList();
+            return line.Blocks.Select(b => new XContentBlock(
+                b.Kind.ToString().ToLowerInvariant(),
+                b.Text,
+                b.InlineSpans.Select(s => new XInlineSpan(
+                    s.Text,
+                    (XInlineKind)(int)s.Kind,
+                    s.Href)).ToList(),
+                b.Language,
+                b.Indent,
+                b.Checked,
+                b.Level)).ToList();
         return [new XContentBlock("paragraph", line.Text)];
+    }
+
+    public void OnMarkdownSpanClick(XInlineSpan span)
+    {
+        if (!string.IsNullOrWhiteSpace(span.Href))
+            OpenUrl(span.Href!);
     }
 
     public string BlockClass(MarkdownBlockKind kind) => kind switch
