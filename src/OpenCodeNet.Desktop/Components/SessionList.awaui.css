@@ -1,25 +1,38 @@
-.side-section {
+/* 分组标题（项目 / 任务） */
+.side-group-title {
 display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 16px 16px 10px 16px;
-}
-.project-section {
-flex-direction: row;
         align-items: center;
         justify-content: space-between;
-        padding: 10px 16px 6px 16px;
-}
-
-.side-title {
-font-size: 14px;
+        padding: 10px 16px 4px 16px;
+        font-size: 11px;
         font-weight: 700;
+        color: var(--aw-text-muted, #9aa0a6);
 }
+.side-group-title.spaced { padding-top: 14px; }
+.side-group-add {
+font-size: 14px;
+        color: var(--aw-text-muted, #9aa0a6);
+        cursor: pointer;
+        padding: 0 4px;
+}
+.side-group-add:hover { color: var(--aw-text, #cccccc); }
 
-.side-caption {
-font-size: 11px;
-        color: var(--aw-text-muted, #64748b);
+.project-row {
+display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        margin: 0 10px;
+        padding: 0 10px;
+        border-radius: 7px;
+        color: var(--aw-text, #cccccc);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
 }
+.project-row:hover { background-color: var(--aw-control-hover, rgba(127, 127, 127, 0.08)); }
+.project-icon { font-size: 12px; color: var(--aw-accent, #6d63f2); }
+.project-name { white-space: nowrap; overflow: hidden; }
 
 .session-list {
 flex: 1;

@@ -1,6 +1,15 @@
-<div class="side-section project-section">
-                <text class="side-title">@Vm.WorkspaceProjectName</text>
+<div class="side-group-title">
+                <text>@Vm.T("group.projects")</text>
                 <text class="side-menu-trigger" @onclick="Vm.ToggleProjectMenu" title="项目操作">⋮</text>
+            </div>
+            <div class="project-row" @onclick="Vm.OpenProjectFolder">
+                <text class="project-icon">▣</text>
+                <text class="project-name">@Vm.WorkspaceProjectName</text>
+            </div>
+
+            <div class="side-group-title spaced">
+                <text>@Vm.T("group.tasks")</text>
+                <text class="side-group-add" @onclick="Vm.NewSession" title="@Vm.T("action.newSession")">＋</text>
             </div>
 
             <div class="session-list">
@@ -13,14 +22,16 @@
                 }
                 else
                 {
+                    var index = 0;
                     @foreach (var item in Vm.Sessions)
                     {
+                        var idx = index++;
                         <div @key="item.Id" class="@Vm.SessionItemClass(item.Id)">
                             <div class="session-row" @onclick="() => Vm.ResumeSession(item.Id)">
                                 <text class="session-pin">@Vm.SessionPinMark(item.Id)</text>
                                 <text class="session-title">@Vm.SessionTitle(item.Title)</text>
                             </div>
-                            <text class="side-menu-trigger" @onclick="() => Vm.ToggleSessionMenu(item.Id)" title="会话操作">⋮</text>
+                            <text class="side-menu-trigger" @onclick="() => Vm.ToggleSessionMenu(item.Id, idx)" title="会话操作">⋮</text>
                         </div>
                     }
                 }

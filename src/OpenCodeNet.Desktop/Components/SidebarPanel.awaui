@@ -32,7 +32,7 @@
 
     @if (Vm.SessionMenuId is not null || Vm.ShowProjectMenu)
     {
-        <div class="side-context-menu">
+        <div class="side-context-menu" style="@Vm.ContextMenuStyle">
             @foreach (var item in Vm.SessionMenuId is not null ? Vm.SessionMenuItems : Vm.ProjectMenuItems)
             {
                 if (item.IsSeparator)

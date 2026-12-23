@@ -452,18 +452,31 @@ public sealed class MainViewModel
         new(T("project.menu.exportAll"), null, false, () => { CloseContextMenus(); ExportAllSessions(); }),
     ];
 
-    public void ToggleSessionMenu(string id)
+    public readonly State<int> _contextMenuTop = new(110);
+    /// <summary>操作下拉菜单自适应定位（跟随点击的 ⋮ 按钮）。</summary>
+    public string ContextMenuStyle => "top: " + _contextMenuTop.Value + "px;";
+
+    public void ToggleSessionMenu(string id, int index = 0)
     {
         var next = _sessionMenuId.Value == id ? null : id;
         _sessionMenuId.Value = next;
         _showProjectMenu.Value = false;
-        if (next is not null) ApplyTheme();
+        if (next is not null)
+        {
+            // 会话列表起始约 y=310，每项 34px；尽量贴近点击项，同时避免超出窗口底部
+            _contextMenuTop.Value = Math.Clamp(305 + index * 34, 110, 470);
+            ApplyTheme();
+        }
     }
     public void ToggleProjectMenu()
     {
         _showProjectMenu.Value = !_showProjectMenu.Value;
         _sessionMenuId.Value = null;
-        if (_showProjectMenu.Value) ApplyTheme();
+        if (_showProjectMenu.Value)
+        {
+            _contextMenuTop.Value = 250;
+            ApplyTheme();
+        }
     }
     public void CloseContextMenus()
     {
@@ -599,7 +612,7 @@ public sealed class MainViewModel
         }
     }
 
-    private void OpenProjectFolder() => OpenUrl(_workspace.Value);
+    public void OpenProjectFolder() => OpenUrl(_workspace.Value);
 
     private void ExportAllSessions()
     {
