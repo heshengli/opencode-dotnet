@@ -8,7 +8,6 @@
         </div>
 
         <div class="top-actions">
-            <Button Class="ghost" @onclick="Vm.OpenAntDesignGallery">AntD</Button>
             <Button Class="ghost" @onclick="Vm.OpenSwitcher">⌘K @Vm.T("action.switcher")</Button>
             <Button Class="ghost" @onclick="Vm.NewSession">@Vm.T("action.newSession")</Button>
             <Button Class="ghost" @onclick="Vm.RefreshSessions">@Vm.T("action.refreshSessions")</Button>

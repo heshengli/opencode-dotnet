@@ -1,6 +1,7 @@
 @using OpenCodeNet.AwaUI.AntDesign.Components
 @using OpenCodeNet.AwaUI.AntDesign.Components.X
 
+<div class="antd-gallery-overlay">
 <div class="antd-gallery">
     <div class="antd-gallery-head">
         <Button Class="ghost" @onclick="Vm.CloseAntDesignGallery">@Vm.T("action.backToApp")</Button>
@@ -122,6 +123,7 @@
             </div>
         </div>
     }
+</div>
 </div>
 @code {
     public MainViewModel Vm { get; set; } = default!;

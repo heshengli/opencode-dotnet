@@ -59,6 +59,7 @@ public static class WindowMenu
             Item("显示更新日志", () => Vm?.OpenUrl("https://github.com/anomalyco/opencode/releases")),
             Sep(),
             Item("切换开发人员工具", () => Vm?.ToggleDevTools(), "Ctrl + Shift + I"),
+            Item("Ant Design 组件库", () => Vm?.OpenAntDesignGallery()),
             Item("报告问题", () => Vm?.OpenUrl("https://github.com/anomalyco/opencode/issues"), "Ctrl + K Ctrl + R"),
             Item("帮助文档", () => Vm?.OpenUrl("https://opencode.ai/docs")),
             Item("联系我们", () => Vm?.OpenUrl("https://opencode.ai")),

@@ -248,6 +248,7 @@ public sealed class MainViewModel
         _providerKeyInput.Value = "";
         _deviceLoginStatus.Value = "";
         _showConnectDialog.Value = true;
+        ApplyTheme();
     }
 
     /// <summary>为需要 API Key 的供应商保存密钥并直接应用（对齐 OpenCode 连接 DeepSeek 流程）。</summary>
@@ -291,7 +292,7 @@ public sealed class MainViewModel
                 : list.Where(x => x.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         }
     }
-    public void OpenIntegrations() { _integrationSearch.Value = ""; _showIntegrations.Value = true; }
+    public void OpenIntegrations() { _integrationSearch.Value = ""; _showIntegrations.Value = true; ApplyTheme(); }
     public void CloseIntegrations() => _showIntegrations.Value = false;
     public void SelectIntegration(string name)
     {
@@ -338,7 +339,7 @@ public sealed class MainViewModel
     public string GalleryTabLabel(string tab) => tab == "x" ? "Ant Design X" : "Ant Design 6";
     public string GalleryTabClass(string tab) => _antDesignGalleryTab.Value == tab ? "antd-gallery-tab selected" : "antd-gallery-tab";
     public void SelectAntDesignGalleryTab(string tab) => _antDesignGalleryTab.Value = tab;
-    public void OpenAntDesignGallery() => _showAntDesignGallery.Value = true;
+    public void OpenAntDesignGallery() { _showAntDesignGallery.Value = true; ApplyTheme(); }
     public void CloseAntDesignGallery() => _showAntDesignGallery.Value = false;
     public bool ShowSwitcher => _showSwitcher.Value;
     public State<string> SwitcherQuery => _switcherQuery;
@@ -605,7 +606,7 @@ public sealed class MainViewModel
     public string EffortClass(string level) => _effort.Value == level ? "effort-btn selected" : "effort-btn";
 
     public void ToggleMode() => SetMode(_mode.Value == AgentKind.Build ? AgentKind.Plan : AgentKind.Build);
-    public void ToggleModelPicker() => _showModelPicker.Value = !_showModelPicker.Value;
+    public void ToggleModelPicker() { _showModelPicker.Value = !_showModelPicker.Value; if (_showModelPicker.Value) ApplyTheme(); }
     public void CloseModelPicker() => _showModelPicker.Value = false;
     public void SetEffort(string level) => _effort.Value = level;
     public void SetEffortLow() => _effort.Value = "low";
@@ -1356,8 +1357,8 @@ public sealed class MainViewModel
 
     public void OpenSettings()
     {
-        ApplyTheme();
         _showSettings.Value = true;
+        ApplyTheme();
     }
 
     public void CloseSettings()
@@ -1374,6 +1375,7 @@ public sealed class MainViewModel
         _switcherQuery.Value = "";
         _switcherTab.Value = "all";
         _showSwitcher.Value = true;
+        ApplyTheme();
     }
 
     public void CloseSwitcher() => _showSwitcher.Value = false;
@@ -1439,7 +1441,7 @@ public sealed class MainViewModel
     public void SetColorSchemeLight() => SetColorScheme("light");
     public void SetColorSchemeDark() => SetColorScheme("dark");
 
-    public void OpenThemePicker() { _themeSearch.Value = ""; _showThemePicker.Value = true; }
+    public void OpenThemePicker() { _themeSearch.Value = ""; _showThemePicker.Value = true; ApplyTheme(); }
     public void CloseThemePicker() => _showThemePicker.Value = false;
     public void SelectThemePalette(string id)
     {

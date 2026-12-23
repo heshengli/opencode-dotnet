@@ -159,6 +159,16 @@ public sealed class AntDesignLibraryTests
         var sessionListCss = File.ReadAllText(Path.Combine(componentsDir, "SessionList.awaui.css"));
         Assert.Contains(".session-item.active", sessionListCss);
 
+        // 弹窗主题受控（打开弹窗后重应用主题）+ AntD 入口移到帮助菜单 + 画廊遮罩
+        Assert.Contains("_showSettings.Value = true;\n        ApplyTheme();", vmTray);
+        var topBarSrc = File.ReadAllText(Path.Combine(componentsDir, "TopBar.awaui"));
+        Assert.DoesNotContain("OpenAntDesignGallery", topBarSrc);
+        var menuSrc = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "WindowMenu.cs"));
+        Assert.Contains("Ant Design 组件库", menuSrc);
+        Assert.Contains("OpenAntDesignGallery", menuSrc);
+        var galleryCss = File.ReadAllText(Path.Combine(componentsDir, "AntDesignGallery.awaui.css"));
+        Assert.Contains(".antd-gallery-overlay", galleryCss);
+
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
         Assert.Contains("SettingsTabIcon", settingsOverlay);

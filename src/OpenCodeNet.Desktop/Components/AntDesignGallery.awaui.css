@@ -1,11 +1,21 @@
-.antd-gallery {
+.antd-gallery-overlay {
 position: absolute;
         inset: 0;
         z-index: 110;
+        padding: 24px;
+        background-color: rgba(15, 23, 42, 0.55);
+}
+
+.antd-gallery {
+width: 100%;
+        height: 100%;
         display: flex;
         flex-direction: column;
-        background-color: var(--aw-bg, #f8fafc);
-        color: var(--aw-text, #0f172a);
+        overflow: hidden;
+        border-radius: 14px;
+        border: 1px solid var(--aw-border, #3c3c3c);
+        background-color: var(--aw-surface, #252526);
+        color: var(--aw-text, #cccccc);
 }
 
 .antd-gallery-head {
