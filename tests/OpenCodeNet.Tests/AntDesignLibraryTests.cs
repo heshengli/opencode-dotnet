@@ -114,6 +114,13 @@ public sealed class AntDesignLibraryTests
         var appearance = File.ReadAllText(Path.Combine(componentsDir, "AppearancePanel.awaui"));
         Assert.Contains("appearance.colorScheme", appearance);
         Assert.Contains("OpenThemePicker", appearance);
+
+        var menu = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "WindowMenu.cs"));
+        Assert.Contains("文件(F)", menu);
+        Assert.Contains("编辑(E)", menu);
+        Assert.Contains("查看(V)", menu);
+        Assert.Contains("帮助(H)", menu);
+        Assert.Contains("menuBar.Menu = menu", menu);
     }
 
     [Fact]

@@ -11,7 +11,10 @@ public partial class MainPage
 
     public MainPage()
     {
-        Vm = new MainViewModel(theme => ApplyTheme(theme));
+        Vm = new MainViewModel(
+            theme => ApplyTheme(theme),
+            () => Root?.Host?.Platform?.Clipboard);
+        App.MainVm = Vm;
         Vm.Initialize();
     }
 
@@ -22,6 +25,17 @@ public partial class MainPage
             var dark = theme == "dark";
             FluentTheme.SetVariant(root, dark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
             AntDesignTheme.SetDark(root.Host?.Root, dark);
+            var tokens = ThemeCatalog.TokensFor(Vm.ThemePalette, dark);
+            if (root.Host?.TopLevel is { } topWindow)
+            {
+                topWindow.Theme = dark
+                    ? AwAUI.Platform.WindowTheme.Dark
+                    : AwAUI.Platform.WindowTheme.Light;
+                if (tokens.TryGetValue("--aw-surface", out var titleColor) && AwAUI.Color.TryParse(titleColor, out var tc))
+                    topWindow.TitleBarColor = tc;
+                if (tokens.TryGetValue("--aw-text", out var textColor) && AwAUI.Color.TryParse(textColor, out var ttc))
+                    topWindow.TitleBarTextColor = ttc;
+            }
             var rootElement = root.Host?.Root?.RootElement;
             if (rootElement is not null)
             {

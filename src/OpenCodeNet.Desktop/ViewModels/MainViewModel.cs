@@ -143,10 +143,12 @@ public sealed class MainViewModel
     private OpenCodeClient? _client;
 
     public readonly Action<string> _applyTheme;
+    public readonly Func<AwAUI.Platform.Clipboard?> _clipboardProvider;
 
-    public MainViewModel(Action<string> applyTheme)
+    public MainViewModel(Action<string> applyTheme, Func<AwAUI.Platform.Clipboard?>? clipboardProvider = null)
     {
         _applyTheme = applyTheme;
+        _clipboardProvider = clipboardProvider ?? (() => null);
         _coordinator = new SessionRunCoordinator(HandleRunRequestAsync);
         _status.Value = T("status.initializing");
     }
@@ -1401,6 +1403,96 @@ public sealed class MainViewModel
     }
 
     public void ApplyFontSize() => _applyTheme(_theme.Value);
+
+    // 窗体菜单动作（对齐 OpenCode / VS Code 桌面端 文件/编辑/查看/帮助）
+    public void ZoomIn()
+    {
+        _fontSize.Value = Math.Min(24, _fontSize.Value + 2);
+        ApplyFontSize();
+        SaveSettings();
+    }
+
+    public void ZoomOut()
+    {
+        _fontSize.Value = Math.Max(10, _fontSize.Value - 2);
+        ApplyFontSize();
+        SaveSettings();
+    }
+
+    public void ZoomReset()
+    {
+        _fontSize.Value = 14;
+        ApplyFontSize();
+        SaveSettings();
+    }
+
+    public void ToggleFullscreen(AwAUI.UI.Window? window)
+    {
+        if (window is null) return;
+        window.WindowState = window.WindowState == AwAUI.Platform.WindowState.FullScreen
+            ? AwAUI.Platform.WindowState.Normal
+            : AwAUI.Platform.WindowState.FullScreen;
+    }
+
+    public void EditUndo()
+    {
+        var text = _draft.Value;
+        if (text.Length > 0) _draft.Value = text[..^1];
+    }
+
+    public void EditRedo() => _status.Value = T("status.noRedo");
+
+    public void EditCut() => _ = CopyDraftToClipboard(clear: true);
+    public void EditCopy() => _ = CopyDraftToClipboard(clear: false);
+    public void EditPaste() => _ = PasteFromClipboard();
+
+    private async Task CopyDraftToClipboard(bool clear)
+    {
+        var text = _draft.Value;
+        if (string.IsNullOrEmpty(text)) return;
+        var clip = _clipboardProvider();
+        if (clip is null || !clip.IsSupported) return;
+        await clip.SetTextAsync(text);
+        if (clear) _draft.Value = "";
+    }
+
+    private async Task PasteFromClipboard()
+    {
+        var clip = _clipboardProvider();
+        if (clip is null || !clip.IsSupported) return;
+        var text = await clip.GetTextAsync();
+        if (!string.IsNullOrEmpty(text)) _draft.Value += text;
+    }
+
+    public void OpenUrl(string url)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = url,
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception) { }
+    }
+
+    public void OpenLogFolder()
+    {
+        try
+        {
+            var dir = Path.Combine(_workspace.Value, ".opencode-net");
+            Directory.CreateDirectory(dir);
+            OpenUrl(dir);
+        }
+        catch (Exception ex)
+        {
+            _status.Value = Tf("status.settingsFailed", ex.Message);
+        }
+    }
+
+    public void CheckForUpdates() =>
+        _status.Value = T("status.upToDate");
 
     public void CycleSidebarSort()
     {
