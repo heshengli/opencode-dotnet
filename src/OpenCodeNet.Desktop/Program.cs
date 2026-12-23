@@ -43,6 +43,7 @@ return AwAppBuilder.Create()
     .ConfigureHost(host =>
     {
         App.Host = host;
+        if (OperatingSystem.IsWindows()) App.SetupTray(host);
         FluentTheme.SetVariant(
             host.Root,
             startDark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
@@ -61,6 +62,8 @@ return AwAppBuilder.Create()
             topWindow.Decorations = WindowDecorations.None;
             topWindow.NonClientHitTest = point => WindowChrome.HitTest(point, topWindow.ClientSize);
         }
+
+        App.CultureName = cultureName;
     })
     .Run<App>(args);
 
@@ -70,6 +73,26 @@ namespace OpenCodeNet.Desktop
     {
         public static MainViewModel? MainVm { get; set; }
         public static AwAUI.UI.UIHost? Host { get; set; }
+        public static SystemTray? Tray { get; set; }
+        public static string CultureName { get; set; } = "zh-CN";
+
+        /// <summary>系统托盘：关闭按钮隐藏窗体，托盘左键/右键菜单恢复界面，仅「退出系统」真正关闭。</summary>
+        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+        public static void SetupTray(UIHost host)
+        {
+            var isZh = CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "opencodenet-icon-32.png");
+            var dispatcher = host.Dispatcher;
+            var topLevel = host.TopLevel;
+            var tray = new SystemTray(iconPath, "OpenCodeNet", isZh);
+            tray.OpenRequested += () => dispatcher?.Post(() =>
+            {
+                topLevel?.Show();
+                topLevel?.Activate();
+            });
+            tray.ExitRequested += () => dispatcher?.Post(() => topLevel?.Close());
+            Tray = tray;
+        }
 
         protected override Node CreateMainView() => new MainPage();
 

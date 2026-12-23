@@ -33,7 +33,7 @@ public static class WindowMenu
             Item("设置...", () => Vm?.OpenSettings(), "Ctrl + ,"),
             Item("切换深色 / 浅色主题", () => Vm?.CycleTheme()),
             Sep(),
-            Item("退出", () => Vm?.WindowClose(), "Alt + F4"),
+            Item("退出", () => Vm?.WindowExit(), "Alt + F4"),
         ]),
         new("编辑(E)",
         [

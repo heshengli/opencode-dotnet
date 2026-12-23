@@ -531,7 +531,12 @@ public sealed class MainViewModel
     public void TitleBarDrag() { CloseMenu(); BeginDragMove(); }
     public void WindowMinimize() { CloseMenu(); Window?.Minimize(); }
     public void WindowToggleMaximize() { CloseMenu(); Window?.ToggleMaximize(); }
-    public void WindowClose() { CloseMenu(); Window?.Close(); }
+    /// <summary>标题栏关闭按钮：隐藏到系统托盘，不真正退出（对齐 OpenCode 常驻托盘）。</summary>
+    public void WindowClose() { CloseMenu(); Window?.Hide(); }
+    /// <summary>托盘「打开界面」：恢复并显示主窗体。</summary>
+    public void WindowRestore() { Window?.Show(); Window?.Activate(); }
+    /// <summary>托盘「退出系统」：真正关闭应用。</summary>
+    public void WindowExit() { CloseMenu(); Window?.Close(); }
     public void ToggleDevTools() => App.Host?.EnableDevTools(new AwAUI.UI.UIDevToolsOptions());
 
     // 自绘菜单栏状态
