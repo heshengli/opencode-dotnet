@@ -191,6 +191,15 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("PinnedSessions", settingsSrc);
         Assert.Contains("ArchivedSessions", settingsSrc);
 
+        // 设备码登录浏览器打开：补全相对验证 URL + 多级回退 + 常驻验证码/链接
+        var freeClient = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "Services", "OpenCodeFreeClient.cs"));
+        Assert.Contains("https://opencode.ai\" + verificationUrl", freeClient);
+        Assert.Contains("cmd.exe", vmTray);
+        Assert.Contains("_deviceVerifyUrl", vmTray);
+        var connectDlg = File.ReadAllText(Path.Combine(componentsDir, "ConnectDialog.awaui"));
+        Assert.Contains("OpenDeviceBrowser", connectDlg);
+        Assert.Contains("CopyDeviceVerify", connectDlg);
+
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
         Assert.Contains("SettingsTabIcon", settingsOverlay);

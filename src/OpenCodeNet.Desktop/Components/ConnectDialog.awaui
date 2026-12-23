@@ -40,6 +40,17 @@
                     <Button Class="ghost" @onclick="Vm.SwitchConnectToLogin">@Vm.T("connect.backToLogin")</Button>
                 }
             }
+            @if (Vm.HasDeviceVerify)
+            {
+                <div class="connect-verify">
+                    <text class="connect-verify-code">@Vm.T("account.deviceCode") @Vm.DeviceUserCode</text>
+                    <text class="connect-verify-url">@Vm.DeviceVerifyUrl</text>
+                    <div class="connect-verify-actions">
+                        <Button Class="connect-primary" @onclick="Vm.OpenDeviceBrowser">@Vm.T("account.openBrowser")</Button>
+                        <Button Class="ghost" @onclick="Vm.CopyDeviceVerify">@Vm.T("account.copyLink")</Button>
+                    </div>
+                </div>
+            }
             @if (!string.IsNullOrEmpty(Vm.DeviceLoginStatus))
             {
                 <text class="connect-hint">@Vm.DeviceLoginStatus</text>

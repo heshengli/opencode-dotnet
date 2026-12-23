@@ -986,6 +986,13 @@ public sealed class MainViewModel
         OpenUrl("https://github.com/anomalyco/opencode/issues");
     }
     public string DeviceLoginStatus => _deviceLoginStatus.Value;
+    public readonly State<string> _deviceVerifyUrl = new("");
+    public readonly State<string> _deviceUserCode = new("");
+    public string DeviceVerifyUrl => _deviceVerifyUrl.Value;
+    public string DeviceUserCode => _deviceUserCode.Value;
+    public bool HasDeviceVerify => !string.IsNullOrEmpty(_deviceVerifyUrl.Value);
+    public void OpenDeviceBrowser() => OpenBrowser(_deviceVerifyUrl.Value);
+    public void CopyDeviceVerify() => _ = CopyTextToClipboard(_deviceVerifyUrl.Value);
     public State<string> AccountKeyInput => _accountKeyInput;
     public IReadOnlyList<OpenCodeModelInfo> FreeModels => _freeModels.Value;
     public State<string> ModelSearch => _modelSearch;
@@ -1385,11 +1392,15 @@ public sealed class MainViewModel
         {
             OpenCodeCallbackSink.Clear();
             _deviceLoginStatus.Value = T("account.deviceStarting");
+            _deviceVerifyUrl.Value = "";
+            _deviceUserCode.Value = "";
             var device = await _openCodeClient.StartDeviceLoginAsync();
             _deviceLogin = device;
             // 改写为 opencode-desktop 客户端并携带 return_window，使 Console 批准后回调本应用
             var windowId = _workspace.Value.GetHashCode().ToString("X8");
             var verificationUrl = OpenCodeFreeClient.BuildDesktopVerificationUrl(device.VerificationUri, windowId);
+            _deviceVerifyUrl.Value = verificationUrl;
+            _deviceUserCode.Value = device.UserCode;
             _deviceLoginStatus.Value = Tf("account.deviceHint", device.UserCode, verificationUrl);
             OpenBrowser(verificationUrl);
             await PollDeviceLoginAsync(device);
@@ -1430,6 +1441,8 @@ public sealed class MainViewModel
                 _accountStore.Save(account);
                 _account.Value = account;
                 _deviceLogin = null;
+                _deviceVerifyUrl.Value = "";
+                _deviceUserCode.Value = "";
                 _deviceLoginStatus.Value = Tf("account.connected", account.DisplayName);
                 _showConnectDialog.Value = false;
                 ApplyOpenCodeAccount();
@@ -1503,13 +1516,44 @@ public sealed class MainViewModel
             SaveAndApplyModelConfig();
     }
 
-    private static void OpenBrowser(string url)
+    /// <summary>打开系统默认浏览器（多级回退，规避 UseShellExecute 在部分环境静默失败）。</summary>
+    private void OpenBrowser(string url)
     {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        // 1) cmd /c start：最可靠，走系统 URL 关联
         try
         {
-            var psi = new ProcessStartInfo { FileName = url, UseShellExecute = true };
-            Process.Start(psi);
+            var psi = new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c start \"\" \"{url.Replace("\"", "")}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using var p = Process.Start(psi);
+            if (p is not null) return;
         }
+        catch (Exception) { }
+        // 2) 显式常见浏览器路径
+        foreach (var browser in new[]
+        {
+            @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        })
+        {
+            if (!File.Exists(browser)) continue;
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = browser, Arguments = url, UseShellExecute = true });
+                return;
+            }
+            catch (Exception) { }
+        }
+        // 3) 直接 ShellExecute
+        try { Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true }); }
         catch (Exception) { }
     }
 

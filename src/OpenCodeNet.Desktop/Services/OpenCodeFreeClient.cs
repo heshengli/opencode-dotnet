@@ -119,6 +119,9 @@ public sealed class OpenCodeFreeClient
     public static string BuildDesktopVerificationUrl(string verificationUrl, string windowId)
     {
         if (string.IsNullOrWhiteSpace(verificationUrl)) return verificationUrl;
+        // OpenCode Console 可能返回相对路径（如 /console/device?...），补全站点前缀
+        if (verificationUrl.StartsWith('/') && !verificationUrl.StartsWith("//"))
+            verificationUrl = "https://opencode.ai" + verificationUrl;
         var fragmentIdx = verificationUrl.IndexOf('#');
         var fragment = fragmentIdx >= 0 ? verificationUrl[fragmentIdx..] : "";
         var basePart = fragmentIdx >= 0 ? verificationUrl[..fragmentIdx] : verificationUrl;

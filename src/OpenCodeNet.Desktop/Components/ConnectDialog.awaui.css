@@ -96,3 +96,30 @@ font-size: var(--ant-font-size-sm, 12px);
         color: var(--ant-color-primary, #1677ff);
         line-height: 1.5;
 }
+
+.connect-verify {
+display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--ant-color-border, #424242);
+        background-color: var(--ant-color-bg-subtle, #1f1f1f);
+        margin-top: 8px;
+}
+.connect-verify-code {
+font-size: 14px;
+        font-weight: 700;
+        color: var(--ant-color-text, #cccccc);
+}
+.connect-verify-url {
+font-size: 11px;
+        color: var(--ant-color-text-tertiary, #9aa0a6);
+        word-break: break-all;
+        font-family: var(--ant-font-family-code, monospace);
+}
+.connect-verify-actions {
+display: flex;
+        gap: 8px;
+        margin-top: 2px;
+}
