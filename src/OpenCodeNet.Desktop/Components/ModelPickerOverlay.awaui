@@ -10,22 +10,27 @@
             <div class="picker-group-label">@Vm.T("picker.favorites")</div>
             <div class="picker-item" @onclick="Vm.SelectAutoModel">
                 <text class="picker-item-icon">✦</text>
-                <text class="picker-item-name">Auto · CodeBuddy</text>
+                <text class="picker-item-name">@Vm.AutoFavoriteLabel</text>
             </div>
 
             <div class="picker-scroll">
-                <div class="picker-group-label spaced">OpenCode Free</div>
-                @foreach (var model in Vm.ModelPickerRecent)
+                @foreach (var group in Vm.ModelPickerGroups)
                 {
-                    <div @key="model.Id" class="@Vm.ModelPickerItemClass(model.Id)" @onclick="() => Vm.SelectModelFromPicker(model.Id)">
-                        <text class="picker-item-icon">◇</text>
-                        <text class="picker-item-name">@model.Name</text>
-                        <text class="picker-item-provider">OpenCode API</text>
-                        @if (model.Free)
-                        {
-                            <text class="picker-free">@Vm.T("picker.free")</text>
-                        }
-                    </div>
+                    <div @key="group.ProviderId" class="picker-group-label spaced">@group.ProviderName</div>
+                    @foreach (var entry in group.Models)
+                    {
+                        <div @key="entry"
+                             class="@Vm.ModelPickerItemClass(entry)"
+                             @onclick="() => Vm.SelectPickerEntry(entry)">
+                            <text class="picker-item-icon">◇</text>
+                            <text class="picker-item-name">@entry.Name</text>
+                            <text class="picker-item-provider">@entry.ProviderLabel</text>
+                            @if (entry.Free)
+                            {
+                                <text class="picker-free">@Vm.T("picker.free")</text>
+                            }
+                        </div>
+                    }
                 }
             </div>
 

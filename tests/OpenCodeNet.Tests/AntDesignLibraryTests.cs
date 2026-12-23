@@ -100,7 +100,9 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("picker-effort", picker);
 
         var vm = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ViewModels", "MainViewModel.cs"));
-        Assert.Contains("_disabledModels.Value.Contains(m.Id)", vm);
+        Assert.Contains("ConnectedProviders", vm);
+        Assert.Contains("ModelPickerGroups", vm);
+        Assert.Contains("SelectPickerEntry", vm);
         Assert.Contains("SaveAndApplyModelConfig()", vm);
     }
 

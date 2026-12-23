@@ -469,8 +469,9 @@ public sealed class MainViewModel
         "max" => T("effort.max"),
         _ => T("effort.high"),
     };
-    public string ModelPickerItemClass(string id) =>
-        _modelNameText.Value == id ? "picker-item selected" : "picker-item";
+    public string ModelPickerItemClass(ModelPickerEntry entry) =>
+        _modelNameText.Value == entry.Id && _providerId.Value == entry.ProviderId
+            ? "picker-item selected" : "picker-item";
     public void SelectAutoModel() => SelectModelFromPicker("auto");
     public void SelectModelFromPicker(string model)
     {
@@ -496,21 +497,64 @@ public sealed class MainViewModel
         SaveAndApplyModelConfig();
     }
 
+    /// <summary>模型选择弹层的收藏项（Auto · 当前已连接供应商）。</summary>
+    public string AutoFavoriteLabel => $"Auto · {ProviderLabel}";
+
     /// <summary>
-    /// 模型选择弹层成员：与设置页开关联动，仅显示已启用（未被禁用）的免费模型，并支持搜索过滤。
+    /// 模型选择弹层分组：按「已连接的供应商」动态联动，
+    /// 每个供应商只显示已启用的模型（OpenCode Free 走 DisabledModels 开关），并支持搜索过滤。
     /// </summary>
-    public IReadOnlyList<OpenCodeModelInfo> ModelPickerRecent
+    public IReadOnlyList<ModelPickerGroup> ModelPickerGroups
     {
         get
         {
             var q = _modelSearch.Value.Trim();
-            var list = _freeModels.Value
-                .Where(m => !_disabledModels.Value.Contains(m.Id))
-                .ToList();
-            if (!string.IsNullOrEmpty(q))
-                list = list.Where(m => m.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-            return list.ToList();
+            var groups = new List<ModelPickerGroup>();
+            foreach (var preset in ConnectedProviders)
+            {
+                if (preset == ProviderCatalog.Custom) continue;
+                var entries = new List<ModelPickerEntry>();
+                if (preset.Id == "opencode-free")
+                {
+                    foreach (var m in _freeModels.Value)
+                    {
+                        if (_disabledModels.Value.Contains(m.Id)) continue;
+                        if (!string.IsNullOrEmpty(q) &&
+                            !m.Name.Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                            !m.Id.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
+                        entries.Add(new ModelPickerEntry(m.Id, m.Name, preset.Id, "OpenCode API", m.Free));
+                    }
+                }
+                else
+                {
+                    foreach (var modelId in preset.Models)
+                    {
+                        if (_disabledModels.Value.Contains(modelId)) continue;
+                        var name = ProviderCatalog.ModelLabel(modelId);
+                        if (!string.IsNullOrEmpty(q) &&
+                            !name.Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                            !modelId.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
+                        entries.Add(new ModelPickerEntry(modelId, name, preset.Id, preset.DisplayName, false));
+                    }
+                }
+                if (entries.Count > 0)
+                    groups.Add(new ModelPickerGroup(preset.Id, preset.DisplayName, entries));
+            }
+            // 当前选中的供应商排在最前
+            return groups.OrderByDescending(g => g.ProviderId == _providerId.Value).ToList();
         }
+    }
+
+    /// <summary>从弹层选择任意供应商的模型：切换供应商、模型并真正应用。</summary>
+    public void SelectPickerEntry(ModelPickerEntry entry)
+    {
+        var preset = ProviderCatalog.Get(entry.ProviderId);
+        _providerId.Value = preset.Id;
+        _baseUrl.Value = preset.BaseUrl;
+        _apiKeyEnv.Value = preset.ApiKeyEnv;
+        _modelNameText.Value = entry.Id;
+        _showModelPicker.Value = false;
+        SaveAndApplyModelConfig();
     }
     public string SenderHint => T("sender.hint");
     public string WelcomePromptsTitle => T("welcome.promptsTitle");
