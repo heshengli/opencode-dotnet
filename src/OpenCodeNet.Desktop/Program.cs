@@ -43,7 +43,8 @@ return AwAppBuilder.Create()
     .ConfigureHost(host =>
     {
         App.Host = host;
-        if (OperatingSystem.IsWindows()) App.SetupTray(host);
+        // 托盘图标需等主窗口完全创建后才注册，否则 explorer 可能忽略
+        if (OperatingSystem.IsWindows()) host.Dispatcher?.Post(() => { if (OperatingSystem.IsWindows()) App.SetupTray(host); });
         FluentTheme.SetVariant(
             host.Root,
             startDark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
@@ -81,7 +82,7 @@ namespace OpenCodeNet.Desktop
         public static void SetupTray(UIHost host)
         {
             var isZh = CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "opencodenet-icon-32.png");
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "opencodenet-icon.ico");
             var dispatcher = host.Dispatcher;
             var topLevel = host.TopLevel;
             var tray = new SystemTray(iconPath, "OpenCodeNet", isZh);

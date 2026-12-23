@@ -14,6 +14,8 @@ public sealed class SystemTray : IDisposable
 {
     private const uint NIM_ADD = 0x0000;
     private const uint NIM_DELETE = 0x0002;
+    private const uint NIM_SETVERSION = 0x0004;
+    private const uint NOTIFYICON_VERSION_4 = 4;
     private const uint NIF_MESSAGE = 0x0001;
     private const uint NIF_ICON = 0x0002;
     private const uint NIF_TIP = 0x0004;
@@ -22,10 +24,18 @@ public sealed class SystemTray : IDisposable
     private const int WM_RBUTTONUP = 0x0205;
     private const int WM_LBUTTONUP = 0x0202;
     private const int WM_DESTROY = 0x0002;
+    private const int WM_HOTKEY = 0x0312;
     private const uint WM_NULL = 0x0000;
+    private const int HOTKEY_ID = 9001;
+    private const uint MOD_CONTROL = 0x0002;
+    private const uint MOD_ALT = 0x0001;
+    private const uint VK_O = 0x4F;
 
     private const int IDM_OPEN = 1001;
     private const int IDM_EXIT = 1002;
+    private const uint IMAGE_ICON = 1;
+    private const uint LR_LOADFROMFILE = 0x00000010;
+    private static readonly uint WM_TASKBARCREATED = RegisterWindowMessageW("TaskbarCreated");
 
     private readonly string _toolTip;
     private readonly string _iconPath;
@@ -70,8 +80,10 @@ public sealed class SystemTray : IDisposable
 
         if (_hwnd != IntPtr.Zero)
         {
-            var data = CreateData();
-            Shell_NotifyIconW(NIM_ADD, ref data);
+            AddIcon();
+            // 兜底全局热键 Ctrl+Alt+O：即使托盘图标被系统隐藏也能唤起界面
+            try { RegisterHotKey(_hwnd, HOTKEY_ID, MOD_CONTROL | MOD_ALT, VK_O); }
+            catch { /* 热键被占用时忽略，托盘仍可用 */ }
         }
 
         while (GetMessageW(out var msg, IntPtr.Zero, 0, 0))
@@ -81,10 +93,31 @@ public sealed class SystemTray : IDisposable
         }
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private void AddIcon()
+    {
+        var data = CreateData();
+        Shell_NotifyIconW(NIM_ADD, ref data);
+        var ver = CreateData();
+        ver.uFlags = 0;
+        ver.uTimeoutOrVersion = NOTIFYICON_VERSION_4;
+        Shell_NotifyIconW(NIM_SETVERSION, ref ver);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam)
     {
+        if (WM_TASKBARCREATED != 0 && msg == (int)WM_TASKBARCREATED)
+        {
+            // Explorer 重启后重建托盘
+            AddIcon();
+            return IntPtr.Zero;
+        }
         switch (msg)
         {
+            case WM_HOTKEY:
+                if (wParam.ToInt32() == HOTKEY_ID) OpenRequested?.Invoke();
+                return IntPtr.Zero;
             case WM_TRAYICON:
                 switch (lParam.ToInt32())
                 {
@@ -136,10 +169,13 @@ public sealed class SystemTray : IDisposable
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static IntPtr LoadIconFromFile(string path)
     {
+        // 标准 ICO + LoadImageW(IMAGE_ICON, LR_LOADFROMFILE)，Windows 11 托盘兼容性最好
+        var h = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, 16, 16, LR_LOADFROMFILE);
+        if (h != IntPtr.Zero) return h;
+        h = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
+        if (h != IntPtr.Zero) return h;
         try
         {
-            // 关键：GetHicon() 返回的 HICON 依赖 Bitmap 的 GDI+ 位图数据，
-            // 不可在此方法内 Dispose Bitmap，否则托盘图标在 explorer 侧渲染为空白。
             var bitmap = new System.Drawing.Bitmap(path);
             return bitmap.GetHicon();
         }
@@ -155,6 +191,7 @@ public sealed class SystemTray : IDisposable
         _disposed = true;
         if (_hwnd != IntPtr.Zero)
         {
+            UnregisterHotKey(_hwnd, HOTKEY_ID);
             var data = CreateData();
             Shell_NotifyIconW(NIM_DELETE, ref data);
             PostMessageW(_hwnd, WM_DESTROY, IntPtr.Zero, IntPtr.Zero);
@@ -272,4 +309,16 @@ public sealed class SystemTray : IDisposable
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr LoadIconW(IntPtr hInstance, IntPtr lpIconName);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessageW(string lpString);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadImageW(IntPtr hInst, string name, uint type, int cx, int cy, uint fuLoad);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 }

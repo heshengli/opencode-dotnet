@@ -137,6 +137,11 @@ public sealed class AntDesignLibraryTests
         // 系统托盘：关闭隐藏窗体、托盘恢复、退出系统才真关闭
         var tray = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "SystemTray.cs"));
         Assert.Contains("Shell_NotifyIconW", tray);
+        Assert.Contains("NIM_SETVERSION", tray);
+        Assert.Contains("TaskbarCreated", tray);
+        var progSource = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "Program.cs"));
+        Assert.Contains("opencodenet-icon.ico", progSource);
+        Assert.Contains("RegisterHotKey", tray);
         Assert.Contains("打开界面", tray);
         Assert.Contains("退出系统", tray);
         var vmTray = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ViewModels", "MainViewModel.cs"));
