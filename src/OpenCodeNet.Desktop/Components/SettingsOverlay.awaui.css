@@ -28,38 +28,83 @@ width: 224px;
 }
 
 .settings-back {
-height: 34px;
-        margin-bottom: 10px;
+display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        margin-bottom: 12px;
         padding: 0 10px;
         border-radius: 8px;
         color: var(--aw-text-muted, #64748b);
         background-color: transparent;
         font-size: 12px;
+        cursor: pointer;
 }
 
-.settings-search {
-height: 34px;
-        margin-bottom: 10px;
+.settings-search-box {
+display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        margin-bottom: 12px;
         padding: 0 10px;
         border-radius: 8px;
         border: 1px solid var(--aw-border, #e2e8f0);
+        background-color: var(--aw-surface, #ffffff);
+}
+
+.settings-search-icon {
+font-size: 14px;
         color: var(--aw-text-muted, #64748b);
+}
+
+.settings-search {
+flex: 1;
+        height: 30px;
+        border: none;
+        outline: none;
+        background-color: transparent;
+        color: var(--aw-text, #0f172a);
         font-size: 12px;
 }
 
 .settings-nav-item {
-height: 34px;
+display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 34px;
         padding: 0 12px;
         border-radius: 8px;
+        border: none;
         color: var(--aw-text, #0f172a);
         background-color: transparent;
         font-size: 12px;
+        cursor: pointer;
+}
+
+.settings-nav-item:hover {
+background-color: var(--aw-control-hover, rgba(127, 127, 127, 0.08));
 }
 
 .settings-nav-item.selected {
-color: #ffffff;
-        background-color: #4f46e5;
-        font-weight: 700;
+color: var(--aw-text, #0f172a);
+        background-color: var(--aw-control-pressed, rgba(127, 127, 127, 0.16));
+        font-weight: 600;
+}
+
+.settings-nav-icon {
+width: 16px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--aw-text-muted, #64748b);
+}
+
+.settings-nav-item.selected .settings-nav-icon {
+color: var(--aw-accent, #4f46e5);
+}
+
+.settings-nav-label {
+flex: 1;
 }
 
 .settings-content {

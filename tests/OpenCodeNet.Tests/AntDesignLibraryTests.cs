@@ -121,6 +121,12 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("查看(V)", menu);
         Assert.Contains("帮助(H)", menu);
         Assert.Contains("menuBar.Menu = menu", menu);
+
+        var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
+        Assert.Contains("settings-nav-icon", settingsOverlay);
+        Assert.Contains("SettingsTabIcon", settingsOverlay);
+        var vmSource = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "ViewModels", "MainViewModel.cs"));
+        Assert.Contains("SettingsTabIcon", vmSource);
     }
 
     [Fact]
