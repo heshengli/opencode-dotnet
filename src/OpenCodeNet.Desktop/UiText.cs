@@ -60,7 +60,7 @@ public static class UiText
         ["label.model"] = "模型",
         ["label.queue"] = "队列",
         ["label.search"] = "搜索",
-        ["label.sidebar"] = "Sidebar",
+        ["label.sidebar"] = "侧边栏",
         ["label.tabs"] = "标签页",
         ["label.dark"] = "深色",
         ["label.light"] = "浅色",

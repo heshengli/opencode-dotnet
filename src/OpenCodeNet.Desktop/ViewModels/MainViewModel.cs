@@ -401,6 +401,10 @@ public sealed class MainViewModel
     public string ModeShort(AgentKind kind) => kind == AgentKind.Plan ? "PLAN" : "BUILD";
 
     public string SessionTitle(string title) => string.IsNullOrWhiteSpace(title) ? T("label.untitledSession") : title;
+    public string SessionItemClass(string id) =>
+        _sessionId.Value == id ? "session-item active" : "session-item";
+    public string SessionTabClass(string id) =>
+        _sessionId.Value == id ? "session-tab active" : "session-tab";
 
     public string LineClass(string role) => role switch
     {

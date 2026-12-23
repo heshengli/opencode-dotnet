@@ -15,21 +15,21 @@
                 {
                     @foreach (var item in Vm.Sessions)
                     {
-                        <Button @key="item.Id" Class="session-tab" @onclick="() => Vm.ResumeSession(item.Id)">
+                        <div @key="item.Id" class="@Vm.SessionTabClass(item.Id)" @onclick="() => Vm.ResumeSession(item.Id)">
                             <text class="session-mode">@Vm.ModeShort(item.AgentKind)</text>
                             <text class="session-title">@Vm.SessionTitle(item.Title)</text>
-                        </Button>
+                        </div>
                     }
                 }
                 else
                 {
                     @foreach (var item in Vm.Sessions)
                     {
-                        <Button @key="item.Id" Class="session-item" @onclick="() => Vm.ResumeSession(item.Id)">
+                        <div @key="item.Id" class="@Vm.SessionItemClass(item.Id)" @onclick="() => Vm.ResumeSession(item.Id)">
                             <text class="session-mode">@Vm.ModeShort(item.AgentKind)</text>
                             <text class="session-title">@Vm.SessionTitle(item.Title)</text>
                             <text class="session-meta">@item.MessageCount @Vm.T("label.messagesSuffix") · @item.UpdatedAt.LocalDateTime.ToString("MM-dd HH:mm")</text>
-                        </Button>
+                        </div>
                     }
                 }
             </div>

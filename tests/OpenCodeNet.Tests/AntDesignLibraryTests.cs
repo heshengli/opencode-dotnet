@@ -152,6 +152,13 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("Window?.Hide()", vmTray);
         Assert.Contains("WindowExit", vmTray);
 
+        // 侧边栏会话列表无边框 + 选中高亮（原生 div，不用 AntButton）
+        var sessionList = File.ReadAllText(Path.Combine(componentsDir, "SessionList.awaui"));
+        Assert.Contains("SessionItemClass", sessionList);
+        Assert.DoesNotContain("<Button", sessionList);
+        var sessionListCss = File.ReadAllText(Path.Combine(componentsDir, "SessionList.awaui.css"));
+        Assert.Contains(".session-item.active", sessionListCss);
+
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
         Assert.Contains("SettingsTabIcon", settingsOverlay);
