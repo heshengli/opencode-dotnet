@@ -101,22 +101,3 @@ font-size: 10px;
         color: var(--aw-text-muted, #64748b);
 }
 
-.sidebar-tabs .session-list {
-display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-content: flex-start;
-}
-
-.session-tab {
-display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 8px 10px;
-        border-radius: 8px;
-        border: none;
-        background-color: var(--aw-surface-subtle, #f8fafc);
-        cursor: pointer;
-}
-.session-tab:hover { background-color: var(--aw-control-hover, rgba(127, 127, 127, 0.12)); }
-.session-tab.active { background-color: var(--aw-accent-soft, rgba(79, 70, 229, 0.16)); }

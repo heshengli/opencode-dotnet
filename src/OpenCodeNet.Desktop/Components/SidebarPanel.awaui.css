@@ -242,14 +242,3 @@ height: 30px;
 }
 .rename-btn.primary { background-color: var(--aw-accent, #007acc); border-color: transparent; color: #ffffff; }
 
-.sidebar-tabs {
-width: 200px;
-        min-width: 200px;
-}
-
-.sidebar-tabs .session-list {
-display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-content: flex-start;
-}

@@ -11,15 +11,6 @@
                         <text class="empty-session-hint">@Vm.T("empty.noSessionsHint")</text>
                     </div>
                 }
-                else if (Vm.Layout == "tabs")
-                {
-                    @foreach (var item in Vm.Sessions)
-                    {
-                        <div @key="item.Id" class="@Vm.SessionTabClass(item.Id)" @onclick="() => Vm.ResumeSession(item.Id)">
-                            <text class="session-title">@Vm.SessionTitle(item.Title)</text>
-                        </div>
-                    }
-                }
                 else
                 {
                     @foreach (var item in Vm.Sessions)

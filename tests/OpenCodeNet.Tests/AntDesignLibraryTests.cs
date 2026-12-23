@@ -206,6 +206,7 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("Vm.ToggleTerminal", terminal);
         Assert.DoesNotContain("session-mode", sessionListSrc);
         Assert.DoesNotContain("session-meta", sessionListSrc);
+        Assert.DoesNotContain("Vm.Layout == \"tabs\"", sessionListSrc); // 垂直单列，无平铺
 
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
