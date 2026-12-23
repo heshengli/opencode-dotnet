@@ -10,10 +10,6 @@
     </div>
 
     <div class="side-quick">
-        <div class="side-quick-item" @onclick="Vm.OpenAccountSettings">
-            <text class="side-quick-icon">◎</text>
-            <text class="side-quick-label">@Vm.T("account.menu.connect")</text>
-        </div>
         <div class="side-quick-item" @onclick="Vm.OpenIntegrations">
             <text class="side-quick-icon">▦</text>
             <text class="side-quick-label">@Vm.T("integrations.title")</text>
@@ -21,10 +17,6 @@
         <div class="side-quick-item" @onclick="Vm.OpenSwitcher">
             <text class="side-quick-icon">⌘</text>
             <text class="side-quick-label">@Vm.T("action.switcher")</text>
-        </div>
-        <div class="side-quick-item" @onclick="Vm.ToggleTerminal">
-            <text class="side-quick-icon">▸</text>
-            <text class="side-quick-label">@Vm.T("action.terminal")</text>
         </div>
     </div>
 

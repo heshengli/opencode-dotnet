@@ -211,6 +211,11 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("group.tasks", sessionListSrc);
         Assert.Contains("ContextMenuStyle", sidebar);
         Assert.Contains("_contextMenuTop", vmTray);
+        var quickStart = sidebar.IndexOf("side-quick");
+        var quickEnd = sidebar.IndexOf("<SessionList", quickStart);
+        var quickBlock = sidebar[quickStart..quickEnd];
+        Assert.DoesNotContain("OpenAccountSettings", quickBlock); // 移除侧边栏快捷入口
+        Assert.DoesNotContain("Vm.ToggleTerminal", quickBlock);
 
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
