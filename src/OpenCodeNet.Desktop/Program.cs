@@ -42,6 +42,7 @@ return AwAppBuilder.Create()
     }, activateMainWindow: true)
     .ConfigureHost(host =>
     {
+        App.Host = host;
         FluentTheme.SetVariant(
             host.Root,
             startDark ? FluentThemeVariant.Dark : FluentThemeVariant.Light);
@@ -54,15 +55,11 @@ return AwAppBuilder.Create()
             rootElement.SetStyleOverride("font-size", settings.FontSize + "px");
             rootElement.SetStyleOverride("--ant-font-size", settings.FontSize + "px");
         }
-        WindowMenu.Install(host);
-        // 系统标题栏 / 菜单栏跟随主题色板，避免浅色系统菜单与深色窗体割裂
-        var tokens = ThemeCatalog.TokensFor(settings.ThemePalette, startDark);
+        // 自绘标题栏与菜单栏：完全由主题色板控制，不再使用系统默认标题栏/原生菜单
         if (host.TopLevel is { } topWindow)
         {
-            if (tokens.TryGetValue("--aw-surface", out var titleColor) && AwAUI.Color.TryParse(titleColor, out var tc))
-                topWindow.TitleBarColor = tc;
-            if (tokens.TryGetValue("--aw-text", out var textColor) && AwAUI.Color.TryParse(textColor, out var ttc))
-                topWindow.TitleBarTextColor = ttc;
+            topWindow.Decorations = WindowDecorations.None;
+            topWindow.NonClientHitTest = point => WindowChrome.HitTest(point, topWindow.ClientSize);
         }
     })
     .Run<App>(args);
@@ -72,6 +69,7 @@ namespace OpenCodeNet.Desktop
     public sealed class App : Application
     {
         public static MainViewModel? MainVm { get; set; }
+        public static AwAUI.UI.UIHost? Host { get; set; }
 
         protected override Node CreateMainView() => new MainPage();
 
@@ -79,6 +77,7 @@ namespace OpenCodeNet.Desktop
         {
             options.Title = "OpenCodeNet";
             options.Size = new Size(1180, 760);
+            options.Decorations = WindowDecorations.None;
             var ws = Environment.GetEnvironmentVariable("OPENCODE_NET_WORKSPACE");
             ws = string.IsNullOrWhiteSpace(ws) ? Environment.CurrentDirectory : Path.GetFullPath(ws);
             options.Theme = DesktopSettingsStore.Load(ws).Theme == "dark"

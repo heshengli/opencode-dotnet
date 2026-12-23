@@ -1,6 +1,7 @@
 @using OpenCodeNet.Desktop.Components
 
 <div class="shell">
+    <TitleBar Vm="Vm" />
     <TopBar Vm="Vm" />
     <div class="body">
         <SidebarPanel Vm="Vm" />

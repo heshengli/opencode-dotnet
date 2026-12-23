@@ -120,7 +120,15 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("编辑(E)", menu);
         Assert.Contains("查看(V)", menu);
         Assert.Contains("帮助(H)", menu);
-        Assert.Contains("menuBar.Menu = menu", menu);
+        Assert.Contains("MenuGroupSpec", menu);
+        Assert.Contains("BuildGroups", menu);
+
+        // 自绘无边框标题栏（主题全部受控）
+        var chrome = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "WindowChrome.cs"));
+        Assert.Contains("WindowHitTestKind", chrome);
+        var titleBar = File.ReadAllText(Path.Combine(componentsDir, "TitleBar.awaui"));
+        Assert.Contains("titlebar-controls", titleBar);
+        Assert.Contains("titlebar-menus", titleBar);
 
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);

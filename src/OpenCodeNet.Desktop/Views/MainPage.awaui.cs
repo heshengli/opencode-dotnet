@@ -13,7 +13,8 @@ public partial class MainPage
     {
         Vm = new MainViewModel(
             theme => ApplyTheme(theme),
-            () => Root?.Host?.Platform?.Clipboard);
+            () => Root?.Host?.Platform?.Clipboard,
+            () => Root?.Host?.TopLevel);
         App.MainVm = Vm;
         Vm.Initialize();
     }

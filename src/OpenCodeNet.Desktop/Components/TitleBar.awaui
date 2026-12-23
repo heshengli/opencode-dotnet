@@ -1,0 +1,51 @@
+<div class="titlebar">
+    <div class="titlebar-drag" @onpointerdown="Vm.TitleBarDrag">
+        <img class="titlebar-icon" src="Assets/opencodenet-icon.png" alt="OpenCodeNet" />
+        <text class="titlebar-name">OpenCodeNet</text>
+    </div>
+
+    <div class="titlebar-menus">
+        @for (var i = 0; i < Vm.MenuGroups.Count; i++)
+        {
+            var group = Vm.MenuGroups[i];
+            var idx = i;
+            <div @key="idx" class="@Vm.MenuButtonClass(idx)" @onclick="() => Vm.ToggleMenu(idx)">
+                @group.Label
+            </div>
+        }
+    </div>
+
+    <div class="titlebar-spacer" @onpointerdown="Vm.TitleBarDrag"></div>
+
+    <div class="titlebar-controls">
+        <text class="titlebar-btn" @onclick="Vm.WindowMinimize" title="最小化">─</text>
+        <text class="titlebar-btn" @onclick="Vm.WindowToggleMaximize" title="最大化">□</text>
+        <text class="titlebar-btn close" @onclick="Vm.WindowClose" title="关闭">✕</text>
+    </div>
+
+    @if (Vm.ActiveMenuIndex >= 0)
+    {
+        <div class="titlebar-menu-popup" style="@Vm.MenuPopupStyle">
+            @foreach (var item in Vm.ActiveMenuItems)
+            {
+                if (item.IsSeparator)
+                {
+                    <div @key="item" class="titlebar-menu-sep"></div>
+                }
+                else
+                {
+                    <div @key="item" class="titlebar-menu-item" @onclick="() => Vm.InvokeMenuItem(item)">
+                        <text class="titlebar-menu-label">@item.Label</text>
+                        @if (!string.IsNullOrEmpty(item.Gesture))
+                        {
+                            <text class="titlebar-menu-gesture">@item.Gesture</text>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</div>
+@code {
+    public MainViewModel Vm { get; set; } = default!;
+}

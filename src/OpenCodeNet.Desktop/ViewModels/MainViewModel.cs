@@ -143,11 +143,16 @@ public sealed class MainViewModel
 
     public readonly Action<string> _applyTheme;
     public readonly Func<AwAUI.Platform.Clipboard?> _clipboardProvider;
+    public readonly Func<AwAUI.UI.Window?> _windowProvider;
 
-    public MainViewModel(Action<string> applyTheme, Func<AwAUI.Platform.Clipboard?>? clipboardProvider = null)
+    public MainViewModel(
+        Action<string> applyTheme,
+        Func<AwAUI.Platform.Clipboard?>? clipboardProvider = null,
+        Func<AwAUI.UI.Window?>? windowProvider = null)
     {
         _applyTheme = applyTheme;
         _clipboardProvider = clipboardProvider ?? (() => null);
+        _windowProvider = windowProvider ?? (() => null);
         _coordinator = new SessionRunCoordinator(HandleRunRequestAsync);
         _status.Value = T("status.initializing");
     }
@@ -487,6 +492,44 @@ public sealed class MainViewModel
     public string SettingsTabLabel(string tab) => T("settings.tab." + tab);
 
     public string AboutVersion => Tf("about.version", AppVersion.Display);
+
+    // 自绘标题栏窗口控制（对齐 OpenCode 无系统边框一体化窗体）
+    public AwAUI.UI.Window? Window => _windowProvider();
+    private AwAUI.UI.Window? MainWindow => Window;
+    public void BeginDragMove() => Window?.BeginDragMove();
+    public void TitleBarDrag() { CloseMenu(); BeginDragMove(); }
+    public void WindowMinimize() { CloseMenu(); Window?.Minimize(); }
+    public void WindowToggleMaximize() { CloseMenu(); Window?.ToggleMaximize(); }
+    public void WindowClose() { CloseMenu(); Window?.Close(); }
+    public void ToggleDevTools() => App.Host?.EnableDevTools(new AwAUI.UI.UIDevToolsOptions());
+
+    // 自绘菜单栏状态
+    public readonly State<int> _activeMenu = new(-1);
+    public IReadOnlyList<MenuGroupSpec> MenuGroups { get; } = WindowMenu.BuildGroups();
+    public int ActiveMenuIndex => _activeMenu.Value;
+    public IReadOnlyList<MenuItemSpec> ActiveMenuItems =>
+        _activeMenu.Value >= 0 && _activeMenu.Value < MenuGroups.Count
+            ? MenuGroups[_activeMenu.Value].Items
+            : [];
+    public string MenuButtonClass(int index) =>
+        _activeMenu.Value == index ? "titlebar-menu-btn active" : "titlebar-menu-btn";
+    public string MenuPopupStyle
+    {
+        get
+        {
+            // 图标 20 + 名称(~78) + 间距 + 每个菜单项约 54px
+            var left = 128 + Math.Max(0, _activeMenu.Value) * 56;
+            return "left: " + left + "px;";
+        }
+    }
+    public bool IsMenuOpen(int index) => _activeMenu.Value == index;
+    public void ToggleMenu(int index) => _activeMenu.Value = _activeMenu.Value == index ? -1 : index;
+    public void CloseMenu() => _activeMenu.Value = -1;
+    public void InvokeMenuItem(MenuItemSpec item)
+    {
+        CloseMenu();
+        item.Click?.Invoke();
+    }
 
     /// <summary>设置导航项图标（统一单色几何符号，对齐 OpenCode desktop 设置页）。</summary>
     public string SettingsTabIcon(string tab) => tab switch
