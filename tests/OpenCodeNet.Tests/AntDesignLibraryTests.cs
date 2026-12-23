@@ -131,7 +131,8 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("titlebar-menus", titleBar);
         Assert.Contains("−", titleBar); // 细线最小化/最大化/关闭
         var titleBarCss = File.ReadAllText(Path.Combine(componentsDir, "TitleBar.awaui.css"));
-        Assert.Contains("padding-top: 8px", titleBarCss); // 图标垂直居中
+        Assert.Contains("text-align: center", titleBarCss); // 图标水平居中
+        Assert.Contains("padding-top: 10px", titleBarCss); // 图标垂直居中
 
         // 系统托盘：关闭隐藏窗体、托盘恢复、退出系统才真关闭
         var tray = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "SystemTray.cs"));
