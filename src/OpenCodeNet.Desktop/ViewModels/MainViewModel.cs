@@ -247,6 +247,7 @@ public sealed class MainViewModel
         _connectUseKey.Value = false;
         _providerKeyInput.Value = "";
         _deviceLoginStatus.Value = "";
+        CloseAccountMenu();
         _showConnectDialog.Value = true;
         ApplyTheme();
     }
@@ -737,6 +738,31 @@ public sealed class MainViewModel
     public OpenCodeAccount Account => _account.Value;
     public bool IsAccountConnected => _account.Value.IsConnected;
     public string AccountDisplayName => _account.Value.DisplayName;
+    /// <summary>账号头像首字（对齐 Trae 侧边栏底部账号入口）。</summary>
+    public string AccountAvatar => string.IsNullOrWhiteSpace(AccountDisplayName)
+        ? "O" : AccountDisplayName.Trim()[..1].ToUpperInvariant();
+    /// <summary>套餐标签：已登录 OAuth 为 Pro，API Key 为 API，匿名为免费。</summary>
+    public string AccountPlanLabel => _account.Value.Kind switch
+    {
+        "oauth" => "Pro+",
+        "key" => "API",
+        _ => T("account.free"),
+    };
+    public readonly State<bool> _showAccountMenu = new(false);
+    public bool ShowAccountMenu => _showAccountMenu.Value;
+    public void ToggleAccountMenu() { _showAccountMenu.Value = !_showAccountMenu.Value; if (_showAccountMenu.Value) ApplyTheme(); }
+    public void CloseAccountMenu() => _showAccountMenu.Value = false;
+    /// <summary>从账号菜单打开 OpenCode 账号连接/登录。</summary>
+    public void OpenAccountSettings()
+    {
+        CloseAccountMenu();
+        OpenConnectDialog("opencode");
+    }
+    public void ReportIssue()
+    {
+        CloseAccountMenu();
+        OpenUrl("https://github.com/anomalyco/opencode/issues");
+    }
     public string DeviceLoginStatus => _deviceLoginStatus.Value;
     public State<string> AccountKeyInput => _accountKeyInput;
     public IReadOnlyList<OpenCodeModelInfo> FreeModels => _freeModels.Value;
@@ -1233,7 +1259,7 @@ public sealed class MainViewModel
         ApplyOpenCodeAccount();
     }
 
-    public void DisconnectAccount() => _ = DisconnectAccountAsync();
+    public void DisconnectAccount() { CloseAccountMenu(); _ = DisconnectAccountAsync(); }
 
     /// <summary>刷新 OpenCode Free 公开模型目录。</summary>
     public void RefreshFreeModels() => _ = RefreshFreeModelsAsync();
@@ -1357,6 +1383,7 @@ public sealed class MainViewModel
 
     public void OpenSettings()
     {
+        CloseAccountMenu();
         _showSettings.Value = true;
         ApplyTheme();
     }

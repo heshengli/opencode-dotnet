@@ -2,7 +2,6 @@
 
 <div class="shell">
     <TitleBar Vm="Vm" />
-    <TopBar Vm="Vm" />
     <div class="body">
         <SidebarPanel Vm="Vm" />
         <div class="main">

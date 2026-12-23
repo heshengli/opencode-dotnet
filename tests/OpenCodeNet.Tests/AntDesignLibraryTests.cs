@@ -161,13 +161,23 @@ public sealed class AntDesignLibraryTests
 
         // 弹窗主题受控（打开弹窗后重应用主题）+ AntD 入口移到帮助菜单 + 画廊遮罩
         Assert.Contains("_showSettings.Value = true;\n        ApplyTheme();", vmTray);
-        var topBarSrc = File.ReadAllText(Path.Combine(componentsDir, "TopBar.awaui"));
-        Assert.DoesNotContain("OpenAntDesignGallery", topBarSrc);
         var menuSrc = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "WindowMenu.cs"));
         Assert.Contains("Ant Design 组件库", menuSrc);
         Assert.Contains("OpenAntDesignGallery", menuSrc);
         var galleryCss = File.ReadAllText(Path.Combine(componentsDir, "AntDesignGallery.awaui.css"));
         Assert.Contains(".antd-gallery-overlay", galleryCss);
+
+        // 移除顶部品牌 TopBar，入口迁至菜单；侧边栏 Trae 风格 + OpenCode 账号入口
+        Assert.False(File.Exists(Path.Combine(componentsDir, "TopBar.awaui")));
+        var mainPage = File.ReadAllText(Path.Combine(repoRoot, "src", "OpenCodeNet.Desktop", "Views", "MainPage.awaui"));
+        Assert.DoesNotContain("<TopBar", mainPage);
+        Assert.Contains("命令面板", menuSrc);
+        Assert.Contains("刷新会话", menuSrc);
+        var sidebar = File.ReadAllText(Path.Combine(componentsDir, "SidebarPanel.awaui"));
+        Assert.Contains("side-new-task", sidebar);
+        Assert.Contains("side-account-menu", sidebar);
+        Assert.Contains("OpenAccountSettings", sidebar);
+        Assert.Contains("AccountPlanLabel", vmTray);
 
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
@@ -194,8 +204,8 @@ public sealed class AntDesignLibraryTests
         var timelineSrc = File.ReadAllText(Path.Combine(componentsDir, "TimelineView.awaui"));
         Assert.Contains("OpenCodeNet", timelineSrc);
         Assert.Contains("Assets/opencodenet-icon.png", timelineSrc);
-        var topbar = File.ReadAllText(Path.Combine(componentsDir, "TopBar.awaui"));
-        Assert.Contains("Assets/opencodenet-icon.png", topbar);
+        var titleBarSrc = File.ReadAllText(Path.Combine(componentsDir, "TitleBar.awaui"));
+        Assert.Contains("Assets/opencodenet-icon.png", titleBarSrc);
         Assert.True(File.Exists(Path.Combine(componentsDir, "..", "Assets", "opencodenet-icon.png")));
 
         // 版本号单一来源：VERSION 三段式 vMAJOR.MINOR.PATCH

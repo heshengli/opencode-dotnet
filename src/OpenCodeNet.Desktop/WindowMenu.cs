@@ -46,6 +46,10 @@ public static class WindowMenu
         ]),
         new("查看(V)",
         [
+            Item("命令面板", () => Vm?.OpenSwitcher(), "Ctrl + K"),
+            Item("刷新会话", () => Vm?.RefreshSessions()),
+            Item("终端", () => Vm?.ToggleTerminal()),
+            Sep(),
             Item("全屏", () => Vm?.ToggleFullscreen(Vm.Window), "F11"),
             Sep(),
             Item("放大", () => Vm?.ZoomIn(), "Ctrl + ="),

@@ -1,17 +1,85 @@
 <div class="@Vm.SidebarClass">
+    <div class="side-head">
+        <text class="side-head-title">Agent</text>
+        <text class="side-head-icon" @onclick="Vm.OpenSwitcher" title="⌘K">⌕</text>
+    </div>
+
+    <div class="side-new-task" @onclick="Vm.NewSession">
+        <text class="side-new-plus">＋</text>
+        <text class="side-new-label">@Vm.T("action.newSession")</text>
+    </div>
+
+    <div class="side-quick">
+        <div class="side-quick-item" @onclick="Vm.OpenAccountSettings">
+            <text class="side-quick-icon">◎</text>
+            <text class="side-quick-label">@Vm.T("account.menu.connect")</text>
+        </div>
+        <div class="side-quick-item" @onclick="Vm.OpenIntegrations">
+            <text class="side-quick-icon">▦</text>
+            <text class="side-quick-label">@Vm.T("integrations.title")</text>
+        </div>
+        <div class="side-quick-item" @onclick="Vm.OpenSwitcher">
+            <text class="side-quick-icon">⌘</text>
+            <text class="side-quick-label">@Vm.T("action.switcher")</text>
+        </div>
+        <div class="side-quick-item" @onclick="Vm.ToggleTerminal">
+            <text class="side-quick-icon">▸</text>
+            <text class="side-quick-label">@Vm.T("action.terminal")</text>
+        </div>
+    </div>
+
     <SessionList Vm="Vm" />
-    <div class="side-footer">
-        <text class="side-label">@Vm.T("label.workspace")</text>
-        <text class="side-value">@Vm.Workspace</text>
-        <text class="side-label">@Vm.T("label.model")</text>
-        <text class="side-value">@Vm.Model</text>
-        <text class="side-label">@Vm.T("label.sessions")</text>
-        <text class="side-value">@Vm.SessionId</text>
-        @if (Vm.QueuedCount > 0)
+
+    <div class="side-account-wrap">
+        @if (Vm.ShowAccountMenu)
         {
-            <text class="side-label">@Vm.T("label.queue")</text>
-            <text class="side-value">@Vm.QueuedCount @Vm.T("label.pendingSuffix")</text>
+            <div class="side-account-menu">
+                <div class="side-account-menu-head">
+                    <div class="side-account-avatar large">@Vm.AccountAvatar</div>
+                    <div class="side-account-info">
+                        <text class="side-account-name">@Vm.AccountDisplayName</text>
+                        <text class="side-account-plan">@Vm.AccountPlanLabel</text>
+                    </div>
+                </div>
+                <div class="side-account-menu-sep"></div>
+                <div class="side-account-menu-item" @onclick="Vm.OpenAccountSettings">
+                    <text>@Vm.T("account.menu.myAccount")</text>
+                </div>
+                <div class="side-account-menu-item" @onclick="Vm.CycleLanguage">
+                    <text>@Vm.T("account.menu.language")</text>
+                    <text class="side-account-menu-hint">@Vm.LanguageLabel</text>
+                </div>
+                <div class="side-account-menu-item" @onclick="Vm.CycleTheme">
+                    <text>@Vm.T("account.menu.theme")</text>
+                    <text class="side-account-menu-hint">@Vm.ThemeLabel</text>
+                </div>
+                <div class="side-account-menu-item" @onclick="Vm.OpenSettings">
+                    <text>@Vm.T("account.menu.settings")</text>
+                    <text class="side-account-menu-hint">Ctrl+,</text>
+                </div>
+                <div class="side-account-menu-item" @onclick="Vm.ReportIssue">
+                    <text>@Vm.T("account.menu.reportIssue")</text>
+                </div>
+                <div class="side-account-menu-sep"></div>
+                @if (Vm.IsAccountConnected)
+                {
+                    <div class="side-account-menu-item danger" @onclick="Vm.DisconnectAccount">
+                        <text>@Vm.T("account.menu.disconnect")</text>
+                    </div>
+                }
+                else
+                {
+                    <div class="side-account-menu-item" @onclick="Vm.OpenAccountSettings">
+                        <text>@Vm.T("account.menu.connect")</text>
+                    </div>
+                }
+            </div>
         }
+        <div class="side-account" @onclick="Vm.ToggleAccountMenu">
+            <div class="side-account-avatar">@Vm.AccountAvatar</div>
+            <text class="side-account-name">@Vm.AccountDisplayName</text>
+            <text class="side-account-plan">@Vm.AccountPlanLabel</text>
+        </div>
     </div>
 </div>
 

@@ -3,29 +3,158 @@ width: 260px;
         min-width: 260px;
         display: flex;
         flex-direction: column;
-        border-right: 1px solid var(--aw-border, #e2e8f0);
-        background-color: var(--aw-surface, #ffffff);
+        border-right: 1px solid var(--aw-border, #303030);
+        background-color: var(--aw-surface, #252526);
 }
 
-.side-footer {
+.side-head {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px 6px 16px;
+}
+.side-head-title {
+font-size: 15px;
+        font-weight: 700;
+        color: var(--aw-text, #cccccc);
+}
+.side-head-icon {
+font-size: 16px;
+        color: var(--aw-text-muted, #9aa0a6);
+        cursor: pointer;
+}
+
+/* 新建任务大按钮（对齐 Trae） */
+.side-new-task {
+display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        margin: 4px 12px 8px 12px;
+        padding: 0 12px;
+        border-radius: 8px;
+        background-color: var(--aw-surface-subtle, #2d2d2d);
+        color: var(--aw-text, #cccccc);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+}
+.side-new-task:hover { background-color: var(--aw-control-hover, rgba(255,255,255,0.1)); }
+.side-new-plus { font-size: 15px; color: var(--aw-accent, #007acc); }
+
+/* 快捷入口 */
+.side-quick {
 display: flex;
         flex-direction: column;
-        gap: 3px;
-        padding: 14px 16px;
-        border-top: 1px solid var(--aw-border, #e2e8f0);
+        gap: 2px;
+        padding: 0 12px 10px 12px;
 }
+.side-quick-item {
+display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 7px;
+        color: var(--aw-text-muted, #9aa0a6);
+        font-size: 12px;
+        cursor: pointer;
+}
+.side-quick-item:hover {
+background-color: var(--aw-control-hover, rgba(255,255,255,0.08));
+        color: var(--aw-text, #cccccc);
+}
+.side-quick-icon { font-size: 13px; width: 16px; text-align: center; }
 
-.side-label {
+/* 底部账号入口（对齐 Trae） */
+.side-account-wrap {
+position: relative;
+        border-top: 1px solid var(--aw-border, #303030);
+        padding: 8px 12px;
+}
+.side-account {
+display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 8px;
+        border-radius: 8px;
+        cursor: pointer;
+}
+.side-account:hover { background-color: var(--aw-control-hover, rgba(255,255,255,0.08)); }
+.side-account-avatar {
+width: 26px;
+        height: 26px;
+        min-width: 26px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--aw-accent, #007acc);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+}
+.side-account-avatar.large { width: 34px; height: 34px; min-width: 34px; font-size: 14px; }
+.side-account-name {
+flex: 1;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--aw-text, #cccccc);
+        white-space: nowrap;
+        overflow: hidden;
+}
+.side-account-plan {
 font-size: 10px;
         font-weight: 700;
-        color: var(--aw-text-muted, #64748b);
+        color: #4ade80;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background-color: rgba(74, 222, 128, 0.14);
 }
 
-.side-value {
-margin-bottom: 6px;
-        font-size: 11px;
-        word-break: break-all;
+/* 账号弹出菜单（对齐 Trae 图5） */
+.side-account-menu {
+position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 50px;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid var(--aw-border, #424242);
+        background-color: var(--aw-surface, #252526);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 150;
 }
+.side-account-menu-head {
+display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px 10px 8px;
+}
+.side-account-info { display: flex; flex-direction: column; gap: 3px; }
+.side-account-menu-sep {
+height: 1px;
+        margin: 5px 4px;
+        background-color: var(--aw-border, #424242);
+}
+.side-account-menu-item {
+display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 6px;
+        color: var(--aw-text, #cccccc);
+        font-size: 12px;
+        cursor: pointer;
+}
+.side-account-menu-item:hover { background-color: var(--aw-control-hover, rgba(255,255,255,0.1)); }
+.side-account-menu-item.danger { color: #f87171; }
+.side-account-menu-hint { font-size: 10px; color: var(--aw-text-muted, #9aa0a6); }
 
 .sidebar-tabs {
 width: 200px;
