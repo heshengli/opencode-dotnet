@@ -410,7 +410,38 @@ public sealed class MainViewModel
         _ => "line line-system",
     };
 
-    public string BubbleRole(string role) => role == "user" ? "user" : "assistant";
+    public string BubbleRole(string role) => role switch
+    {
+        "user" => "user",
+        "tool" => "tool",
+        "system" => "system",
+        _ => "assistant",
+    };
+
+    /// <summary>助手消息角色标签（对齐 OpenCode 的 "Chat"）。</summary>
+    public string BubbleChatLabel => T("bubble.chat");
+    public string BubbleReferenceLabel => T("bubble.reference");
+    public string BubbleThinkingLabel => T("bubble.thinking");
+    public bool IsStreaming => _busy.Value && _streamingLineId is not null;
+
+    public bool IsLineStreaming(ChatLine line) =>
+        _busy.Value && _streamingLineId == line.Id && line.Blocks.Any(b => b.Kind == MarkdownBlockKind.Think);
+
+    public void CopyLine(ChatLine line) => _ = CopyTextToClipboard(line.Text);
+
+    private async Task CopyTextToClipboard(string text)
+    {
+        var clip = _clipboardProvider();
+        if (clip is null || !clip.IsSupported) return;
+        await clip.SetTextAsync(text);
+        _status.Value = T("status.copied");
+    }
+
+    public void RetryLast()
+    {
+        var lastUser = _lines.Value.LastOrDefault(l => l.Role == "user");
+        if (lastUser is not null) _draft.Value = lastUser.Text;
+    }
 
     public string BubbleMeta(string role) => role switch
     {
@@ -2112,11 +2143,13 @@ public sealed class MainViewModel
                         break;
                     case EventCatalog.ToolCallStarted:
                         _streamingLineId = null;
-                        AppendLine("tool", Tf("status.toolStart", GetString(payload, "name"), GetString(payload, "args")));
+                        var args = GetString(payload, "args");
+                        AppendLine("tool", Tf("status.toolStart", GetString(payload, "name"), args), Truncate(args, 600));
                         break;
                     case EventCatalog.ToolCallFinished:
                         _streamingLineId = null;
-                        AppendLine("tool", Tf("status.toolFinish", GetString(payload, "name"), GetBool(payload, "isError") ? T("status.errorTool") : T("status.doneTool"), GetString(payload, "output")));
+                        var output = GetString(payload, "output");
+                        AppendLine("tool", Tf("status.toolFinish", GetString(payload, "name"), GetBool(payload, "isError") ? T("status.errorTool") : T("status.doneTool"), output), output);
                         break;
                     case EventCatalog.ContextCompacted:
                         _streamingLineId = null;
@@ -2156,11 +2189,11 @@ public sealed class MainViewModel
                 break;
             case ToolCallStarted started:
                 _streamingLineId = null;
-                AppendLine("tool", Tf("status.toolStart", started.Name, ToolInputs.Truncate(started.ArgsJson, 180)));
+                AppendLine("tool", Tf("status.toolStart", started.Name, ToolInputs.Truncate(started.ArgsJson, 180)), ToolInputs.Truncate(started.ArgsJson, 600));
                 break;
             case ToolCallFinished finished:
                 _streamingLineId = null;
-                AppendLine("tool", Tf("status.toolFinish", finished.Name, finished.IsError ? T("status.errorTool") : T("status.doneTool"), finished.OutputPreview));
+                AppendLine("tool", Tf("status.toolFinish", finished.Name, finished.IsError ? T("status.errorTool") : T("status.doneTool"), finished.OutputPreview), finished.OutputPreview);
                 break;
             case ContextCompacted compacted:
                 _streamingLineId = null;
@@ -2227,11 +2260,13 @@ public sealed class MainViewModel
         _status.Value = T("status.cancelling");
     }
 
-    public void AppendLine(string role, string text)
+    public void AppendLine(string role, string text) => AppendLine(role, text, null);
+
+    public void AppendLine(string role, string text, string? detail)
     {
         _lines.Update(list => TrimLines(new List<ChatLine>(list)
         {
-            new(Guid.NewGuid().ToString("N"), role, text),
+            new(Guid.NewGuid().ToString("N"), role, text, detail),
         }));
     }
 

@@ -1,11 +1,10 @@
+/* 对齐 OpenCode：思考过程为无边框淡色折叠行，默认收起 */
 .ant-x-think {
 display: flex;
         flex-direction: column;
         gap: 6px;
-        padding: 10px 14px;
-        border-radius: var(--ant-border-radius-base);
-        border: 1px solid var(--ant-color-border-secondary);
-        background-color: var(--ant-color-bg-subtle);
+        padding: 2px 0;
+        background-color: transparent;
 }
 .ant-x-think-head {
 display: flex;
@@ -13,25 +12,33 @@ display: flex;
         gap: 6px;
         cursor: pointer;
         user-select: none;
-}
-.ant-x-think.collapsed {
-padding: 6px 12px;
-        background-color: transparent;
-        border-color: var(--ant-color-border-secondary);
+        padding: 2px 0;
 }
 .ant-x-think-chevron {
-font-size: 10px;
+font-size: 14px;
+        line-height: 1;
         color: var(--ant-color-text-tertiary, #94a3b8);
-        width: 10px;
+        width: 12px;
 }
-.ant-x-think-icon { color: var(--ant-color-primary); font-size: 13px; }
 .ant-x-think-title {
 font-size: var(--ant-font-size-sm);
-        font-weight: var(--ant-font-weight-strong);
-        color: var(--ant-color-text-secondary);
+        color: var(--ant-color-text-tertiary, #94a3b8);
+}
+.ant-x-think-head:hover .ant-x-think-title,
+.ant-x-think-head:hover .ant-x-think-chevron {
+color: var(--ant-color-text-secondary, #94a3b8);
+}
+.ant-x-think-streaming {
+font-size: var(--ant-font-size-sm);
+        font-style: italic;
+        color: var(--ant-color-text-tertiary, #94a3b8);
 }
 .ant-x-think-content {
 font-size: var(--ant-font-size-sm);
-        color: var(--ant-color-text-tertiary);
+        color: var(--ant-color-text-tertiary, #94a3b8);
         white-space: pre-wrap;
+        line-height: 1.6;
+        padding: 4px 0 4px 18px;
+        border-left: 1px solid var(--ant-color-border-secondary);
+        margin-left: 5px;
 }

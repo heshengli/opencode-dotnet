@@ -1,0 +1,17 @@
+<div class="ant-x-activity @(_expanded.Value ? "expanded" : "collapsed")">
+    <div class="ant-x-activity-head" @onclick="Toggle">
+        <text class="ant-x-activity-chevron">@Chevron</text>
+        <text class="ant-x-activity-title">@Title</text>
+    </div>
+    @if (_expanded.Value && !string.IsNullOrEmpty(Detail))
+    {
+        <text class="ant-x-activity-detail">@Detail</text>
+    }
+</div>
+@code {
+    private readonly State<bool> _expanded = new(false);
+    public string Title { get; set; } = "";
+    public string Detail { get; set; } = "";
+    public string Chevron => _expanded.Value ? "▾" : "›";
+    private void Toggle() => _expanded.Value = !_expanded.Value;
+}

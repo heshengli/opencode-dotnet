@@ -11,7 +11,7 @@ namespace OpenCodeNet.Desktop;
 /// </summary>
 public static class AppVersion
 {
-    private const string Fallback = "0.4.9";
+    private const string Fallback = "0.4.10";
 
     public static string Current { get; } = Load();
 

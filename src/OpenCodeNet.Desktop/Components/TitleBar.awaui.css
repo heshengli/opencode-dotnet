@@ -72,17 +72,21 @@ flex: 1;
 .titlebar-controls {
 display: flex;
         align-items: stretch;
+        gap: 2px;
         height: 100%;
+        padding-right: 6px;
 }
 
 .titlebar-btn {
 display: flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
+        width: 38px;
         height: 100%;
+        border-radius: 5px;
         color: var(--aw-text-muted, #9aa0a6);
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: 300;
         cursor: pointer;
 }
 
@@ -92,7 +96,7 @@ background-color: var(--aw-control-hover, rgba(127, 127, 127, 0.14));
 }
 
 .titlebar-btn.close:hover {
-background-color: #e81123;
+background-color: var(--ant-color-error, #e81123);
         color: #ffffff;
 }
 

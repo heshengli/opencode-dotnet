@@ -1,10 +1,13 @@
 <div class="@PanelClass">
     <div class="ant-x-think-head" @onclick="Toggle">
         <text class="ant-x-think-chevron">@Chevron</text>
-        <text class="ant-x-think-icon">◎</text>
-        <text class="ant-x-think-title">@Title · @Status</text>
+        <text class="ant-x-think-title">@Title</text>
+        @if (Streaming)
+        {
+            <text class="ant-x-think-streaming">@StreamingText</text>
+        }
     </div>
-    @if (_expanded.Value)
+    @if (_expanded.Value || Streaming)
     {
         <text class="ant-x-think-content">@Content</text>
     }
@@ -13,9 +16,10 @@
     /// <summary>默认折叠（对齐 OpenCode：思考过程收起，点击展开）。</summary>
     private readonly State<bool> _expanded = new(false);
     public string Title { get; set; } = "思考过程";
-    public string Status { get; set; } = "已完成";
     public string Content { get; set; } = "";
+    public bool Streaming { get; set; } = false;
+    public string StreamingText { get; set; } = "正在思考…";
     public string PanelClass => _expanded.Value ? "ant-x-think expanded" : "ant-x-think collapsed";
-    public string Chevron => _expanded.Value ? "▾" : "▸";
+    public string Chevron => _expanded.Value ? "▾" : "›";
     private void Toggle() => _expanded.Value = !_expanded.Value;
 }

@@ -4,31 +4,61 @@ display: flex;
         gap: 10px;
         padding: 6px 0;
 }
-.ant-x-bubble-user { flex-direction: row-reverse; }
-.ant-x-bubble-avatar {
-width: 28px;
-        height: 28px;
-        min-width: 28px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background-color: var(--ant-color-primary);
-        color: var(--ant-color-primary-text-solid);
-        font-size: 11px;
-        font-weight: var(--ant-font-weight-strong);
-}
-.ant-x-bubble-user .ant-x-bubble-avatar {
-background-color: var(--ant-color-fill);
-        color: var(--ant-color-text);
-}
+.ant-x-bubble-user { justify-content: flex-end; }
 .ant-x-bubble-body {
 display: flex;
         flex-direction: column;
         gap: 4px;
-        max-width: 82%;
+        max-width: 86%;
+        flex: 1;
 }
-.ant-x-bubble-user .ant-x-bubble-body { align-items: flex-end; }
+.ant-x-bubble-user .ant-x-bubble-body { align-items: flex-end; flex: none; max-width: 78%; }
+
+/* 用户消息：右对齐灰色圆角气泡 + 时间/操作栏（对齐 OpenCode） */
+.ant-x-user-bubble {
+padding: 10px 14px;
+        border-radius: 14px;
+        background-color: var(--ant-color-fill-secondary, rgba(127, 127, 127, 0.18));
+        color: var(--ant-color-text);
+        font-size: var(--ant-font-size);
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
+}
+.ant-x-user-meta {
+display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 4px;
+}
+.ant-x-user-time, .ant-x-user-act {
+font-size: 11px;
+        color: var(--ant-color-text-quaternary, #94a3b8);
+}
+.ant-x-user-act { cursor: pointer; }
+.ant-x-user-act:hover { color: var(--ant-color-text-secondary); }
+
+/* 助手消息：青色 Chat 图标 + 连续文本流 */
+.ant-x-chat-icon {
+width: 24px;
+        height: 24px;
+        min-width: 24px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--ant-color-primary, #1677ff);
+        color: var(--ant-color-primary-text-solid, #ffffff);
+        font-size: 12px;
+        margin-top: 2px;
+}
+.ant-x-chat-label {
+font-size: var(--ant-font-size-sm);
+        font-weight: var(--ant-font-weight-strong, 700);
+        color: var(--ant-color-text, #0f172a);
+        margin-bottom: 2px;
+}
+.ant-x-activity-wrap { width: 100%; }
 .ant-x-bubble-meta {
 font-size: var(--ant-font-size-sm);
         color: var(--ant-color-text-tertiary);

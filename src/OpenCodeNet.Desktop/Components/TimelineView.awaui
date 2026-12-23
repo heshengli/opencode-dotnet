@@ -20,8 +20,16 @@
                      MetaLabel="@Vm.BubbleMeta(line.Role)"
                      AvatarLabel="@Vm.BubbleAvatar(line.Role)"
                      Content="@line.Text"
+                     Detail="@(line.Detail ?? "")"
+                     Timestamp="@line.Timestamp"
+                     ChatLabel="@Vm.BubbleChatLabel"
+                     ThinkLabel="@Vm.BubbleThinkingLabel"
+                     Streaming="@Vm.IsLineStreaming(line)"
+                     StreamingLabel="@Vm.T("bubble.streaming")"
                      Blocks="@Vm.BubbleBlocks(line)"
-                     OnSpanClick="Vm.OnMarkdownSpanClick" />
+                     OnSpanClick="Vm.OnMarkdownSpanClick"
+                     OnCopy="() => Vm.CopyLine(line)"
+                     OnRetry="Vm.RetryLast" />
         }
     }
 </div>

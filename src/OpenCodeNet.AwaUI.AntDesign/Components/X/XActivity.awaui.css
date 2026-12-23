@@ -1,0 +1,40 @@
+/* 对齐 OpenCode：工具活动/参考内容为淡色可折叠摘要行 */
+.ant-x-activity {
+display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 2px 0;
+        background-color: transparent;
+}
+.ant-x-activity-head {
+display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        user-select: none;
+        padding: 2px 0;
+}
+.ant-x-activity-chevron {
+font-size: 14px;
+        line-height: 1;
+        color: var(--ant-color-text-tertiary, #94a3b8);
+        width: 12px;
+}
+.ant-x-activity-title {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary, #94a3b8);
+}
+.ant-x-activity-head:hover .ant-x-activity-title,
+.ant-x-activity-head:hover .ant-x-activity-chevron {
+color: var(--ant-color-text-secondary, #94a3b8);
+}
+.ant-x-activity-detail {
+font-size: var(--ant-font-size-sm);
+        color: var(--ant-color-text-tertiary, #94a3b8);
+        white-space: pre-wrap;
+        word-break: break-word;
+        padding: 4px 0 4px 18px;
+        border-left: 1px solid var(--ant-color-border-secondary);
+        margin-left: 5px;
+        font-family: var(--ant-font-family-code, monospace);
+}

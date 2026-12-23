@@ -18,9 +18,9 @@
     <div class="titlebar-spacer" @onpointerdown="Vm.TitleBarDrag"></div>
 
     <div class="titlebar-controls">
-        <text class="titlebar-btn" @onclick="Vm.WindowMinimize" title="最小化">─</text>
-        <text class="titlebar-btn" @onclick="Vm.WindowToggleMaximize" title="最大化">□</text>
-        <text class="titlebar-btn close" @onclick="Vm.WindowClose" title="关闭">✕</text>
+        <text class="titlebar-btn" @onclick="Vm.WindowMinimize" title="最小化">−</text>
+        <text class="titlebar-btn" @onclick="Vm.WindowToggleMaximize" title="最大化">▢</text>
+        <text class="titlebar-btn close" @onclick="Vm.WindowClose" title="关闭">×</text>
     </div>
 
     @if (Vm.ActiveMenuIndex >= 0)

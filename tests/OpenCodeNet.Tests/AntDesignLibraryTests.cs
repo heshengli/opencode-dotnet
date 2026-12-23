@@ -66,12 +66,12 @@ public sealed class AntDesignLibraryTests
             .Select(Path.GetFileNameWithoutExtension)
             .ToHashSet();
 
-        Assert.Equal(14, names.Count);
+        Assert.Equal(15, names.Count);
         foreach (var expected in new[]
         {
             "XBubble", "XConversations", "XWelcome", "XPrompts", "XThink", "XThoughtChain",
             "XSender", "XSuggestion", "XAttachments", "XActions", "XFileCard",
-            "XSources", "XNotification", "XCodeHighlighter",
+            "XSources", "XNotification", "XCodeHighlighter", "XActivity",
         })
         {
             Assert.Contains(expected, names);
@@ -143,8 +143,13 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("_expanded.Value", think);
         var bubble = File.ReadAllText(Path.Combine(xDir, "XBubble.awaui"));
         Assert.Contains("XThink", bubble);
+        Assert.Contains("XActivity", bubble);
+        Assert.Contains("ant-x-user-bubble", bubble);
+        Assert.Contains("ant-x-chat-icon", bubble);
         Assert.Contains("block.Spans", bubble);
         Assert.Contains("block.Language", bubble);
+        var activity = File.ReadAllText(Path.Combine(xDir, "XActivity.awaui"));
+        Assert.Contains("_expanded", activity);
 
         // 品牌图标与 OpenCodeNet 水印
         var timelineSrc = File.ReadAllText(Path.Combine(componentsDir, "TimelineView.awaui"));

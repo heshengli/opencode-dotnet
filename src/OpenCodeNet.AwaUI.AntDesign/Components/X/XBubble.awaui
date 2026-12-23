@@ -1,56 +1,80 @@
 <div class="@Class">
-    <div class="ant-x-bubble-avatar">@AvatarLabel</div>
-    <div class="ant-x-bubble-body">
-        <text class="ant-x-bubble-meta">@MetaLabel</text>
-        @if (Blocks is { Count: > 0 })
-        {
-            @foreach (var block in Blocks)
+    @if (Role == "user")
+    {
+        <div class="ant-x-bubble-body">
+            <div class="ant-x-user-bubble">@Content</div>
+            <div class="ant-x-user-meta">
+                <text class="ant-x-user-time">@Timestamp</text>
+                <text class="ant-x-user-act" @onclick="OnCopy">⧉</text>
+                <text class="ant-x-user-act" @onclick="OnRetry">↻</text>
+            </div>
+        </div>
+    }
+    else if (Role == "tool" || Role == "system")
+    {
+        <div class="ant-x-activity-wrap">
+            <XActivity Title="@Content" Detail="@Detail" />
+        </div>
+    }
+    else
+    {
+        <div class="ant-x-chat-icon">✦</div>
+        <div class="ant-x-bubble-body">
+            <text class="ant-x-chat-label">@ChatLabel</text>
+            @if (!string.IsNullOrEmpty(ReferenceLabel))
             {
-                if (block.Kind == "think")
+                <XActivity Title="@ReferenceLabel" Detail="@ReferenceDetail" />
+            }
+            @if (Blocks is { Count: > 0 })
+            {
+                @foreach (var block in Blocks)
                 {
-                    <XThink @key="block" Content="@block.Text" Title="思考过程" Status="已完成" />
-                }
-                else if (block.Kind == "hr")
-                {
-                    <div @key="block" class="ant-x-block-hr"></div>
-                }
-                else if (block.Kind == "code")
-                {
-                    <div @key="block" class="ant-x-block-code">
-                        @if (!string.IsNullOrEmpty(block.Language))
-                        {
-                            <div class="ant-x-code-lang">@block.Language</div>
-                        }
-                        <text class="ant-x-code-text">@block.Text</text>
-                    </div>
-                }
-                else
-                {
-                    <div @key="block" class="@BlockClass(block)" style="@IndentStyle(block)">
-                        @if (block.Kind == "task")
-                        {
-                            <text class="ant-x-md-check">@CheckMark(block.Checked)</text>
-                        }
-                        @if (block.Spans is { Count: > 0 })
-                        {
-                            @foreach (var span in block.Spans)
+                    if (block.Kind == "think")
+                    {
+                        <XThink @key="block" Content="@block.Text" Title="@ThinkLabel" Streaming="@Streaming" StreamingText="@StreamingLabel" />
+                    }
+                    else if (block.Kind == "hr")
+                    {
+                        <div @key="block" class="ant-x-block-hr"></div>
+                    }
+                    else if (block.Kind == "code")
+                    {
+                        <div @key="block" class="ant-x-block-code">
+                            @if (!string.IsNullOrEmpty(block.Language))
                             {
-                                <text @key="span" class="@SpanClass(span.Kind)" @onclick="() => OnLink(span)">@span.Text</text>
+                                <div class="ant-x-code-lang">@block.Language</div>
                             }
-                        }
-                        else
-                        {
-                            <text class="ant-x-md-plain">@block.Text</text>
-                        }
-                    </div>
+                            <text class="ant-x-code-text">@block.Text</text>
+                        </div>
+                    }
+                    else
+                    {
+                        <div @key="block" class="@BlockClass(block)" style="@IndentStyle(block)">
+                            @if (block.Kind == "task")
+                            {
+                                <text class="ant-x-md-check">@CheckMark(block.Checked)</text>
+                            }
+                            @if (block.Spans is { Count: > 0 })
+                            {
+                                @foreach (var span in block.Spans)
+                                {
+                                    <text @key="span" class="@SpanClass(span.Kind)" @onclick="() => OnLink(span)">@span.Text</text>
+                                }
+                            }
+                            else
+                            {
+                                <text class="ant-x-md-plain">@block.Text</text>
+                            }
+                        </div>
+                    }
                 }
             }
-        }
-        else
-        {
-            <div class="ant-x-bubble-content">@Content</div>
-        }
-    </div>
+            else
+            {
+                <div class="ant-x-bubble-content">@Content</div>
+            }
+        </div>
+    }
 </div>
 @code {
     public string Content { get; set; } = "";
@@ -58,8 +82,18 @@
     public string Variant { get; set; } = "filled";
     public string MetaLabel { get; set; } = "Assistant";
     public string AvatarLabel { get; set; } = "A";
+    public string ChatLabel { get; set; } = "Chat";
+    public string ReferenceLabel { get; set; } = "";
+    public string ReferenceDetail { get; set; } = "";
+    public string ThinkLabel { get; set; } = "思考过程";
+    public string StreamingLabel { get; set; } = "正在思考…";
+    public bool Streaming { get; set; } = false;
+    public string Timestamp { get; set; } = "";
+    public string Detail { get; set; } = "";
     public IReadOnlyList<XContentBlock>? Blocks { get; set; }
     public Action<XInlineSpan>? OnSpanClick { get; set; }
+    public Action? OnCopy { get; set; }
+    public Action? OnRetry { get; set; }
     public string Class => "ant-x-bubble ant-x-bubble-" + Role + " ant-x-bubble-" + Variant;
     public string BlockClass(XContentBlock block) =>
         "ant-x-bubble-content ant-x-block-" + block.Kind;

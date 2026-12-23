@@ -97,7 +97,7 @@
 
             <div class="antd-gallery-section">
                 <text class="antd-gallery-sec-title">思考过程 · Think / ThoughtChain</text>
-                <XThink Title="思考过程" Status="已完成" Content="先扫描项目结构，再定位入口文件，最后总结模块职责。" />
+                <XThink Title="思考过程" Content="先扫描项目结构，再定位入口文件，最后总结模块职责。" />
                 <XThoughtChain Steps="@(new[] { "扫描目录", "读取入口", "生成总结" })" />
             </div>
 
