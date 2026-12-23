@@ -83,6 +83,8 @@ namespace OpenCodeNet.Desktop
             ws = string.IsNullOrWhiteSpace(ws) ? Environment.CurrentDirectory : Path.GetFullPath(ws);
             options.Theme = DesktopSettingsStore.Load(ws).Theme == "dark"
                 ? WindowTheme.Dark : WindowTheme.Light;
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "opencodenet-icon-64.png");
+            if (File.Exists(iconPath)) options.Icon = AwAUI.Imaging.ImageDecoder.Load(iconPath);
         }
     }
 }

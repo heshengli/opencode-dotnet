@@ -19,14 +19,8 @@ display: flex;
 .brand-mark {
 width: 42px;
         height: 42px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
         border-radius: 12px;
-        color: #ffffff;
-        background-color: #4f46e5;
-        font-size: 13px;
-        font-weight: 700;
+        object-fit: contain;
 }
 
 .brand-text {

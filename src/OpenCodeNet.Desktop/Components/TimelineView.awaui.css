@@ -18,12 +18,25 @@ position: relative;
 }
 
 .welcome-watermark {
-font-size: 96px;
+font-size: 76px;
         font-weight: 900;
-        letter-spacing: 12px;
+        letter-spacing: 8px;
         color: var(--ant-color-fill-quaternary, rgba(255, 255, 255, 0.04));
         user-select: none;
         pointer-events: none;
         line-height: 1;
         margin-bottom: 8px;
+}
+
+.welcome-logo {
+width: 56px;
+        height: 56px;
+        margin-bottom: 4px;
+}
+
+.welcome-logo img {
+width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        object-fit: contain;
 }

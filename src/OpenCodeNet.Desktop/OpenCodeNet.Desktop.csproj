@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../OpenCodeNet.AwaUI.AntDesign/OpenCodeNet.AwaUI.AntDesign.csproj" />
     <ProjectReference Include="../OpenCodeNet.Core/OpenCodeNet.Core.csproj" />
     <ProjectReference Include="../OpenCodeNet.Client/OpenCodeNet.Client.csproj" />

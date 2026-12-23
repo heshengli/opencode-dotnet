@@ -1,6 +1,6 @@
 <div class="topbar">
         <div class="brand">
-            <text class="brand-mark">OCN</text>
+            <img class="brand-mark" src="Assets/opencodenet-icon.png" alt="OpenCodeNet" />
             <div class="brand-text">
                 <text class="brand-title">OpenCodeNet</text>
                 <text class="brand-subtitle">@Vm.T("app.subtitle")</text>

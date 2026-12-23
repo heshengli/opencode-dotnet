@@ -4,7 +4,8 @@
     @if (Vm.Lines.Count == 0)
     {
         <div class="welcome-stage">
-            <text class="welcome-watermark">OPENCODE</text>
+            <text class="welcome-watermark">OpenCodeNet</text>
+            <div class="welcome-logo"><img src="Assets/opencodenet-icon.png" alt="OpenCodeNet" /></div>
             <XWelcome Title="@Vm.T("welcome.title")" Description="@Vm.T("welcome.hint2")" />
             <XPrompts Title="@Vm.WelcomePromptsTitle" Items="@Vm.WelcomePrompts" />
         </div>

@@ -137,6 +137,14 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("XThink", bubble);
         Assert.Contains("block.Spans", bubble);
         Assert.Contains("block.Language", bubble);
+
+        // 品牌图标与 OpenCodeNet 水印
+        var timelineSrc = File.ReadAllText(Path.Combine(componentsDir, "TimelineView.awaui"));
+        Assert.Contains("OpenCodeNet", timelineSrc);
+        Assert.Contains("Assets/opencodenet-icon.png", timelineSrc);
+        var topbar = File.ReadAllText(Path.Combine(componentsDir, "TopBar.awaui"));
+        Assert.Contains("Assets/opencodenet-icon.png", topbar);
+        Assert.True(File.Exists(Path.Combine(componentsDir, "..", "Assets", "opencodenet-icon.png")));
     }
 
     [Fact]
