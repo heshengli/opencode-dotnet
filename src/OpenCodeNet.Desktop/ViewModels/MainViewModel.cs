@@ -119,7 +119,6 @@ public sealed class MainViewModel
     public readonly State<string> _newSessionLocation = new("current-project");
     public readonly State<string> _worktree = new("default");
     public readonly State<bool> _autoAcceptPermissions = new(false);
-    public readonly State<bool> _showAgents = new(true);
     public readonly State<string> _followUp = new("steer");
     public readonly State<bool> _serverMode = new(false);
     public readonly State<string> _serverUrl = new("http://127.0.0.1:4096");
@@ -200,7 +199,6 @@ public sealed class MainViewModel
     public string NewSessionLocation => _newSessionLocation.Value;
     public string Worktree => _worktree.Value;
     public bool AutoAcceptPermissions => _autoAcceptPermissions.Value;
-    public bool ShowAgents => _showAgents.Value;
     public string FollowUp => _followUp.Value;
     public bool ServerMode => _serverMode.Value;
     public State<string> ServerUrl => _serverUrl;
@@ -394,9 +392,6 @@ public sealed class MainViewModel
         : $"BUILD · {T("label.writable")}";
 
     public string SendLabel => _busy.Value ? T("action.running") : T("action.send");
-
-    public string ModeClass(AgentKind kind) =>
-        _mode.Value == kind ? "mode-btn mode-selected" : "mode-btn";
 
     public string ModeShort(AgentKind kind) => kind == AgentKind.Plan ? "PLAN" : "BUILD";
 
@@ -949,7 +944,6 @@ public sealed class MainViewModel
         _newSessionLocation.Value = _settings.NewSessionLocation;
         _worktree.Value = _settings.Worktree;
         _autoAcceptPermissions.Value = _settings.AutoAcceptPermissions;
-        _showAgents.Value = _settings.ShowAgents;
         _followUp.Value = _settings.FollowUpBehavior;
         _serverMode.Value = _settings.ServerMode;
         _serverUrl.Value = _settings.ServerUrl;
@@ -984,7 +978,6 @@ public sealed class MainViewModel
         _settings.NewSessionLocation = _newSessionLocation.Value;
         _settings.Worktree = _worktree.Value;
         _settings.AutoAcceptPermissions = _autoAcceptPermissions.Value;
-        _settings.ShowAgents = _showAgents.Value;
         _settings.FollowUpBehavior = _followUp.Value;
         _settings.ServerMode = _serverMode.Value;
         _settings.ServerUrl = _serverUrl.Value;
@@ -1555,12 +1548,6 @@ public sealed class MainViewModel
     public void ToggleAutoAccept()
     {
         _autoAcceptPermissions.Value = !_autoAcceptPermissions.Value;
-        SaveSettings();
-    }
-
-    public void ToggleShowAgents()
-    {
-        _showAgents.Value = !_showAgents.Value;
         SaveSettings();
     }
 

@@ -70,14 +70,6 @@
 
         <div class="setting-row">
             <div class="setting-copy">
-                <text class="setting-name">@Vm.T("settings.showAgents")</text>
-                <text class="setting-desc">@Vm.T("settings.showAgentsDesc")</text>
-            </div>
-            <Button Class="@Vm.ToggleClass(Vm.ShowAgents)" @onclick="Vm.ToggleShowAgents">@Vm.ToggleLabel(Vm.ShowAgents)</Button>
-        </div>
-
-        <div class="setting-row">
-            <div class="setting-copy">
                 <text class="setting-name">@Vm.T("settings.followUp")</text>
                 <text class="setting-desc">@Vm.T("settings.followUpDesc")</text>
             </div>
