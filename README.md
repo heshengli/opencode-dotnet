@@ -84,7 +84,7 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 设置页导航对齐 OpenCode：左侧改为无边框图标+文字列表（选中浅色高亮），带搜索图标输入框；去掉 AntButton 默认凸起的边框样式。
 - 完整富文本 Markdown 渲染（对齐 OpenCode）：行内粗体/斜体/行内代码/删除线/可点击链接/图片，块级标题(1-6)/有序与无序列表/任务列表/带语言标签代码块/引用/表格/水平线；`<think>` 思考过程默认折叠、点击展开；连续文本流无逐块边框。
 - 工具栏精简：移除顶部 BUILD/PLAN 切换（模式改由输入框 `Build▾`、`/mode` 命令与命令面板控制），去掉无效的「显示智能体」偏好开关。
-- 品牌图标与命名：欢迎页水印「OpenCodeNet」，原创图标 `Assets/opencodenet-icon.png`（紫蓝渐变圆角方块 + 抽象「N」光带 + 右上角发光智能节点，4× 超采样抗锯齿），用于窗口图标、顶部品牌与欢迎页。
+- 品牌图标与命名：欢迎页水印「OpenCodeNet」，图标 `Assets/opencodenet-icon.png`（`.OCN` 字标：紫蓝渐变圆角方块 + 青蓝圆点「.」代表 .NET + 白色「OCN」代表 OpenCodeNet，4× 超采样抗锯齿），用于窗口图标、顶部品牌与欢迎页。
 - 偏好设置补全为 5 组 27 项通用偏好（字体大小/侧栏排序/减少动效/代码块换行/时间戳/音效/托盘等），字号与减少动效实时生效，其余原子持久化。
 - 顶部“偏好设置”打开仿 OpenCode 设置页：左侧 14 个分类导航，右侧“常规”设置卡片；配置写入 `.opencode-net/desktop-settings.json`。
 - “提供商”页提供 OpenAI/DeepSeek/Qwen/GLM/Moonshot/Ollama/vLLM/Fake/**OpenCode Free**/自定义预设；“模型”页可编辑 Base URL、模型名、API Key 环境变量、Temperature、MaxSteps，并支持测试连接/保存并应用。
