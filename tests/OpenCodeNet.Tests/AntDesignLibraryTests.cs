@@ -145,6 +145,14 @@ public sealed class AntDesignLibraryTests
         var topbar = File.ReadAllText(Path.Combine(componentsDir, "TopBar.awaui"));
         Assert.Contains("Assets/opencodenet-icon.png", topbar);
         Assert.True(File.Exists(Path.Combine(componentsDir, "..", "Assets", "opencodenet-icon.png")));
+
+        // 版本号单一来源：VERSION 三段式 vMAJOR.MINOR.PATCH
+        var versionFile = Path.Combine(repoRoot, "VERSION");
+        Assert.True(File.Exists(versionFile));
+        var version = File.ReadAllText(versionFile).Trim();
+        Assert.Matches(@"^\d+\.\d+\.\d+$", version);
+        var readme = File.ReadAllText(Path.Combine(repoRoot, "README.md"));
+        Assert.Contains("v" + version, readme);
     }
 
     [Fact]

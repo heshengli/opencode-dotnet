@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <None Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\VERSION" LogicalName="OpenCodeNet.Desktop.VERSION" />
   </ItemGroup>
 
   <ItemGroup>

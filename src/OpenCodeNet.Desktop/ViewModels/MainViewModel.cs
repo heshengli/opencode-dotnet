@@ -486,6 +486,8 @@ public sealed class MainViewModel
 
     public string SettingsTabLabel(string tab) => T("settings.tab." + tab);
 
+    public string AboutVersion => Tf("about.version", AppVersion.Display);
+
     /// <summary>设置导航项图标（统一单色几何符号，对齐 OpenCode desktop 设置页）。</summary>
     public string SettingsTabIcon(string tab) => tab switch
     {
