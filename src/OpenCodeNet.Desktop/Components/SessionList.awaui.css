@@ -25,7 +25,7 @@ font-size: 11px;
 flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 1px;
         padding: 0 10px 10px 10px;
         overflow-y: auto;
         scrollbar-width: thin;
@@ -51,45 +51,36 @@ font-size: 11px;
         color: var(--aw-text-muted, #64748b);
 }
 
-/* 无边框会话列表（对齐 OpenCode）；选中项浅色高亮 */
+/* 简洁单行会话列表（对齐 Trae）：📌 + 标题 + ⋮，选中项浅色高亮 */
 .session-item {
 display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-        padding: 7px 12px;
-        border-radius: 8px;
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+        height: 34px;
+        padding: 0 8px 0 12px;
+        border-radius: 7px;
         border: none;
         background-color: transparent;
-        cursor: pointer;
 }
-.session-item .session-mode,
-.session-item .session-title,
-.session-item .session-meta { line-height: 1.5; }
-
 .session-item:hover {
 background-color: var(--aw-control-hover, rgba(127, 127, 127, 0.08));
 }
-
 .session-item.active {
 background-color: var(--aw-accent-soft, rgba(79, 70, 229, 0.14));
 }
 
-.session-item.active .session-title { color: var(--aw-accent-text, #ffffff); }
-
 .session-row {
-display: flex;
+flex: 1;
+        display: flex;
         align-items: center;
         gap: 6px;
+        height: 100%;
         cursor: pointer;
+        overflow: hidden;
 }
 .session-pin { font-size: 10px; }
-.session-meta-row {
-display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-}
+.session-item .session-title { line-height: 1.5; }
 
 .session-mode {
 font-size: 10px;
@@ -98,8 +89,11 @@ font-size: 10px;
 }
 
 .session-title {
-font-size: 13px;
-        font-weight: 600;
+font-size: 12px;
+        font-weight: 500;
+        color: var(--aw-text, #cccccc);
+        white-space: nowrap;
+        overflow: hidden;
 }
 
 .session-meta {

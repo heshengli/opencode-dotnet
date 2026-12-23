@@ -200,6 +200,13 @@ public sealed class AntDesignLibraryTests
         Assert.Contains("OpenDeviceBrowser", connectDlg);
         Assert.Contains("CopyDeviceVerify", connectDlg);
 
+        // 终端关闭按钮 + 简洁单行会话列表
+        var terminal = File.ReadAllText(Path.Combine(componentsDir, "TerminalPanel.awaui"));
+        Assert.Contains("terminal-close", terminal);
+        Assert.Contains("Vm.ToggleTerminal", terminal);
+        Assert.DoesNotContain("session-mode", sessionListSrc);
+        Assert.DoesNotContain("session-meta", sessionListSrc);
+
         var settingsOverlay = File.ReadAllText(Path.Combine(componentsDir, "SettingsOverlay.awaui"));
         Assert.Contains("settings-nav-icon", settingsOverlay);
         Assert.Contains("SettingsTabIcon", settingsOverlay);

@@ -52,6 +52,27 @@ font-size: 12px;
         font-weight: 700;
 }
 
+.terminal-head-actions {
+display: flex;
+        align-items: center;
+        gap: 6px;
+}
+.terminal-close {
+display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        color: #94a3b8;
+        font-size: 13px;
+        cursor: pointer;
+}
+.terminal-close:hover {
+background-color: rgba(248, 113, 113, 0.16);
+        color: #fca5a5;
+}
+
 .terminal-hint {
 flex: 1;
         font-size: 10px;

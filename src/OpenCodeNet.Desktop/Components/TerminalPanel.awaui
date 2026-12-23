@@ -6,7 +6,10 @@
         {
             <text class="terminal-running">● @Vm.T("terminal.runActive")</text>
         }
-        <Button Class="ghost" @onclick="Vm.ClearTerminal">@Vm.T("terminal.clear")</Button>
+        <div class="terminal-head-actions">
+            <Button Class="ghost" @onclick="Vm.ClearTerminal">@Vm.T("terminal.clear")</Button>
+            <text class="terminal-close" @onclick="Vm.ToggleTerminal" title="@Vm.T("terminal.close")">✕</text>
+        </div>
     </div>
 
     <div class="terminal-output">
