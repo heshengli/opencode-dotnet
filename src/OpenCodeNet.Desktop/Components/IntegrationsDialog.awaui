@@ -1,7 +1,7 @@
 @if (Vm.ShowIntegrations)
 {
-    <div class="integrations-overlay" @onclick="Vm.CloseIntegrations">
-        <div class="integrations-dialog" @onclick="Vm.Noop">
+    <div class="integrations-overlay">
+        <div class="integrations-dialog">
             <div class="integrations-head">
                 <div class="integrations-copy">
                     <text class="integrations-title">@Vm.T("integrations.title")</text>
@@ -9,7 +9,7 @@
                 </div>
                 <text class="integrations-close" @onclick="Vm.CloseIntegrations">×</text>
             </div>
-            <input class="integrations-search" @bind="Vm.IntegrationSearch" placeholder="@Vm.T("settings.search")" />
+            <input class="integrations-search" @bind="Vm.IntegrationSearch" placeholder="@Vm.T("integrations.search")" />
             <div class="integrations-scroll">
                 @foreach (var name in Vm.FilteredIntegrations)
                 {

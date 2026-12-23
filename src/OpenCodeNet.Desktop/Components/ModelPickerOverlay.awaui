@@ -1,8 +1,11 @@
 @if (Vm.ShowModelPicker)
 {
-    <div class="model-picker-overlay" @onclick="Vm.CloseModelPicker">
-        <div class="model-picker" @onclick="Vm.Noop">
-            <input class="picker-search" @bind="Vm.ModelSearch" placeholder="@Vm.T("picker.search")" />
+    <div class="model-picker-overlay">
+        <div class="model-picker">
+            <div class="picker-search-row">
+                <input class="picker-search" @bind="Vm.ModelSearch" placeholder="@Vm.T("picker.search")" />
+                <text class="picker-close" @onclick="Vm.CloseModelPicker">×</text>
+            </div>
 
             <div class="picker-group-label">@Vm.T("picker.favorites")</div>
             <div class="picker-item" @onclick="Vm.SelectAutoModel">

@@ -1,7 +1,7 @@
 @if (Vm.ShowSwitcher)
 {
-    <div class="switcher-overlay" @onclick="Vm.CloseSwitcher">
-        <div class="switcher-window" @onclick="Vm.Noop">
+    <div class="switcher-overlay">
+        <div class="switcher-window">
             <div class="switcher-search-row">
                 <input class="switcher-input"
                        @bind="Vm.SwitcherQuery"
