@@ -1118,7 +1118,10 @@ public sealed class MainViewModel
         _account.Value = _accountStore.Load();
         _freeModels.Value = ProviderCatalog.FreeModels().ToList();
         if (_account.Value.IsConnected)
+        {
+            if (_account.Value.NeedsRefresh) _ = RefreshAccountTokenAsync();
             _ = RefreshFreeModelsAsync();
+        }
         RefreshPermissionRules();
         LoadSettings();
         _ = InitializeRunStoreAsync(workspace);
@@ -1519,6 +1522,22 @@ public sealed class MainViewModel
         var models = await _openCodeClient.FetchModelsAsync();
         _freeModels.Value = models.ToList();
         _deviceLoginStatus.Value = Tf("account.modelsLoaded", models.Count);
+    }
+
+    /// <summary>自动刷新过期的 OAuth 令牌并持久化（对齐 origin/dev oauth 续期）。</summary>
+    public async Task RefreshAccountTokenAsync()
+    {
+        if (_openCodeClient is null || _accountStore is null || !_account.Value.NeedsRefresh) return;
+        var refreshed = await _openCodeClient.RefreshTokenAsync(_account.Value);
+        if (refreshed is not null)
+        {
+            _accountStore.Save(refreshed);
+            _account.Value = refreshed;
+        }
+        else
+        {
+            _status.Value = T("account.refreshFailed");
+        }
     }
 
     private void ApplyOpenCodeAccount()

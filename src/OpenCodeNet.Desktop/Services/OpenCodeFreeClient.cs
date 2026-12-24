@@ -182,6 +182,48 @@ public sealed class OpenCodeFreeClient
         return account;
     }
 
+    /// <summary>刷新 OAuth 访问令牌（对齐 origin/dev oauth 自动续期）。返回 null 表示刷新失败。</summary>
+    public async Task<OpenCodeAccount?> RefreshTokenAsync(OpenCodeAccount account, CancellationToken ct = default)
+    {
+        if (account.Kind != "oauth" || string.IsNullOrEmpty(account.RefreshToken)) return null;
+        try
+        {
+            var body = JsonSerializer.Serialize(new
+            {
+                grant_type = "refresh_token",
+                refresh_token = account.RefreshToken,
+                client_id = ClientId,
+            });
+            using var req = new HttpRequestMessage(HttpMethod.Post, ConsoleServer + "/auth/oauth/token")
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            };
+            using var res = await _http.SendAsync(req, ct);
+            if (!res.IsSuccessStatusCode) return null;
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+            var root = doc.RootElement;
+            var token = root.TryGetProperty("access_token", out var t) ? t.GetString() : null;
+            if (string.IsNullOrWhiteSpace(token)) return null;
+            var refreshed = new OpenCodeAccount
+            {
+                Kind = "oauth",
+                AccessToken = token,
+                RefreshToken = root.TryGetProperty("refresh_token", out var r) ? r.GetString() : account.RefreshToken,
+                Email = account.Email,
+                OrgId = account.OrgId,
+                OrgName = account.OrgName,
+                ConnectedAt = account.ConnectedAt,
+                ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(
+                    root.TryGetProperty("expires_in", out var e) && e.TryGetInt32(out var sec) ? sec : 3600),
+            };
+            return refreshed;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>撤销 OAuth 令牌。</summary>
     public async Task RevokeAsync(OpenCodeAccount account, CancellationToken ct = default)
     {

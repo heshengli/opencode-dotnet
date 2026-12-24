@@ -24,6 +24,11 @@ public sealed record OpenCodeAccount
     [JsonIgnore]
     public bool IsConnected => Kind is "oauth" or "key";
 
+    /// <summary>OAuth 令牌是否临近过期，需自动刷新（提前 5 分钟）。</summary>
+    [JsonIgnore]
+    public bool NeedsRefresh => Kind == "oauth" && !string.IsNullOrEmpty(RefreshToken)
+        && ExpiresAt is { } exp && exp <= DateTimeOffset.UtcNow.AddMinutes(5);
+
     /// <summary>用于推理请求的 Bearer token；未登录时返回 OpenCode 免费模式的匿名 "public"。</summary>
     [JsonIgnore]
     public string EffectiveToken => Kind switch
