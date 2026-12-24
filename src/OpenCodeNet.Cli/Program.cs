@@ -37,6 +37,11 @@ if (args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal))
     if (subcommand is "permission")
         return await RunPermissionCommandAsync(args[1..], workspace);
 
+    // 对齐 origin/dev 的扩展命令（config/auth/mcp/plugin/session/automation/worktree/debug）
+    var ext = await OpenCodeNet.Cli.Commands.ExtendedCommands.ExecuteAsync(
+        subcommand, args[1..], workspace, Console.Out, Console.Error);
+    if (ext >= 0) return ext;
+
     if (subcommand is "session" or "sessions" or "models" or "agents" or "status" or "debug")
         return await RunSubCommandAsync(subcommand, args[1..], workspace);
 }

@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\OpenCodeNet.Cli\OpenCodeNet.Cli.csproj" />
     <ProjectReference Include="..\..\src\OpenCodeNet.Core\OpenCodeNet.Core.csproj" />
     <ProjectReference Include="..\..\src\OpenCodeNet.Desktop\OpenCodeNet.Desktop.csproj" />
     <ProjectReference Include="..\..\src\OpenCodeNet.Persistence\OpenCodeNet.Persistence.csproj" />
