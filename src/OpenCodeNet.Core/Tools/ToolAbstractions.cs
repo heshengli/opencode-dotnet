@@ -108,6 +108,7 @@ public static class ToolInputs
             "filediff" => $"{Pick("path1")} vs {Pick("path2")}",
             "skill" => Pick("id"),
             "websearch" or "webfetch" => Pick("query") ?? Pick("url"),
+            "generate_image" or "generate_video" => Pick("model") ?? Truncate(Pick("prompt") ?? "", 120),
             "todowrite" => "todos",
             _ => null,
         };

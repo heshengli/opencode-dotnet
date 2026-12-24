@@ -2,6 +2,7 @@ using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Chat;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Loop;
+using OpenCodeNet.Core.Media;
 using OpenCodeNet.Core.Protocol;
 using OpenCodeNet.Core.Permissions;
 using OpenCodeNet.Core.Providers;
@@ -18,11 +19,13 @@ public sealed class ServerAgentRunner
 {
     private readonly ServerWorkspace _workspace;
     private readonly ServerEventBus _bus;
+    private readonly MediaJobRegistry? _mediaJobs;
 
-    public ServerAgentRunner(ServerWorkspace workspace, ServerEventBus bus)
+    public ServerAgentRunner(ServerWorkspace workspace, ServerEventBus bus, MediaJobRegistry? mediaJobs = null)
     {
         _workspace = workspace;
         _bus = bus;
+        _mediaJobs = mediaJobs;
     }
 
     public async Task<AgentRunResult> RunAsync(
@@ -59,7 +62,8 @@ public sealed class ServerAgentRunner
             config.Permission,
             new PermissionRuleStore(_workspace.Root).List());
         var options = new AgentLoopOptions { MaxSteps = config.MaxSteps ?? 30 };
-        var loop = new AgentLoop(model, tools, permissions, _workspace.Root, options);
+        var mediaServices = MediaToolServices.CreateProvider(jobs: _mediaJobs, workspace: _workspace.Root);
+        var loop = new AgentLoop(model, tools, permissions, _workspace.Root, options, mediaServices);
         var prompt = PromptBuilder.Build(kind, _workspace.Root, ConfigLoader.LoadAgentsMd(_workspace.Root), OpenCodeNet.Core.Codemode.CodeModeToolBridge.RenderInstructions(tools, _workspace.Root, kind.ToString().ToLowerInvariant(), session.Id));
 
         session.Model = modelName;

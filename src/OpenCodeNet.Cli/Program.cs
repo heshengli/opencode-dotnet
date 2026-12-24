@@ -37,6 +37,12 @@ if (args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal))
     if (subcommand is "codemode")
         return await OpenCodeNet.Cli.Commands.CodeModeCommand.ExecuteAsync(args[1..], workspace, Console.Out, Console.Error);
 
+    if (subcommand is "generate")
+        return await OpenCodeNet.Cli.Commands.GenerateCommand.ExecuteAsync(args[1..], workspace, Console.Out, Console.Error);
+
+    if (subcommand is "mini")
+        return await OpenCodeNet.Cli.Commands.MiniCommand.ExecuteAsync(args[1..], workspace, Console.Out, Console.Error);
+
     // 企业身份联合 / GitHub Copilot / ACP（对齐 origin/dev）
     var ent = await OpenCodeNet.Cli.Commands.EnterpriseCommands.ExecuteAsync(
         subcommand, args[1..], workspace, Console.Out, Console.Error);
@@ -821,6 +827,9 @@ void PrintHelpText()
       debug recovery [db] [--session s] [--json]  跨进程崩溃恢复演练
       debug archive [db] [--session s] [--keep n] 归档旧 run 事件
       debug compact [db] [--session s] [--keep n] 快照压缩并验证重放
+      mini [-c] [-s id] [--fork] [--replay|--no-replay] [--replay-limit N] [-m p/m] [-p text]
+                                      极简交互界面（对齐 origin/dev mini）
+      generate image|video|models|jobs  媒体生成（后台 Job + 通知）
       serve [url]                     启动本地 HTTP 服务，默认 http://127.0.0.1:4096
       api info|agents|models|sessions|stats|paths   通过 Client SDK 调用服务
       codegen events [--input f] [--output f] [--check]  从 schema 生成并检查代码差异

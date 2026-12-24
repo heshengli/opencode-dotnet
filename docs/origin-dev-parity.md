@@ -29,7 +29,7 @@
 | automation | ✅ | `Core/Tools/AutomationTools.cs` |
 | artifact | ✅ | `Core/Tools/ArtifactTool.cs` |
 | mcp-resource / mcp-events | 🟡 | `Core/Mcp/McpClientManager.cs` |
-| image-generate / video-generate | ⬜ | 需外部媒体模型 API |
+| image-generate / video-generate | ✅ | `Core/Tools/MediaGenerateTools.cs`（`generate_image`/`generate_video` 后台 Job + `<background-result>` 通知）+ `Core/Media/*`（模型解析/MIME 检测/路径规则/OpenAI 兼容生成器） |
 | codemode-agents / codemode-worker | 🟡 | Code Mode 沙箱已就绪，`agent()` 子代理全局扩展待补 |
 | cross-session / machine / opencode / media-model | ⬜ | 多实例/管理面，依赖完整 Server |
 
@@ -52,6 +52,7 @@
 | Job / persistent-pty / push / space / project / vcs | 🟡→⬜ | 部分有基础服务，其余未实现 |
 | GitHub Copilot / models-dev / variant / usage-limits | ✅ | `Core/Providers/GitHubCopilot.cs` + `CopilotModelCatalog.cs`（/models 路由/变体、Auto 与 /meta tiers、/auto 路由）+ `CopilotRequestPolicy.cs` + `VariantResolver.cs` + `ModelsDevCatalog.cs`（v2/v1 归一化）+ `UsageLimits.cs`（预算与 /zen/go）；CLI `copilot catalog/tiers/auto` / `models-dev` / `usage-limits` 与 Server 端点 |
 | ACP 权限 / elicitation 双向语义 | ✅ | `Core/Acp/AcpPermission.cs` + `AcpElicitation.cs` + `AcpDuplexPeer.cs`（session/request_permission、elicitation/create、表单 schema 与凭据保护） |
+| Media / media-model / generate | ✅ | `Core/Media/*`（`MediaModel`/`MediaMime`/`MediaPaths`、`OpenAiCompatibleMediaGenerator`、`MediaJobRegistry`）+ `Core/Tools/MediaGenerateTools.cs` + CLI `generate` / Server `/api/generate/*` / Client `GenerateApi` |
 
 ## 3. CLI 命令（`commands.ts`，共 39 个）
 
@@ -59,20 +60,20 @@
 |---|---|
 | run / serve / api / codegen / permission / session / config / auth / mcp / plugin / automation / worktree / debug / models / agents / status / paths / stats | ✅ |
 | service / reload / upgrade / uninstall / pair / acp / machine / auth / mcp / plugin（含 add/remove/list/logout/check） | ✅ `Cli/Commands/ManagementCommands.cs` + `ExtendedCommands.cs` |
-| mini（极简交互界面） | ⬜ 未实现（已有主交互 REPL） |
+| mini（极简交互界面） | ✅ `Cli/Commands/MiniCommand.cs`（TTY/参数校验、管道与 `--prompt` 合并、会话目标解析与历史回放、极简 REPL 与斜杠命令） |
+| generate（image/video/models/jobs） | ✅ `Cli/Commands/GenerateCommand.cs`（媒体生成与后台 Job 管理） |
 
 ## 4. Server / Client / Persistence
 
 | 能力 | 状态 |
 |---|---|
-| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree/codemode 端点 | ✅ `Server/` |
+| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree/codemode/generate 端点 | ✅ `Server/` |
 | Client SDK | ✅ `Client/OpenCodeClient.cs` |
 | SQLite 事件溯源 / 归档 / 快照 / schema 生成 / 多语言契约 | ✅ `Persistence/` |
 | OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | ✅ `Core/Acp/*` + `Server/WebSocketEventHub.cs` + `Persistence/` |
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令。
 
-下一批（剩余大块）：
-1. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
+剩余非大块项（🟡/⬜）：`subagent`、`mcp-resource / mcp-events`、`codemode-agents / codemode-worker`、`cross-session / machine / opencode / media-model`、`Job / persistent-pty / push / space / project / vcs`、`Snapshot / compaction_jobs`。

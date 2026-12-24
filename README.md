@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.38`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.39`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -137,7 +137,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v0.4.38）
+## 2. 它现在能做什么（v0.4.39）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -169,6 +169,8 @@ OpenCode Free 免费模型预设：
 | v2 会话 inbox 与指令值增量 | 幂等准入（跨 Session/跨类型冲突检测）、control item 交付边界、SHA-256 内容寻址指令 delta 与 instruction_blob、稳定 epoch 基线 | `Core/Sessions/SessionInbox.cs` + `Core/Sessions/InstructionAssembler.cs` |
 | Code Mode / psychoscript 沙箱 | Jint 受控解释器：仅经 tools 访问宿主、TS 签名目录与 search() 发现、tool.before/after 钩子与幂等键、timeout/maxToolCalls/maxOutputBytes 限制、11 类诊断、REPL 末尾表达式结果；execute 工具接入 AgentLoop 及 CLI/Server | `Core/Codemode/*` + `Cli/Commands/CodeModeCommand.cs` |
 | Code Mode 挂起/恢复与 durable/idempotent 阶段 | `Program`/`SuspendAsync`/`Resume` 快照挂起恢复（构建指纹、幂等调用缓存、确定性重放、活跃时间与预算跨恢复累计、快照大小上限安全点预判）；工具三阶段 durable（`start`/`wait`/`cancel`）、idempotent 协作中断与 `tool.after` 保护；`CodeModeSnapshotStore` 基于 `codemode_repl_*` 三表做 Deflate + SHA-256 内容寻址持久化、Fork 零拷贝与 revert 释放；CLI `codemode suspend/resume/snapshots` 与 Server `/api/codemode/*` | `Core/Codemode/CodeModeSuspension.cs` + `CodeModeSnapshotStore.cs` + `CodeModeRuntime.cs` |
+| 媒体生成工具 | `generate_image` / `generate_video`：`providerID/modelID#variant` 模型解析与默认回退 note、MIME magic bytes 检测与真实格式扩展名、aspect/大小/variant 校验、后台 Job 与 `<background-result>` 完成通知、OpenAI 兼容 `/images/generations` 与 `/videos/generations`（含异步轮询）；CLI `generate image/video/models/jobs`、Server `/api/generate/*` 与 Client `GenerateApi` | `Core/Media/*` + `Core/Tools/MediaGenerateTools.cs` + `Cli/Commands/GenerateCommand.cs` |
+| `mini` 极简交互界面 | 对齐 origin/dev mini：TTY 校验、参数校验（`--continue/-c`、`--session/-s`、`--fork`、`--replay/--no-replay`、`--replay-limit`、`--model/-m`、`--agent`、`--prompt/-p`、`--demo`）、管道与 `--prompt` 合并、会话目标解析与历史回放（默认 200 条）、极简 REPL 与斜杠命令（`/exit` `/new` `/model` `/agent` `/replay` `/help`） | `Cli/Commands/MiniCommand.cs` |
 | Drizzle 结构化数据库迁移 | 嵌入 Drizzle 最终 schema（33 表 + 24 显式索引，80 个上游迁移 ID）与迁移引擎（空库 bootstrap / 增量 applyOnly / 旧 journal 播种）；`StructuredDatabase` typed CRUD 与 `.opencode-net` JSON 导入；CLI `debug db` 与 Server `/api/debug/db` | `Persistence/Migrations/*` + `DatabaseMigration.cs` + `StructuredDatabase.cs` |
 | ACP / WebSocket / 企业身份联合 / Copilot | ACP JSON-RPC 2.0 stdio 协议与本地代理、WebSocket 实时事件与 push.md 通知、OIDC(PKCE+loopback+refresh)/command 身份联合与 Bearer/`{identity:id}` 解析、GitHub Copilot 设备码登录与模型发现；CLI 与 Server 端点 | `Core/Acp/*` + `Core/Identity/*` + `Core/Providers/GitHubCopilot.cs` + `Server/WebSocketEventHub.cs` |
 | ACP 双向权限/表单与 Copilot 完整目录 | `AcpDuplexPeer` 全双工 JSON-RPC 通道、`session/request_permission`（once/always/reject + 持久化）与 `elicitation/create`（表单 schema、凭据保护、custom 字段）；Copilot `/models` 路由与变体、Auto 虚拟模型与 `/meta` tiers、`/auto` 路由、请求策略头；models.dev v2/v1 归一化、reasoning→多协议 variants、usage-limits 预算与 `/zen/go`；CLI `copilot catalog/tiers/auto`、`models-dev`、`usage-limits` 与 Server 端点 | `Core/Acp/AcpPermission.cs` + `AcpElicitation.cs` + `AcpDuplexPeer.cs` + `Core/Providers/CopilotModelCatalog.cs` + `CopilotRequestPolicy.cs` + `VariantResolver.cs` + `ModelsDevCatalog.cs` + `UsageLimits.cs` |
@@ -299,7 +301,7 @@ opencode-dotnet/
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/OpenCodeNet.Tests/       # 196 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/供应商凭据/偏好设置/v2 inbox 与 runner/Code Mode/Drizzle 数据库/身份联合/ACP 双向权限表单/Copilot 完整目录与用量限制）
+├─ tests/OpenCodeNet.Tests/       # 225 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/供应商凭据/偏好设置/v2 inbox 与 runner/Code Mode/Drizzle 数据库/身份联合/ACP 双向权限表单/Copilot 完整目录与用量限制/Code Mode 挂起恢复/媒体生成与 mini）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```

@@ -35,6 +35,7 @@ public sealed class OpenCodeClient
         Config = new ConfigApi(_http);
         Debug = new DebugApi(_http);
         CodeMode = new CodeModeApi(_http);
+        Generate = new GenerateApi(_http);
     }
 
     public ServerApi Server { get; }
@@ -45,6 +46,7 @@ public sealed class OpenCodeClient
     public ConfigApi Config { get; }
     public DebugApi Debug { get; }
     public CodeModeApi CodeMode { get; }
+    public GenerateApi Generate { get; }
 }
 
 public abstract class ApiBase(HttpClient http)
@@ -221,6 +223,34 @@ public sealed class CodeModeApi(HttpClient http) : ApiBase(http)
 
     public Task<JsonElement> SnapshotsAsync(CancellationToken cancellationToken = default) =>
         GetAsync<JsonElement>("api/codemode/snapshots", cancellationToken);
+}
+
+public sealed class GenerateApi(HttpClient http) : ApiBase(http)
+{
+    public Task<JsonElement> ModelsAsync(string? kind = null, CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/generate/models" + (kind is null ? "" : "?kind=" + Uri.EscapeDataString(kind)), cancellationToken);
+
+    public Task<JsonElement> ImageAsync(JsonElement args, CancellationToken cancellationToken = default) =>
+        PostAsync("api/generate/image", args, cancellationToken);
+
+    public Task<JsonElement> VideoAsync(JsonElement args, CancellationToken cancellationToken = default) =>
+        PostAsync("api/generate/video", args, cancellationToken);
+
+    public Task<JsonElement> JobsAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/generate/jobs", cancellationToken);
+
+    public Task<JsonElement> JobAsync(string id, CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/generate/jobs/" + Uri.EscapeDataString(id), cancellationToken);
+
+    public Task<JsonElement> CancelJobAsync(string id, CancellationToken cancellationToken = default) =>
+        PostAsync("api/generate/jobs/" + Uri.EscapeDataString(id) + "/cancel", JsonDocument.Parse("{}").RootElement, cancellationToken);
+
+    private async Task<JsonElement> PostAsync(string path, JsonElement payload, CancellationToken ct)
+    {
+        using var content = new StringContent(payload.GetRawText(), Encoding.UTF8, "application/json");
+        var response = await Http.PostAsync(path, content, ct);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOpts, ct);
+    }
 }
 
 public sealed class EventApi(HttpClient http)

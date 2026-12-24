@@ -18,14 +18,17 @@ public sealed class AgentLoop
     private readonly PermissionService _permissions;
     private readonly string _workspaceRoot;
     private readonly AgentLoopOptions _options;
+    private readonly IServiceProvider? _services;
 
-    public AgentLoop(IChatModel model, ToolRegistry tools, PermissionService permissions, string workspaceRoot, AgentLoopOptions? options = null)
+    public AgentLoop(IChatModel model, ToolRegistry tools, PermissionService permissions, string workspaceRoot,
+        AgentLoopOptions? options = null, IServiceProvider? services = null)
     {
         _model = model;
         _tools = tools;
         _permissions = permissions;
         _workspaceRoot = workspaceRoot;
         _options = options ?? new AgentLoopOptions();
+        _services = services;
     }
 
     public async Task<AgentRunResult> RunAsync(
@@ -40,7 +43,7 @@ public sealed class AgentLoop
         var totalInput = 0;
         var totalOutput = 0;
         var specs = _tools.Specs(kind);
-        var toolContext = new ToolContext { WorkspaceRoot = _workspaceRoot };
+        var toolContext = new ToolContext { WorkspaceRoot = _workspaceRoot, Services = _services };
 
         for (var step = 1; step <= _options.MaxSteps; step++)
         {

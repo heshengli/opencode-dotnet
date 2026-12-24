@@ -3,6 +3,7 @@ using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Codemode;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Identity;
+using OpenCodeNet.Core.Media;
 using OpenCodeNet.Core.Providers;
 using OpenCodeNet.Core.Tools;
 using OpenCodeNet.Core.Protocol;
@@ -29,6 +30,7 @@ public static class ServerApp
         builder.Services.AddSingleton(sp => new SessionService(sp.GetRequiredService<ServerWorkspace>().Root));
         builder.Services.AddSingleton<ServerEventBus>();
         builder.Services.AddSingleton<WebSocketEventHub>();
+        builder.Services.AddSingleton<MediaJobRegistry>();
         builder.Services.AddSingleton<ServerAgentRunner>();
 
         var app = builder.Build();
@@ -302,6 +304,38 @@ public static class ServerApp
             return Results.Json(new CodeModeSnapshotStore(db).List());
         });
 
+        // 媒体生成（对齐 origin/dev generate_image / generate_video / Job）
+        app.MapGet("/api/generate/models", (string? kind, ServerWorkspace w) =>
+        {
+            var k = string.Equals(kind, "video", StringComparison.OrdinalIgnoreCase) ? MediaKind.Video : MediaKind.Image;
+            return Results.Json(MediaModelCatalog.FromWorkspace(w.Root).Available(k).Select(m => new
+            {
+                m.ProviderId, m.Id, m.Ref, m.Variants, m.InputCapabilities, m.Order,
+            }));
+        });
+        app.MapPost("/api/generate/image", async (HttpContext ctx, ServerWorkspace w, MediaJobRegistry jobs, CancellationToken ct) =>
+        {
+            var body = await ReadBodyAsync(ctx, ct);
+            var tool = new GenerateImageTool(jobs);
+            var res = await tool.ExecuteAsync(body, MediaContext(w, body, jobs), ct);
+            return res.IsError ? Results.BadRequest(new { error = res.Output }) : Results.Json(new { output = res.Output });
+        });
+        app.MapPost("/api/generate/video", async (HttpContext ctx, ServerWorkspace w, MediaJobRegistry jobs, CancellationToken ct) =>
+        {
+            var body = await ReadBodyAsync(ctx, ct);
+            var tool = new GenerateVideoTool(jobs);
+            var res = await tool.ExecuteAsync(body, MediaContext(w, body, jobs), ct);
+            return res.IsError ? Results.BadRequest(new { error = res.Output }) : Results.Json(new { output = res.Output });
+        });
+        app.MapGet("/api/generate/jobs", (MediaJobRegistry jobs) => Results.Json(jobs.List()));
+        app.MapGet("/api/generate/jobs/{id}", (string id, MediaJobRegistry jobs) =>
+        {
+            var rec = jobs.Get(id);
+            return rec is null ? Results.NotFound() : Results.Json(rec);
+        });
+        app.MapPost("/api/generate/jobs/{id}/cancel", (string id, MediaJobRegistry jobs) =>
+            Results.Json(new { cancelled = jobs.Cancel(id) }));
+
         // 企业身份联合（对齐 specs/v2/identities.md）
         app.MapGet("/api/identity", (ServerWorkspace w) =>
         {
@@ -428,6 +462,19 @@ public static class ServerApp
         "build" => AgentKind.Build,
         "plan" => AgentKind.Plan,
         _ => null,
+    };
+
+    private static async Task<JsonElement> ReadBodyAsync(HttpContext ctx, CancellationToken ct)
+    {
+        if (ctx.Request.ContentLength == 0) return JsonDocument.Parse("{}").RootElement.Clone();
+        return await ctx.Request.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+    }
+
+    private static ToolContext MediaContext(ServerWorkspace w, JsonElement body, MediaJobRegistry jobs) => new()
+    {
+        WorkspaceRoot = w.Root,
+        SessionId = Str(body, "sessionId") ?? "server",
+        Services = MediaToolServices.CreateProvider(jobs: jobs, workspace: w.Root),
     };
 
     private static string? Str(JsonElement root, string name) =>

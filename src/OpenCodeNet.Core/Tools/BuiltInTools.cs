@@ -5,6 +5,8 @@ public static class BuiltInTools
     /// <summary>对齐 origin/dev 的内置工具集（基础文件/shell 工具 + 扩展工具 + Code Mode execute）。</summary>
     public static IReadOnlyList<IAgentTool> CreateAll()
     {
+        var background = new BackgroundWorkRegistry();
+        var mediaJobs = new Media.MediaJobRegistry(background);
         var tools = new List<IAgentTool>
         {
             new ReadTool(),
@@ -23,11 +25,13 @@ public static class BuiltInTools
             new SessionSearchTool(),
             new SessionInterruptTool(),
             new SubagentTool(),
-            new CancelTool(),
+            new CancelTool(background),
             new CdTool(),
             new ClassifyTool(),
             new ArtifactTool(),
             new AutomationTool(),
+            new GenerateImageTool(mediaJobs),
+            new GenerateVideoTool(mediaJobs),
         };
         ToolRegistry? registry = null;
         tools.Add(new Codemode.CodeModeExecuteTool(() => registry ??= new ToolRegistry(tools)));
