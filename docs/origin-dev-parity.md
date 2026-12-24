@@ -62,10 +62,10 @@
 
 | 能力 | 状态 |
 |---|---|
-| HTTP Server + SSE + 会话运行端点 | ✅ `Server/` |
+| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree 端点 | ✅ `Server/` |
 | Client SDK | ✅ `Client/OpenCodeClient.cs` |
 | SQLite 事件溯源 / 归档 / 快照 / schema 生成 / 多语言契约 | ✅ `Persistence/` |
-| OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | 🟡→⬜ 部分实现 |
+| OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | 🟡 核心端点已实现，ACP/WebSocket 未实现 |
 
 ## 5. 优先级建议（下一批）
 1. 剩余本地可实现的工具（session_*、subagent、cancel、cd、classify、automation、artifact）

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Protocol;
@@ -128,6 +129,51 @@ public static class ServerApp
             agentsMd = Path.Combine(w.Root, "AGENTS.md"),
             sessions = sessions.DirectoryPath,
         }));
+
+        // ===== 对齐 origin/dev 的管理端点 =====
+        app.MapGet("/api/session/search", (string? q, int? limit, ServerWorkspace w) =>
+        {
+            var store = new OpenCodeNet.Core.Sessions.SessionStore(w.Root);
+            return Results.Json(string.IsNullOrWhiteSpace(q) ? store.List().Take(limit ?? 20) : store.Search(q, limit ?? 20));
+        });
+        app.MapPost("/api/session/{id}/fork", async (string id, int? upTo, ServerWorkspace w) =>
+        {
+            var store = new OpenCodeNet.Core.Sessions.SessionStore(w.Root);
+            var fork = await store.ForkAsync(id, upTo);
+            return fork is null ? Results.NotFound() : Results.Json(fork);
+        });
+        app.MapPost("/api/session/{id}/revert", async (string id, int to, ServerWorkspace w) =>
+        {
+            var store = new OpenCodeNet.Core.Sessions.SessionStore(w.Root);
+            var s = await store.RevertAsync(id, to);
+            return s is null ? Results.NotFound() : Results.Json(s);
+        });
+        app.MapPatch("/api/session/{id}", async (string id, HttpContext ctx, ServerWorkspace w) =>
+        {
+            var body = await JsonDocument.ParseAsync(ctx.Request.Body);
+            var store = new OpenCodeNet.Core.Sessions.SessionStore(w.Root);
+            if (body.RootElement.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String)
+                return await store.RenameAsync(id, title.GetString() ?? "") ? Results.Ok() : Results.NotFound();
+            return Results.BadRequest(new { error = "missing title" });
+        });
+        app.MapGet("/api/mcp", (ServerWorkspace w) => Results.Json(ConfigLoader.LoadMcpServers(w.Root)));
+        app.MapGet("/api/instructions", (ServerWorkspace w) => Results.Json(ConfigLoader.LoadInstructions(w.Root)));
+        app.MapGet("/api/policy", (ServerWorkspace w) => Results.Json(new
+        {
+            providerOpenai = OpenCodeNet.Core.Config.ProviderPolicy.Load(w.Root).IsProviderAllowed("openai"),
+        }));
+        app.MapGet("/api/automation", (ServerWorkspace w) => Results.Json(
+            new OpenCodeNet.Core.Infrastructure.AutomationStore(w.Root).List()));
+        app.MapPost("/api/automation", async (HttpContext ctx, ServerWorkspace w) =>
+        {
+            var body = await JsonDocument.ParseAsync(ctx.Request.Body);
+            var store = new OpenCodeNet.Core.Infrastructure.AutomationStore(w.Root);
+            var Get = (string n) => body.RootElement.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+            var a = store.Add(Get("name"), Get("prompt"), Get("trigger"), string.IsNullOrEmpty(Get("schedule")) ? null : Get("schedule"));
+            return Results.Json(a, statusCode: 201);
+        });
+        app.MapGet("/api/worktree", (ServerWorkspace w) => Results.Json(
+            new OpenCodeNet.Core.Infrastructure.WorktreeManager(w.Root).List()));
 
         app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, CancellationToken cancellationToken) =>
         {
