@@ -23,6 +23,10 @@ public sealed record EventRow(long Seq, string AggregateId, string Type, string 
 public sealed record InstructionStateRow(string SessionId, long EpochStart, long ThroughSeq, string InitialValues, string CurrentValues);
 public sealed record InstructionEntryRow(string SessionId, string Key, string? Value, bool Removed, long TimeCreated, long TimeUpdated);
 public sealed record PermissionRow(string Id, string ProjectId, string Action, string Resource, long TimeCreated, long TimeUpdated);
+public sealed record JobRecord(
+    string NotificationId, string Id, string SessionId, string? ChildSessionId, string Kind,
+    string? Title, string Status, string? Output, string? Error, string Recovery,
+    long TimeCreated, long TimeUpdated);
 
 /// <summary>
 /// 结构化 SQLite 数据库访问层（对齐 OpenCode Drizzle schema.gen.ts 的 33 表）：
@@ -383,6 +387,36 @@ public sealed class StructuredDatabase : IDisposable
         "SELECT id, project_id, action, resource, time_created, time_updated FROM permission WHERE project_id=$pid ORDER BY time_created",
         r => new PermissionRow(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetInt64(5)),
         ("$pid", projectId));
+
+    // ---------- Job (background work / recovery) ----------
+    public void UpsertJob(JobRecord job) => Run("""
+        INSERT INTO job (notification_id, id, session_id, child_session_id, kind, title, status, output, error, recovery, time_created, time_updated)
+        VALUES ($nid, $id, $sid, $csid, $kind, $title, $status, $output, $error, $recovery, $created, $updated)
+        ON CONFLICT(notification_id) DO UPDATE SET
+            status=$status, output=$output, error=$error, recovery=$recovery, time_updated=$updated
+        """,
+        ("$nid", job.NotificationId), ("$id", job.Id), ("$sid", job.SessionId), ("$csid", (object?)job.ChildSessionId ?? DBNull.Value),
+        ("$kind", job.Kind), ("$title", (object?)job.Title ?? DBNull.Value), ("$status", job.Status),
+        ("$output", (object?)job.Output ?? DBNull.Value), ("$error", (object?)job.Error ?? DBNull.Value),
+        ("$recovery", job.Recovery), ("$created", job.TimeCreated), ("$updated", job.TimeUpdated));
+
+    public JobRecord? GetJob(string notificationId) => QueryOne(
+        "SELECT notification_id, id, session_id, child_session_id, kind, title, status, output, error, recovery, time_created, time_updated FROM job WHERE notification_id=$nid",
+        ReadJob, ("$nid", notificationId));
+
+    public IReadOnlyList<JobRecord> ListJobs() => QueryAll(
+        "SELECT notification_id, id, session_id, child_session_id, kind, title, status, output, error, recovery, time_created, time_updated FROM job ORDER BY time_created, notification_id",
+        ReadJob);
+
+    public void DeleteJob(string notificationId) =>
+        Run("DELETE FROM job WHERE notification_id=$nid", ("$nid", notificationId));
+
+    public void DeleteJobsBySession(string sessionId) =>
+        Run("DELETE FROM job WHERE session_id=$sid OR child_session_id=$sid", ("$sid", sessionId));
+
+    private static JobRecord ReadJob(SqliteDataReader r) => new(
+        r.GetString(0), r.GetString(1), r.GetString(2), N(r, 3), r.GetString(4),
+        N(r, 5), r.GetString(6), N(r, 7), N(r, 8), r.GetString(9), r.GetInt64(10), r.GetInt64(11));
 
     // ---------- Migration from .opencode-net JSON files ----------
     /// <summary>

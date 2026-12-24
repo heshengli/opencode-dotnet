@@ -3,6 +3,7 @@ using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Codemode;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Identity;
+using OpenCodeNet.Core.Jobs;
 using OpenCodeNet.Core.Media;
 using OpenCodeNet.Core.Providers;
 using OpenCodeNet.Core.Tools;
@@ -30,6 +31,15 @@ public static class ServerApp
         builder.Services.AddSingleton(sp => new SessionService(sp.GetRequiredService<ServerWorkspace>().Root));
         builder.Services.AddSingleton<ServerEventBus>();
         builder.Services.AddSingleton<WebSocketEventHub>();
+        builder.Services.AddSingleton(sp =>
+            StructuredDatabase.Open(StructuredDatabase.DefaultPath(sp.GetRequiredService<ServerWorkspace>().Root)));
+        builder.Services.AddSingleton(sp =>
+        {
+            var bus = sp.GetRequiredService<ServerEventBus>();
+            return new JobService(sp.GetRequiredService<StructuredDatabase>(),
+                info => _ = bus.PublishAsync(EventEnvelope.Ephemeral("experimental.job.updated", new { info })));
+        });
+        builder.Services.AddSingleton<CompactionJobRunner>();
         builder.Services.AddSingleton<MediaJobRegistry>();
         builder.Services.AddSingleton<ServerAgentRunner>();
         builder.Services.AddSingleton<ICodeModeAgentTurnRunner>(sp =>
@@ -348,6 +358,25 @@ public static class ServerApp
         });
         app.MapPost("/api/generate/jobs/{id}/cancel", (string id, MediaJobRegistry jobs) =>
             Results.Json(new { cancelled = jobs.Cancel(id) }));
+
+        // 实验性后台作业管理面（对齐 packages/protocol/src/groups/job.ts）
+        app.MapGet("/api/experimental/job", (HttpContext ctx, JobService jobs, StructuredDatabase db) =>
+        {
+            var q = ctx.Request.Query;
+            var sessionID = q.TryGetValue("sessionID", out var s) ? s.ToString() : null;
+            var kind = q.TryGetValue("kind", out var k) ? k.ToString() : null;
+            var status = q.TryGetValue("status", out var st) ? st.ToString() : null;
+            var descendants = q.TryGetValue("descendants", out var d) && d.ToString() == "true";
+            var lookup = new FuncJobSessionLookup(id => db.GetSession(id) is { } row
+                ? (row.ParentId, row.Agent, row.Title) : null);
+            return Results.Json(new { data = jobs.List(sessionID, kind, status, descendants, lookup) });
+        });
+        app.MapPost("/api/experimental/job/{id}/cancel", (string id, HttpContext ctx, JobService jobs) =>
+        {
+            var quiet = ctx.Request.Query.TryGetValue("quiet", out var q) && q.ToString() == "true";
+            jobs.Cancel(id, quiet);
+            return Results.NoContent();
+        });
 
         // 企业身份联合（对齐 specs/v2/identities.md）
         app.MapGet("/api/identity", (ServerWorkspace w) =>

@@ -44,12 +44,13 @@
 | Skill / Instructions | ✅ | `SkillTool` + `ConfigLoader.LoadInstructions` |
 | Blob Store / Artifact / Automation / Worktree | ✅ | `Core/Infrastructure/*` |
 | Session runner / inbox / fork / revert | ✅ | `SessionRunCoordinator` + `SessionInbox` + `InstructionAssembler` + `SessionStore`（v2 规格对齐） |
-| Snapshot / compaction_jobs | 🟡 | `Core/Persistence` 快照 + AgentLoop 压缩 |
+| Snapshot | 🟡 | `Core/Persistence` 快照 + AgentLoop 压缩（Git 内容寻址树快照待补） |
+| Job / compaction_jobs | ✅ | `Core/Jobs/{JobModels,JobService,CompactionBackgroundWork}.cs` + `StructuredDatabase` job 表 CRUD（`start/wait/block/background/backgroundAll/cancel/cancelSession/rehydrate/consume/hold/unhold/subagent-report`，Recovery 判别联合、`experimental.job.updated`、`<background-work>` checkpoint、可恢复压缩作业）；Server `/api/experimental/job` + CLI `job list/cancel/rehydrate/compact` |
 | Database（Drizzle 迁移） | ✅ | `Persistence/Migrations/schema.gen.sql`（33 表 + 24 索引）+ `DatabaseMigrationRunner` + `StructuredDatabase` |
 | OAuth / Credential / Identity | ✅ | 设备码登录 + 刷新 + 企业身份联合（OIDC PKCE/command，specs/v2/identities.md） |
 | Code Mode / psychoscript | ✅ | `Core/Codemode/*`（Jint 沙箱）+ `execute` 工具 + CLI/Server 端点 |
 | Code Mode 挂起/恢复与 durable/idempotent 工具 | ✅ | `CodeModeSuspension.cs`（Program/SuspendHandle/快照模型）+ `CodeModeRuntime.Program()/Resume()` 确定性重放 + `CodeModeToolDurability`（Plain/Idempotent/Durable 三阶段）+ `CodeModeSnapshotStore`（Deflate/SHA-256 内容寻址、Fork/revert）+ CLI `codemode suspend/resume/snapshots` + Server `/api/codemode/*` |
-| Job / persistent-pty / push / space / project / vcs | 🟡→⬜ | 部分有基础服务，其余未实现 |
+| persistent-pty / push / space / project / vcs / instance | 🟡→⬜ | 部分有基础服务，其余未实现 |
 | GitHub Copilot / models-dev / variant / usage-limits | ✅ | `Core/Providers/GitHubCopilot.cs` + `CopilotModelCatalog.cs`（/models 路由/变体、Auto 与 /meta tiers、/auto 路由）+ `CopilotRequestPolicy.cs` + `VariantResolver.cs` + `ModelsDevCatalog.cs`（v2/v1 归一化）+ `UsageLimits.cs`（预算与 /zen/go）；CLI `copilot catalog/tiers/auto` / `models-dev` / `usage-limits` 与 Server 端点 |
 | ACP 权限 / elicitation 双向语义 | ✅ | `Core/Acp/AcpPermission.cs` + `AcpElicitation.cs` + `AcpDuplexPeer.cs`（session/request_permission、elicitation/create、表单 schema 与凭据保护） |
 | Media / media-model / generate | ✅ | `Core/Media/*`（`MediaModel`/`MediaMime`/`MediaPaths`、`OpenAiCompatibleMediaGenerator`、`MediaJobRegistry`）+ `Core/Tools/MediaGenerateTools.cs` + CLI `generate` / Server `/api/generate/*` / Client `GenerateApi` |
@@ -75,6 +76,6 @@
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）、Code Mode agents / worker / llm 全局扩展（`agent()`/`agent.start()`/`llm()`、JSON Schema 校验、`structured_output`、limit 熔断）。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）、Code Mode agents / worker / llm 全局扩展（`agent()`/`agent.start()`/`llm()`、JSON Schema 校验、`structured_output`、limit 熔断）、Job / compaction_jobs 管理面（JobService 状态机与恢复、Recovery 判别联合、`<background-work>` 压缩 checkpoint、Server `/api/experimental/job`、CLI `job`）。
 
-剩余项（🟡/⬜）：`Job / persistent-pty / push / space / project / vcs`（多实例/管理面基础设施）、`Snapshot / compaction_jobs`。
+剩余项（🟡/⬜）：`persistent-pty / push / space / project / vcs / instance`（多实例/管理面基础设施）、`Snapshot`（Git 内容寻址树快照）。
