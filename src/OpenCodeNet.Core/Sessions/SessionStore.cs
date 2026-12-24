@@ -14,6 +14,8 @@ public sealed class Session
     public DateTimeOffset UpdatedAt { get; set; }
     public AgentKind AgentKind { get; set; } = AgentKind.Build;
     public string? Model { get; set; }
+    /// <summary>父会话 ID（对齐 origin/dev Session.parentID，用于 subagent / cross-session 深度限制）。</summary>
+    public string? ParentId { get; set; }
     public List<ChatMessage> Messages { get; set; } = [];
 
     public static Session New(AgentKind kind, string? model) => new()
@@ -61,6 +63,7 @@ public sealed class SessionStore : IDisposable
     public StructuredDatabase Database => _db;
 
     public string DirectoryPath => _dir;
+    public string WorkspaceRoot => _workspaceRoot;
 
     private void MigrateLegacyFilesOnce()
     {
@@ -78,7 +81,7 @@ public sealed class SessionStore : IDisposable
         var projectId = "local:" + root;
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         _db.UpsertSession(new SessionRecord(
-            session.Id, projectId, null, null, null, null, session.Id, root, null,
+            session.Id, projectId, null, session.ParentId, null, null, session.Id, root, null,
             session.Title, "v2", null, 0, 0, 0, 0, 0, 0, null, null,
             session.AgentKind.ToString().ToLowerInvariant(), session.Model,
             session.CreatedAt.ToUnixTimeMilliseconds(), now,
@@ -246,6 +249,7 @@ public sealed class SessionStore : IDisposable
         UpdatedAt = FromUnix(rec.TimeUpdated),
         AgentKind = ParseAgent(rec.Agent),
         Model = rec.Model,
+        ParentId = rec.ParentId,
     };
 
     private static DateTimeOffset FromUnix(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms);

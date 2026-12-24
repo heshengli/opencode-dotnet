@@ -109,6 +109,15 @@ public static class ToolInputs
             "skill" => Pick("id"),
             "websearch" or "webfetch" => Pick("query") ?? Pick("url"),
             "generate_image" or "generate_video" => Pick("model") ?? Truncate(Pick("prompt") ?? "", 120),
+            "subagent" => Pick("agent") ?? Pick("sessionID"),
+            "list_mcp_resources" or "list_mcp_events" => Pick("server") ?? "all",
+            "read_mcp_resource" => $"{Pick("server")}:{Pick("uri")}",
+            "opencode.rename" or "opencode.session.move" or "opencode.worktree_create" or
+            "opencode.worktree_list" or "opencode.worktree_remove" or "opencode.models" or
+            "opencode.session.create" or "opencode.session.prompt" => Truncate(args.GetRawText(), 120),
+            "machine.list" or "machine.unforward" => Pick("id") ?? "all",
+            "machine.copy" or "machine.move" => $"{Pick("from")} -> {Pick("to")}",
+            "machine.forward" => Truncate(args.GetRawText(), 120),
             "todowrite" => "todos",
             _ => null,
         };

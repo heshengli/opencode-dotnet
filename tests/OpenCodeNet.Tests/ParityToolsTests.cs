@@ -40,12 +40,19 @@ public sealed class ParityToolsTests : IDisposable
     [Fact]
     public async Task Subagent_PersistsTask()
     {
-        var tool = new SubagentTool();
+        var jobs = new OpenCodeNet.Core.Media.MediaJobRegistry();
+        var tool = new SubagentTool(jobs);
         var r = await tool.ExecuteAsync(Args("""
             {"agent":"explore","description":"扫描代码","prompt":"列出所有 .cs 文件"}
             """), _ctx, default);
         Assert.False(r.IsError);
-        Assert.Contains("扫描代码", r.Output);
+        Assert.Contains("sessionID:", r.Output);
+        Assert.Contains("<background-result kind=\"subagent\">", r.Output);
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(_ws.Root, ".opencode-net", "subagent-sessions"), "*.json"));
+        var job = Assert.Single(jobs.List());
+        var done = await jobs.WaitAsync(job.Id, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("completed", done.State);
+        Assert.Contains("kind=\"subagent\"", done.Notice!);
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(_ws.Root, ".opencode-net", "subagents"), "*.json"));
     }
 

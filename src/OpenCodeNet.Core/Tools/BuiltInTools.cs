@@ -7,6 +7,13 @@ public static class BuiltInTools
     {
         var background = new BackgroundWorkRegistry();
         var mediaJobs = new Media.MediaJobRegistry(background);
+        return CreateTools(background, mediaJobs);
+    }
+
+    /// <summary>供 Server/CLI 复用同一后台取消与通知体系构造工具集。</summary>
+    public static IReadOnlyList<IAgentTool> CreateTools(
+        BackgroundWorkRegistry background, Media.MediaJobRegistry mediaJobs)
+    {
         var tools = new List<IAgentTool>
         {
             new ReadTool(),
@@ -24,7 +31,7 @@ public static class BuiltInTools
             new SkillTool(),
             new SessionSearchTool(),
             new SessionInterruptTool(),
-            new SubagentTool(),
+            new SubagentTool(mediaJobs),
             new CancelTool(background),
             new CdTool(),
             new ClassifyTool(),
@@ -32,6 +39,23 @@ public static class BuiltInTools
             new AutomationTool(),
             new GenerateImageTool(mediaJobs),
             new GenerateVideoTool(mediaJobs),
+            // 剩余 parity 工具面（对齐 origin/dev mcp-resource / mcp-events / opencode / cross-session / machine）
+            new ListMcpResourcesTool(),
+            new ReadMcpResourceTool(),
+            new ListMcpEventsTool(),
+            new OpenCodeRenameTool(),
+            new OpenCodeMoveTool(),
+            new OpenCodeWorktreeTools.Create(),
+            new OpenCodeWorktreeTools.List(),
+            new OpenCodeWorktreeTools.Remove(),
+            new OpenCodeModelsTool(),
+            new CrossSessionCreateTool(),
+            new CrossSessionPromptTool(),
+            new MachineTools.List(),
+            new MachineTools.Copy(),
+            new MachineTools.Move(),
+            new MachineTools.Forward(),
+            new MachineTools.Unforward(),
         };
         ToolRegistry? registry = null;
         tools.Add(new Codemode.CodeModeExecuteTool(() => registry ??= new ToolRegistry(tools)));

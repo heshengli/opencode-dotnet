@@ -16,8 +16,10 @@ public sealed record MediaJobRecord(
     long StartedAt = 0,
     long? FinishedAt = null)
 {
-    public string? Notice => State == "running" ? null : MediaModel.Notice(Type == "generate_image" ? "image" : "video", Id, State,
-        State == "completed" ? Output ?? "" : State == "error" ? Error ?? $"Media request failed for {Path}." : $"Media request for {Path} was cancelled.");
+    public string? Notice => State == "running" ? null : MediaModel.Notice(
+        Type switch { "generate_image" => "image", "generate_video" => "video", "subagent" => "subagent", _ => "background" },
+        Id, State,
+        State == "completed" ? Output ?? "" : State == "error" ? Error ?? $"Background job failed for {Path}." : $"Background job for {Path} was cancelled.");
 }
 
 /// <summary>
