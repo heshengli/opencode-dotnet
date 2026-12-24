@@ -90,6 +90,19 @@ dotnet run --project src/OpenCodeNet.Cli -- api models --provider opencode-free
 - 侧边栏对齐 Trae（移除顶部品牌 TopBar，入口迁至菜单）：「Agent + 新建会话」、快捷入口（连接 OpenCode 账号/集成/命令面板/终端）、底部账号入口（头像 + 名称 + 套餐标签）与弹出菜单（我的账户/语言/主题/设置/报告问题/退出登录），对接 OpenCode OAuth/API Key/匿名免费账号体系。
 - 会话/项目 ⋮ 操作菜单（对齐 Trae）：会话支持重命名、置顶（持久化优先排序 + 📌）、复制会话、资源管理器打开、导出、归档、删除（红色）；项目支持创建新任务、资源管理器打开、编辑项目、导出全部会话。
 - OpenCode 设备码登录修复：补全服务端相对验证 URL 的 `https://opencode.ai` 前缀、浏览器打开多级回退，验证码/链接常驻显示并提供「打开浏览器 / 复制链接」按钮。
+
+**全量对齐 `origin/dev`（P1–P6，引用 NuGet 基础库加速，跳过 Desktop UI）**：
+
+| 阶段 | 能力 | 关键文件 / NuGet |
+|---|---|---|
+| P1 工具 | 13 个内置工具：`read/write/edit/bash/glob/grep` + `patch/todowrite/webfetch/websearch/filediff/question/skill` | `Core/Tools/*.cs`；DiffPlex、AngleSharp、Markdig |
+| P2 会话 | all-words 搜索、fork 分支、revert 快照回退、重命名/消息编辑 | `Core/Sessions/SessionStore.cs` |
+| P3 MCP/插件 | MCP stdio/HTTP 客户端与工具桥接、指令/skill 装配 | `Core/Mcp/McpClientManager.cs`；ModelContextProtocol SDK |
+| P4 账号/策略 | Provider Policy 引擎（v2 规格）、OAuth 令牌自动刷新 | `Core/Config/ProviderPolicy.cs`、`Desktop/Services/OpenCodeFreeClient.cs` |
+| P5 基础设施 | Git worktree 管理、内容寻址 BlobStore、Automation 存储 | `Core/Infrastructure/*.cs` |
+| P6 CLI | `config/auth/mcp/plugin/session/automation/worktree/debug` 扩展命令 | `Cli/Commands/ExtendedCommands.cs` |
+
+测试数从 99 增至 125。
 - 终端面板右上角新增「✕」关闭按钮；侧边栏会话列表精简为 Trae 风格单行（📌 + 标题 + ⋮），始终垂直单列排列（移除自适应平铺），去掉重复 BUILD 标签与杂乱元信息。
 - 侧边栏明确分「项目 / 任务」两组，⋮ 操作下拉菜单按点击行自适应定位。
 - 完整富文本 Markdown 渲染（对齐 OpenCode）：行内粗体/斜体/行内代码/删除线/可点击链接/图片，块级标题(1-6)/有序与无序列表/任务列表/带语言标签代码块/引用/表格/水平线；连续文本流无逐块边框。
