@@ -46,8 +46,54 @@ public sealed class StructuredDatabase : IDisposable
         var status = DatabaseMigrationRunner.Apply(databasePath, extra);
         var conn = new SqliteConnection(DatabaseMigrationRunner.ConnectionString(databasePath));
         conn.Open();
+        // WAL + busy_timeout：允许多个运行时组件共享同一数据库文件时的并发读写
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;";
+            cmd.ExecuteNonQuery();
+        }
         return new StructuredDatabase(conn);
     }
+
+    /// <summary>默认数据库路径（工作区下 .opencode-net/opencode.db）。</summary>
+    public static string DefaultPath(string workspaceRoot) =>
+        Path.Combine(workspaceRoot, ".opencode-net", "opencode.db");
+
+    /// <summary>确保全局指令状态的所有者会话存在（instruction_state 外键指向 session_v2）。</summary>
+    public void EnsureGlobalInstructionOwner(string workspaceRoot)
+    {
+        const string owner = "_global_instructions";
+        if (Scalar<string?>("SELECT id FROM session_v2 WHERE id=$id", ("$id", owner)) is not null) return;
+        var root = Path.GetFullPath(workspaceRoot);
+        var projectId = "local:" + root;
+        UpsertProject(projectId, root, Path.GetFileName(root));
+        AddProjectDirectory(projectId, root);
+        var now = Now();
+        UpsertSession(new SessionRecord(owner, projectId, null, null, null, null, owner, root,
+            null, null, "v2", null, 0, 0, 0, 0, 0, 0, null, null, null, null,
+            now, now, null, null, null, null, null, null, 0, false));
+    }
+
+    /// <summary>确保会话在 session_v2 中存在（供 inbox / instruction 等外键引用）。</summary>
+    public void EnsureSession(string sessionId, string? workspaceRoot = null)
+    {
+        if (string.IsNullOrEmpty(sessionId) || Scalar<string?>("SELECT id FROM session_v2 WHERE id=$id", ("$id", sessionId)) is not null)
+            return;
+        var root = Path.GetFullPath(workspaceRoot ?? Directory.GetCurrentDirectory());
+        var projectId = "local:" + root;
+        UpsertProject(projectId, root, Path.GetFileName(root));
+        AddProjectDirectory(projectId, root);
+        var now = Now();
+        UpsertSession(new SessionRecord(sessionId, projectId, null, null, null, null, sessionId, root,
+            null, null, "v2", null, 0, 0, 0, 0, 0, 0, null, null, "build", null,
+            now, now, null, null, null, null, null, null, 0, false));
+    }
+
+    public long MessageCount(string sessionId) =>
+        Scalar<long>("SELECT COUNT(*) FROM session_message WHERE session_id=$sid", ("$sid", sessionId));
+
+    public void DeleteMessages(string sessionId) =>
+        Run("DELETE FROM session_message WHERE session_id=$sid", ("$sid", sessionId));
 
     public DatabaseMigrationStatus Status(IEnumerable<DatabaseMigration>? extra = null) =>
         DatabaseMigrationRunner.Status(_conn.DataSource, extra);
@@ -258,6 +304,10 @@ public sealed class StructuredDatabase : IDisposable
 
     public bool DeleteInbox(string id) => Run("DELETE FROM session_inbox WHERE id=$id", ("$id", id)) > 0;
 
+    public List<string> QueryInboxPayloads(string sessionId) =>
+        QueryAll("SELECT payload FROM session_inbox WHERE session_id=$sid ORDER BY enqueued_seq",
+            r => r.GetString(0), ("$sid", sessionId));
+
     // ---------- Durable Events (session-scoped) ----------
     public long NextEventSeq(string aggregateId)
     {
@@ -391,8 +441,19 @@ public sealed class StructuredDatabase : IDisposable
                 {
                     var list = JsonSerializer.Deserialize<List<Core.Sessions.InboxItem>>(File.ReadAllText(file), FileOpts) ?? [];
                     foreach (var item in list)
-                        EnqueueInbox(item.Id, sid, item.Type.ToString(), item.Text,
-                            item.Delivery.ToString(), item.Resume, item.EnqueuedAt.ToUnixTimeMilliseconds());
+                    {
+                        EnsureSession(sid, workspaceRoot);
+                        var seq = NextEventSeq(sid);
+                        Run("""
+                            INSERT OR IGNORE INTO session_inbox
+                              (id, session_id, type, payload, delivery, wake_on_restart, enqueued_seq, time_created)
+                            VALUES ($id, $sid, $type, $payload, $delivery, $wake, $seq, $at)
+                            """,
+                            ("$id", item.Id), ("$sid", sid), ("$type", item.Type.ToString()),
+                            ("$payload", JsonSerializer.Serialize(item, FileOpts)),
+                            ("$delivery", item.Delivery.ToString()), ("$wake", item.Resume ? 1 : 0),
+                            ("$seq", seq), ("$at", item.EnqueuedAt.ToUnixTimeMilliseconds()));
+                    }
                     imported += list.Count;
                 }
                 catch (JsonException) { /* 跳过损坏文件 */ }
@@ -447,7 +508,8 @@ public sealed class StructuredDatabase : IDisposable
         foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
         var result = cmd.ExecuteScalar();
         if (result is null or DBNull) return default;
-        return (T)Convert.ChangeType(result, typeof(T));
+        var target = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+        return (T)Convert.ChangeType(result, target);
     }
 
     private T? QueryOne<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)

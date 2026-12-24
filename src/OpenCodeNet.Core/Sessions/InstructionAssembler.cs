@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using OpenCodeNet.Core.Infrastructure;
+using OpenCodeNet.Persistence;
 
 namespace OpenCodeNet.Core.Sessions;
 
@@ -9,20 +9,50 @@ public sealed record InstructionDelta(string Key, string? Hash, string? Text = n
 
 /// <summary>
 /// 对齐 specs/v2/session.md「Instructions Are Value Deltas」：
-/// 指令源（built-ins / AGENTS.md / .opencode/instructions / skills）以内容寻址 SHA-256 表示，
-/// 变更时产出 delta（hash 或 "removed"），并把当前值存入 instruction_blob 本地存储。
+/// 指令源以内容寻址 SHA-256 表示，变更时产出 delta（hash 或 "removed"），
+/// 当前值存入 Drizzle 兼容的结构化表 instruction_state / instruction_blob / instruction_entry。
 /// </summary>
-public sealed class InstructionAssembler
+public sealed class InstructionAssembler : IDisposable
 {
+    private const string Owner = "_global_instructions";
     private readonly string _workspaceRoot;
-    private readonly BlobStore _blobs;
-    private readonly string _statePath;
+    private readonly StructuredDatabase _db;
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
     public InstructionAssembler(string workspaceRoot)
     {
         _workspaceRoot = workspaceRoot;
-        _blobs = new Infrastructure.BlobStore(workspaceRoot);
-        _statePath = Path.Combine(workspaceRoot, ".opencode-net", "instruction_state.json");
+        _db = StructuredDatabase.Open(StructuredDatabase.DefaultPath(workspaceRoot));
+        _db.EnsureGlobalInstructionOwner(workspaceRoot);
+        MigrateLegacyStateOnce();
+    }
+
+    public StructuredDatabase Database => _db;
+
+    private void MigrateLegacyStateOnce()
+    {
+        if (_db.GetKv("instruction_state_migrated") == "1") return;
+        var legacy = Path.Combine(_workspaceRoot, ".opencode-net", "instruction_state.json");
+        if (File.Exists(legacy))
+        {
+            try
+            {
+                var state = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(legacy), JsonOpts);
+                if (state is not null)
+                {
+                    var json = JsonSerializer.Serialize(state, JsonOpts);
+                    _db.SaveInstructionState(Owner, 0, 0, json, json);
+                    foreach (var (key, hash) in state)
+                    {
+                        _db.UpsertInstructionEntry(Owner, key, hash, false);
+                        var blobPath = Path.Combine(_workspaceRoot, ".opencode-net", "blobs", hash);
+                        if (File.Exists(blobPath)) _db.PutInstructionBlob(hash, File.ReadAllText(blobPath));
+                    }
+                }
+            }
+            catch (JsonException) { /* 跳过损坏状态文件 */ }
+        }
+        _db.SetKv("instruction_state_migrated", "1");
     }
 
     /// <summary>收集全部指令源：key → 内容。</summary>
@@ -51,20 +81,21 @@ public sealed class InstructionAssembler
 
     private Dictionary<string, string> LoadState()
     {
-        if (!File.Exists(_statePath)) return [];
-        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_statePath)) ?? []; }
+        var json = _db.GetInstructionState(Owner)?.CurrentValues;
+        if (string.IsNullOrEmpty(json)) return [];
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(json, JsonOpts) ?? []; }
         catch (JsonException) { return []; }
     }
 
     private void SaveState(Dictionary<string, string> state)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_statePath)!);
-        var tmp = _statePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(state));
-        File.Move(tmp, _statePath, overwrite: true);
+        var row = _db.GetInstructionState(Owner);
+        var json = JsonSerializer.Serialize(state, JsonOpts);
+        _db.SaveInstructionState(Owner, row?.EpochStart ?? 0, row?.ThroughSeq ?? 0,
+            row?.InitialValues ?? json, json);
     }
 
-    /// <summary>对比当前源与已存状态，产出 delta 并持久化新值到 instruction_blob。</summary>
+    /// <summary>对比当前源与已存状态，产出 delta 并持久化新值到 instruction_blob / instruction_entry。</summary>
     public IReadOnlyList<InstructionDelta> Sync()
     {
         var sources = CollectSources();
@@ -73,7 +104,8 @@ public sealed class InstructionAssembler
         foreach (var (key, content) in sources)
         {
             var hash = Hash(content);
-            _blobs.PutText(content);
+            _db.PutInstructionBlob(hash, content);
+            _db.UpsertInstructionEntry(Owner, key, hash, false);
             if (!state.TryGetValue(key, out var old) || old != hash)
                 deltas.Add(new InstructionDelta(key, hash, content));
             state[key] = hash;
@@ -81,11 +113,14 @@ public sealed class InstructionAssembler
         foreach (var key in state.Keys.Where(k => !sources.ContainsKey(k)).ToList())
         {
             deltas.Add(new InstructionDelta(key, "removed"));
+            _db.UpsertInstructionEntry(Owner, key, null, true);
             state.Remove(key);
         }
         SaveState(state);
         return deltas;
     }
+
+    public void Dispose() => _db.Dispose();
 
     /// <summary>渲染 epoch 基线（按 source key 排序拼接，稳定可复现）。</summary>
     public string RenderBaseline()

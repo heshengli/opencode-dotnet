@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.35`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.36`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -137,7 +137,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v0.4.35）
+## 2. 它现在能做什么（v0.4.36）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -146,6 +146,7 @@ OpenCode Free 免费模型预设：
 | 权限系统 | Plan 只读硬拒绝 / allow-ask-deny 规则（按工具 + 通配符指纹）/ 会话内"总是允许" / 持久化规则 | `Core/Permissions/PermissionService.cs` + `PermissionRuleStore.cs` |
 | 双 Agent 模式 | `build`（可写） / `plan`（只读，且不向模型暴露写工具，双重保险） | `Core/Agents/Agents.cs` |
 | 会话持久化 | `.opencode-net/sessions/{id}.json`，原子写入，支持 `/resume`、`/sessions` | `Core/Sessions/SessionStore.cs` |
+| 运行时组件结构化后端 | `SessionStore` / `SessionInbox` / `InstructionAssembler` 切换为 Drizzle 兼容 SQLite（session_v2/session_message/session_inbox/instruction_state+blob+entry），首次打开自动迁移旧 `.opencode-net` JSON，revert 快照仍保留 JSON | `Core/Sessions/*` + `Core/Persistence/StructuredDatabase.cs` |
 | 上下文压缩 | 超阈值时清理较早工具输出（保留最近 N 条），发出 `ContextCompacted` 事件 | `AgentLoop.CompactIfNeeded` |
 | 提示词装配 | 基础规则 + 模式说明 + 自动加载 `AGENTS.md` | `PromptBuilder` |
 | 模型适配 | OpenAI 兼容 `/chat/completions`，含 tool_calls 映射、429/5xx 重试、用量统计 | `Core/Providers/OpenAiCompatibleModel.cs` |
@@ -198,7 +199,7 @@ OpenCode Free 免费模型预设：
 | 工具 read/write/edit/bash/glob/grep | 同名 `IAgentTool` 实现 | `edit` 唯一匹配语义、`read` 行号、输出截断都保留了原版设计意图 |
 | 权限 allow/ask/deny + 按命令 glob | `PermissionService` + `Wildcard` | `"bash": { "git *": "allow", "*": "ask" }` 规则按顺序匹配 |
 | `AGENTS.md` / `CLAUDE.md` | `ConfigLoader.LoadAgentsMd` | 追加到 system prompt 末尾 |
-| 会话持久化 / resume | `Session` + `SessionStore`（JSON） | OpenCode 用更复杂的存储；这里用原子写 JSON 便于学习 |
+| 会话持久化 / resume | `Session` + `SessionStore`（结构化 SQLite，兼容旧 JSON 迁移） | OpenCode 用更复杂的存储；这里用原子写 JSON 便于学习 |
 | 上下文压缩 | `CompactIfNeeded`（占位符清理早期工具输出） | OpenCode/Claude Code 会用模型做摘要，这里留给进阶练习 |
 | 插件 hooks | `AgentEvent` 事件 | v0.1 只有事件；下一步加 `IAgentMiddleware` 管道（≈ ASP.NET Core 中间件） |
 | MCP 客户端 | 未实现（练习） | 用官方 C# MCP SDK 接 `tools/list` → 动态转成 `IAgentTool` |

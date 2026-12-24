@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using OpenCodeNet.Persistence;
 
 namespace OpenCodeNet.Core.Sessions;
 
@@ -23,62 +25,56 @@ public sealed record AdmissionResult(InboxItem Item, bool Duplicate, bool Should
 
 /// <summary>
 /// 会话 inbox 准入与交付状态机（对齐 specs/v2/session.md）：
-///
-/// - Prompt Admission Precedes Execution：`prompt(...)` 先发布 durable `session.inbox.enqueued`，
-///   inbox 项在 delivery 前不属于 model-visible Session History。
-/// - 幂等：复用 user/synthetic inbox 项 ID 时，同 Session 同类型首次准入生效，重试被忽略。
-/// - resume 只控制调度，不控制持久化：resume=false 记录输入但不调度 wake。
-/// - delivery：steer 在 Safe Step Boundary 按入队顺序交付（遇 control item 停止）；
-///   queue 在空闲边界交付一条，steer 仍优先。
-/// - control item（compaction/move）形成交付边界，不进入 transcript。
-/// - 持久化到 `.opencode-net/sessions/{id}.inbox.json`，原子写入。
+/// - Prompt Admission Precedes Execution：先发布 durable `session.inbox.enqueued`，delivery 前不属于 Session History；
+/// - 幂等：同 Session 同类型复用 ID 首次准入生效；跨 Session/跨类型冲突；
+/// - resume 只控制调度，不控制持久化；
+/// - delivery：steer 优先；queue 仅空闲边界交付一条；control item（compaction/move）形成交付边界；
+/// - 后端为 Drizzle 兼容的结构化表 session_inbox（payload 存完整项，enqueued_seq 与 event.seq 共享聚合序列）。
 /// </summary>
-public sealed class SessionInbox
+public sealed class SessionInbox : IDisposable
 {
-    private readonly string _sessionsDir;
+    private readonly string _workspaceRoot;
+    private readonly StructuredDatabase _db;
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web)
     {
-        WriteIndented = true,
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        Converters = { new JsonStringEnumConverter() },
     };
 
-    public SessionInbox(string workspaceRoot) =>
-        _sessionsDir = Path.Combine(workspaceRoot, ".opencode-net", "sessions");
-
-    private string PathFor(string sessionId) => Path.Combine(_sessionsDir, sessionId + ".inbox.json");
-
-    public IReadOnlyList<InboxItem> Load(string sessionId)
+    public SessionInbox(string workspaceRoot)
     {
-        var path = PathFor(sessionId);
-        if (!File.Exists(path)) return [];
-        try { return JsonSerializer.Deserialize<List<InboxItem>>(File.ReadAllText(path), JsonOpts) ?? []; }
-        catch (JsonException) { return []; }
+        _workspaceRoot = workspaceRoot;
+        _db = StructuredDatabase.Open(StructuredDatabase.DefaultPath(workspaceRoot));
     }
 
-    private void Save(string sessionId, IReadOnlyList<InboxItem> items)
+    public StructuredDatabase Database => _db;
+
+    private void Save(InboxItem item)
     {
-        Directory.CreateDirectory(_sessionsDir);
-        var path = PathFor(sessionId);
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(items, JsonOpts));
-        File.Move(tmp, path, overwrite: true);
+        _db.EnsureSession(item.SessionId, _workspaceRoot);
+        var seq = _db.Scalar<long?>("SELECT enqueued_seq FROM session_inbox WHERE id=$id", ("$id", item.Id)) ??
+                  _db.NextEventSeq(item.SessionId);
+        _db.Run("""
+            INSERT INTO session_inbox (id, session_id, type, payload, delivery, wake_on_restart, enqueued_seq, time_created)
+            VALUES ($id, $sid, $type, $payload, $delivery, $wake, $seq, $at)
+            ON CONFLICT(id) DO UPDATE SET type=$type, payload=$payload, delivery=$delivery, wake_on_restart=$wake
+            """,
+            ("$id", item.Id), ("$sid", item.SessionId), ("$type", item.Type.ToString()),
+            ("$payload", JsonSerializer.Serialize(item, JsonOpts)), ("$delivery", item.Delivery.ToString()),
+            ("$wake", item.Resume ? 1 : 0), ("$seq", seq), ("$at", item.EnqueuedAt.ToUnixTimeMilliseconds()));
     }
+
+    public IReadOnlyList<InboxItem> Load(string sessionId) =>
+        _db.QueryInboxPayloads(sessionId)
+            .Select(p => { try { return JsonSerializer.Deserialize<InboxItem>(p, JsonOpts); } catch (JsonException) { return null; } })
+            .Where(x => x is not null).Select(x => x!).ToList();
 
     /// <summary>跨 Session 查找 inbox 项：v2 要求跨 Session / 跨类型复用 ID 失败。</summary>
     private InboxItem? FindAnywhere(string itemId)
     {
-        if (!Directory.Exists(_sessionsDir)) return null;
-        foreach (var file in Directory.EnumerateFiles(_sessionsDir, "*.inbox.json"))
-        {
-            try
-            {
-                var items = JsonSerializer.Deserialize<List<InboxItem>>(File.ReadAllText(file), JsonOpts);
-                var hit = items?.FirstOrDefault(x => x.Id == itemId);
-                if (hit is not null) return hit;
-            }
-            catch (JsonException) { /* 损坏文件跳过 */ }
-        }
-        return null;
+        var payload = _db.Scalar<string?>("SELECT payload FROM session_inbox WHERE id=$id", ("$id", itemId));
+        if (payload is null) return null;
+        try { return JsonSerializer.Deserialize<InboxItem>(payload, JsonOpts); }
+        catch (JsonException) { return null; }
     }
 
     /// <summary>准入一条输入（幂等）。ShouldWake 决定是否应调度 SessionExecution.wake。</summary>
@@ -90,19 +86,16 @@ public sealed class SessionInbox
         InboxDelivery delivery = InboxDelivery.Steer,
         bool resume = true)
     {
-        var list = Load(sessionId).ToList();
         var id = itemId ?? Guid.NewGuid().ToString("N");
         var existing = FindAnywhere(id);
         if (existing is not null)
         {
-            // 同 Session 同类型：首次准入生效，重试忽略；跨 Session/跨类型视为冲突
             if (existing.SessionId == sessionId && existing.Type == type)
                 return new AdmissionResult(existing, true, false);
             throw new InvalidOperationException($"inbox 项 {id} 已被其它 Session 或类型占用");
         }
         var item = new InboxItem(id, sessionId, type, text, delivery, resume, DateTimeOffset.UtcNow);
-        list.Add(item);
-        Save(sessionId, list);
+        Save(item);
         return new AdmissionResult(item, false, resume);
     }
 
@@ -111,56 +104,50 @@ public sealed class SessionInbox
 
     /// <summary>
     /// 在 Safe Step Boundary 取下一个应交付项：steer 优先；遇到 control item 停止（形成边界）。
-    /// 返回 null 表示没有可交付项或应先执行控制操作。
     /// </summary>
     public InboxItem? DeliverAtBoundary(string sessionId, bool idle = false)
     {
-        var list = Load(sessionId);
-        var pending = list.Where(x => x.Status == "pending").ToList();
+        var pending = Pending(sessionId);
         if (pending.Count == 0) return null;
-
-        // 控制项形成交付边界：若队首为控制项，不在本边界跨越它
         var first = pending[0];
         if (first.Type is InboxItemType.Compaction or InboxItemType.Move) return null;
 
-        // steer 优先于 queue；queue 仅在空闲边界交付
         var steer = pending.FirstOrDefault(x => x.Delivery == InboxDelivery.Steer &&
                                                  x.Type is InboxItemType.User or InboxItemType.Synthetic);
         var chosen = steer ?? (idle ? pending.FirstOrDefault(x => x.Delivery == InboxDelivery.Queue) : null);
-        if (chosen is null) return null;
-        return MarkDelivered(sessionId, chosen.Id);
+        return chosen is null ? null : MarkDelivered(sessionId, chosen.Id);
     }
 
     /// <summary>领取并标记已交付（幂等：已被领取返回 null）。</summary>
     public InboxItem? MarkDelivered(string sessionId, string itemId)
     {
-        var list = Load(sessionId).ToList();
-        var idx = list.FindIndex(x => x.Id == itemId && x.Status == "pending");
-        if (idx < 0) return null;
-        var item = list[idx] with { Status = "delivered", DeliveredAt = DateTimeOffset.UtcNow };
-        list[idx] = item;
-        Save(sessionId, list);
-        return item;
+        var item = FindAnywhere(itemId);
+        if (item is null || item.SessionId != sessionId || item.Status != "pending") return null;
+        var updated = item with { Status = "delivered", DeliveredAt = DateTimeOffset.UtcNow };
+        Save(updated);
+        return updated;
     }
 
-    /// <summary>取消所有 pending 项（不删除已交付项，符合 v2「interruption 不删除 pending input」的可选取消语义）。</summary>
+    /// <summary>取消所有 pending 项（不删除已交付项，符合 v2「interruption 不删除 pending input」）。</summary>
     public int CancelPending(string sessionId)
     {
-        var list = Load(sessionId).ToList();
         var n = 0;
-        for (var i = 0; i < list.Count; i++)
-            if (list[i].Status == "pending") { list[i] = list[i] with { Status = "cancelled" }; n++; }
-        if (n > 0) Save(sessionId, list);
+        foreach (var item in Load(sessionId))
+        {
+            if (item.Status != "pending") continue;
+            Save(item with { Status = "cancelled" });
+            n++;
+        }
         return n;
     }
+
+    public void Dispose() => _db.Dispose();
 
     /// <summary>取出待执行的控制项（compaction/move），不改变 transcript。</summary>
     public InboxItem? TakeControl(string sessionId)
     {
-        var list = Load(sessionId).ToList();
-        var idx = list.FindIndex(x => x.Status == "pending" &&
-                                      x.Type is InboxItemType.Compaction or InboxItemType.Move);
-        if (idx < 0) return null;
-        return MarkDelivered(sessionId, list[idx].Id);
+        var item = Load(sessionId).FirstOrDefault(x =>
+            x.Status == "pending" && x.Type is InboxItemType.Compaction or InboxItemType.Move);
+        return item is null ? null : MarkDelivered(sessionId, item.Id);
     }
 }

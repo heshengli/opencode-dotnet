@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Chat;
+using OpenCodeNet.Persistence;
 
 namespace OpenCodeNet.Core.Sessions;
 
@@ -28,10 +29,15 @@ public sealed class Session
 public sealed record SessionSummary(string Id, string Title, DateTimeOffset UpdatedAt, int MessageCount, AgentKind AgentKind);
 public sealed record SessionSearchHit(string Id, string Title, DateTimeOffset UpdatedAt, int? MessageIndex, string? Snippet);
 
-/// <summary>会话存储：工作区下 .opencode-net/sessions/{id}.json，原子写入（先写 .tmp 再 Move）。</summary>
-public sealed class SessionStore
+/// <summary>
+/// 会话存储：默认后端为 Drizzle 兼容的结构化 SQLite（session_v2 + session_message），
+/// 首次打开时自动把旧 .opencode-net/sessions/*.json 迁移入库；revert 快照仍以 JSON 保留便于人工恢复。
+/// </summary>
+public sealed class SessionStore : IDisposable
 {
+    private readonly string _workspaceRoot;
     private readonly string _dir;
+    private readonly StructuredDatabase _db;
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web)
     {
@@ -41,43 +47,76 @@ public sealed class SessionStore
 
     public SessionStore(string workspaceRoot)
     {
+        _workspaceRoot = workspaceRoot;
         _dir = Path.Combine(workspaceRoot, ".opencode-net", "sessions");
+        _db = StructuredDatabase.Open(StructuredDatabase.DefaultPath(workspaceRoot));
+        var root = Path.GetFullPath(workspaceRoot);
+        var projectId = "local:" + root;
+        _db.UpsertProject(projectId, root, Path.GetFileName(root));
+        _db.AddProjectDirectory(projectId, root);
+        MigrateLegacyFilesOnce();
     }
+
+    /// <summary>供需要访问底层结构化数据库的组件使用。</summary>
+    public StructuredDatabase Database => _db;
 
     public string DirectoryPath => _dir;
 
-    public async Task SaveAsync(Session session, CancellationToken cancellationToken = default)
+    private void MigrateLegacyFilesOnce()
     {
-        session.UpdatedAt = DateTimeOffset.UtcNow;
-        Directory.CreateDirectory(_dir);
-        var path = Path.Combine(_dir, session.Id + ".json");
-        var tmp = path + ".tmp";
-        await File.WriteAllTextAsync(tmp, JsonSerializer.Serialize(session, JsonOpts), cancellationToken);
-        File.Move(tmp, path, overwrite: true);
+        if (!Directory.Exists(_dir)) return;
+        if (_db.GetKv("session_store_migrated") == "1") return;
+        _db.ImportFromWorkspace(_workspaceRoot);
+        _db.SetKv("session_store_migrated", "1");
     }
 
-    public async Task<Session?> LoadAsync(string id, CancellationToken cancellationToken = default)
+    public Task SaveAsync(Session session, CancellationToken cancellationToken = default)
     {
-        if (!IsSafeId(id)) return null;
-        var path = Path.Combine(_dir, id + ".json");
-        if (!File.Exists(path)) return null;
-        var json = await File.ReadAllTextAsync(path, cancellationToken);
-        return JsonSerializer.Deserialize<Session>(json, JsonOpts);
+        cancellationToken.ThrowIfCancellationRequested();
+        session.UpdatedAt = DateTimeOffset.UtcNow;
+        var root = Path.GetFullPath(_workspaceRoot);
+        var projectId = "local:" + root;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _db.UpsertSession(new SessionRecord(
+            session.Id, projectId, null, null, null, null, session.Id, root, null,
+            session.Title, "v2", null, 0, 0, 0, 0, 0, 0, null, null,
+            session.AgentKind.ToString().ToLowerInvariant(), session.Model,
+            session.CreatedAt.ToUnixTimeMilliseconds(), now,
+            null, null, null, null, null, null, 0, false));
+        _db.DeleteMessages(session.Id);
+        for (var i = 0; i < session.Messages.Count; i++)
+            _db.InsertMessage($"{session.Id}:{i}", session.Id, session.Messages[i].Role.ToString(), i,
+                JsonSerializer.Serialize(session.Messages[i], JsonOpts));
+        return Task.CompletedTask;
+    }
+
+    public Task<Session?> LoadAsync(string id, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!IsSafeId(id)) return Task.FromResult<Session?>(null);
+        var rec = _db.GetSession(id);
+        if (rec is null) return Task.FromResult<Session?>(null);
+        var session = FromRecord(rec);
+        foreach (var msg in _db.ListMessages(id))
+        {
+            try
+            {
+                var chat = JsonSerializer.Deserialize<ChatMessage>(msg.Data, JsonOpts);
+                if (chat is not null) session.Messages.Add(chat);
+            }
+            catch (JsonException) { /* 跳过损坏消息 */ }
+        }
+        return Task.FromResult<Session?>(session);
     }
 
     public IReadOnlyList<SessionSummary> List()
     {
-        if (!Directory.Exists(_dir)) return [];
         var list = new List<SessionSummary>();
-        foreach (var file in Directory.EnumerateFiles(_dir, "*.json"))
+        foreach (var rec in _db.ListSessions())
         {
-            try
-            {
-                var s = JsonSerializer.Deserialize<Session>(File.ReadAllText(file), JsonOpts);
-                if (s is null) continue;
-                list.Add(new SessionSummary(s.Id, s.Title, s.UpdatedAt, s.Messages.Count, s.AgentKind));
-            }
-            catch (Exception ex) when (ex is JsonException or IOException) { /* 跳过损坏的会话文件 */ }
+            if (!IsSafeId(rec.Id)) continue;
+            list.Add(new SessionSummary(rec.Id, rec.Title ?? "", FromUnix(rec.TimeUpdated),
+                (int)_db.MessageCount(rec.Id), ParseAgent(rec.Agent)));
         }
         return list.OrderByDescending(s => s.UpdatedAt).ToList();
     }
@@ -88,14 +127,7 @@ public sealed class SessionStore
         return latest is null ? null : await LoadAsync(latest.Id, cancellationToken);
     }
 
-    public bool Delete(string id)
-    {
-        if (!IsSafeId(id)) return false;
-        var path = Path.Combine(_dir, id + ".json");
-        if (!File.Exists(path)) return false;
-        File.Delete(path);
-        return true;
-    }
+    public bool Delete(string id) => IsSafeId(id) && _db.DeleteSession(id);
 
     public string GetPath(string id) => IsSafeId(id) ? Path.Combine(_dir, id + ".json") : "";
 
@@ -104,29 +136,22 @@ public sealed class SessionStore
     {
         var words = (query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (words.Length == 0) return [];
-        if (!Directory.Exists(_dir)) return [];
         var hits = new List<SessionSearchHit>();
-        foreach (var file in Directory.EnumerateFiles(_dir, "*.json"))
+        foreach (var rec in _db.ListSessions())
         {
-            try
-            {
-                var s = JsonSerializer.Deserialize<Session>(File.ReadAllText(file), JsonOpts);
-                if (s is null) continue;
-                var title = s.Title ?? "";
-                var body = string.Join("\n", s.Messages.Select(m => m.Content ?? ""));
-                var hay = title + "\n" + body;
-                if (words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase)))
-                {
-                    var matchedMessage = s.Messages.Select((m, idx) => (m, idx))
-                        .FirstOrDefault(x => words.All(w => (x.m.Content ?? "").Contains(w, StringComparison.OrdinalIgnoreCase)));
-                    var preview = matchedMessage.m?.Content
-                        ?? s.Messages.FirstOrDefault(m => !string.IsNullOrWhiteSpace(m.Content))?.Content;
-                    hits.Add(new SessionSearchHit(s.Id, title, s.UpdatedAt,
-                        matchedMessage.m is null ? null : matchedMessage.idx,
-                        preview is { Length: > 0 } c ? c[..Math.Min(c.Length, 200)] : null));
-                }
-            }
-            catch (Exception ex) when (ex is JsonException or IOException) { }
+            if (!IsSafeId(rec.Id)) continue;
+            var messages = LoadMessages(rec.Id);
+            var title = rec.Title ?? "";
+            var body = string.Join("\n", messages.Select(m => m.Content ?? ""));
+            var hay = title + "\n" + body;
+            if (!words.All(w => hay.Contains(w, StringComparison.OrdinalIgnoreCase))) continue;
+            var matched = messages.Select((m, idx) => (m, idx))
+                .FirstOrDefault(x => words.All(w => (x.m.Content ?? "").Contains(w, StringComparison.OrdinalIgnoreCase)));
+            var preview = matched.m?.Content
+                ?? messages.FirstOrDefault(m => !string.IsNullOrWhiteSpace(m.Content))?.Content;
+            hits.Add(new SessionSearchHit(rec.Id, title, FromUnix(rec.TimeUpdated),
+                matched.m is null ? null : matched.idx,
+                preview is { Length: > 0 } c ? c[..Math.Min(c.Length, 200)] : null));
         }
         return hits.OrderByDescending(h => h.UpdatedAt).Take(limit).ToList();
     }
@@ -185,12 +210,9 @@ public sealed class SessionStore
         return true;
     }
 
-    public async Task<string> ExportAsync(string id, CancellationToken cancellationToken = default)
-    {
-        var session = await LoadAsync(id, cancellationToken)
-            ?? throw new FileNotFoundException($"找不到会话: {id}");
-        return JsonSerializer.Serialize(session, JsonOpts);
-    }
+    public async Task<string> ExportAsync(string id, CancellationToken cancellationToken = default) =>
+        JsonSerializer.Serialize(await LoadAsync(id, cancellationToken)
+            ?? throw new FileNotFoundException($"找不到会话: {id}"), JsonOpts);
 
     public async Task<Session?> ImportAsync(string json, CancellationToken cancellationToken = default)
     {
@@ -200,6 +222,37 @@ public sealed class SessionStore
         await SaveAsync(session, cancellationToken);
         return session;
     }
+
+    private List<ChatMessage> LoadMessages(string id)
+    {
+        var list = new List<ChatMessage>();
+        foreach (var msg in _db.ListMessages(id))
+        {
+            try
+            {
+                var chat = JsonSerializer.Deserialize<ChatMessage>(msg.Data, JsonOpts);
+                if (chat is not null) list.Add(chat);
+            }
+            catch (JsonException) { /* 跳过损坏消息 */ }
+        }
+        return list;
+    }
+
+    private static Session FromRecord(SessionRecord rec) => new()
+    {
+        Id = rec.Id,
+        Title = rec.Title ?? "",
+        CreatedAt = FromUnix(rec.TimeCreated),
+        UpdatedAt = FromUnix(rec.TimeUpdated),
+        AgentKind = ParseAgent(rec.Agent),
+        Model = rec.Model,
+    };
+
+    private static DateTimeOffset FromUnix(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms);
+    private static AgentKind ParseAgent(string? agent) =>
+        string.Equals(agent, "plan", StringComparison.OrdinalIgnoreCase) ? AgentKind.Plan : AgentKind.Build;
+
+    public void Dispose() => _db.Dispose();
 
     private static bool IsSafeId(string id) =>
         !string.IsNullOrEmpty(id) && id.All(c => char.IsLetterOrDigit(c) || c is '-' or '_');

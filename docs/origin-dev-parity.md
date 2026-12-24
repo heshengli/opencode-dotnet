@@ -70,10 +70,9 @@
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端。
 
 下一批（剩余大块）：
 1. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
 2. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段
-3. 把运行时组件（SessionStore / SessionInbox / InstructionAssembler）切换为 StructuredDatabase 后端
-4. ACP 权限/elicitation 与 Copilot models-dev/variant/usage-limits 细项
+3. ACP 权限/elicitation 与 Copilot models-dev/variant/usage-limits 细项

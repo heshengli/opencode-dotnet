@@ -11,7 +11,13 @@
     <PackageReference Include="DiffPlex" Version="1.7.2" />
     <PackageReference Include="Jint" Version="4.18.2" />
     <PackageReference Include="Markdig" Version="0.41.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
     <PackageReference Include="ModelContextProtocol" Version="0.6.0-preview.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Migrations\schema.gen.sql" LogicalName="OpenCodeNet.Persistence.Migrations.schema.gen.sql" />
+    <EmbeddedResource Include="Persistence\Migrations\migration.ids.txt" LogicalName="OpenCodeNet.Persistence.Migrations.migration.ids.txt" />
   </ItemGroup>
 
 </Project>
