@@ -9,6 +9,15 @@ public sealed record ToolResult(string Output, bool IsError = false);
 public sealed class ToolContext
 {
     public required string WorkspaceRoot { get; init; }
+    /// <summary> durable 会话 ID（对齐 origin/dev Tool.Context.sessionID）。</summary>
+    public string SessionId { get; init; } = "";
+    public string Agent { get; init; } = "build";
+    public string MessageId { get; init; } = "";
+    public string CallId { get; init; } = "";
+    /// <summary>工具进度回调（对齐 origin/dev Tool.Context.progress）。</summary>
+    public Action<string>? Progress { get; init; }
+    /// <summary>可选的服务注入，供 websearch/subagent 等工具使用。</summary>
+    public IServiceProvider? Services { get; init; }
 }
 
 /// <summary>一个 Agent 可调用的工具。ExecuteAsync 抛出 ArgumentException 会被循环转成错误结果回给模型。</summary>
@@ -95,6 +104,11 @@ public static class ToolInputs
             "bash" => Pick("command"),
             "read" or "write" or "edit" => Pick("path"),
             "glob" or "grep" => Pick("pattern"),
+            "patch" => Truncate(Pick("patch") ?? "", 120),
+            "filediff" => $"{Pick("path1")} vs {Pick("path2")}",
+            "skill" => Pick("id"),
+            "websearch" or "webfetch" => Pick("query") ?? Pick("url"),
+            "todowrite" => "todos",
             _ => null,
         };
         return fp ?? Truncate(args.GetRawText(), 160);

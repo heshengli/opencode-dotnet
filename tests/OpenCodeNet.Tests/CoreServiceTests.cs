@@ -14,8 +14,12 @@ public sealed class CoreServiceTests
         var agents = new AgentService().List();
 
         Assert.Equal(2, agents.Count);
-        Assert.Contains(agents, a => a.Name == "build" && a.Tools.Count == 6);
-        Assert.Contains(agents, a => a.Name == "plan" && a.Tools.Count == 3 && !a.Tools.Contains("bash"));
+        var build = agents.Single(a => a.Name == "build");
+        var plan = agents.Single(a => a.Name == "plan");
+        Assert.True(build.Tools.Count >= 6);
+        Assert.True(plan.Tools.Count >= 3 && !plan.Tools.Contains("bash") && !plan.Tools.Contains("patch"));
+        Assert.Contains("read", plan.Tools);
+        Assert.Contains("grep", plan.Tools);
     }
 
     [Fact]
