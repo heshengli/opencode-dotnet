@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using OpenCodeNet.Core.Agents;
+using OpenCodeNet.Core.Permissions;
 
 namespace OpenCodeNet.Core.Acp;
 
@@ -31,15 +33,21 @@ public sealed class AcpLocalAgent
 {
     private readonly Func<string, string, CancellationToken, Task<string>> _respond;
     private readonly string _version;
+    private readonly PermissionService _permissions;
+    private readonly AgentKind _kind;
     private readonly ConcurrentDictionary<string, AcpSession> _sessions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _cancels = new(StringComparer.Ordinal);
 
     public AcpLocalAgent(
         Func<string, string, CancellationToken, Task<string>> respond,
-        string version = "0.4.34")
+        string version = "0.4.37",
+        PermissionService? permissions = null,
+        AgentKind kind = AgentKind.Build)
     {
         _respond = respond;
         _version = version;
+        _permissions = permissions ?? new PermissionService();
+        _kind = kind;
     }
 
     public IReadOnlyCollection<AcpSession> Sessions => _sessions.Values.ToArray();
@@ -160,6 +168,36 @@ public sealed class AcpLocalAgent
     }
 
     public AcpCapabilities ClientCapabilities { get; private set; } = new(false, false, false);
+
+    /// <summary>由 ACP 会话发起 <c>session/request_permission</c> 双向权限询问。</summary>
+    public Task<PermissionDecision> RequestPermissionAsync(
+        IAcpPeer peer,
+        string sessionId,
+        string toolCallId,
+        string toolName,
+        string fingerprint,
+        bool isReadOnly,
+        IReadOnlyDictionary<string, object?>? input = null,
+        string? message = null,
+        IReadOnlyList<string>? resources = null,
+        string? cwd = null,
+        bool canSave = true,
+        CancellationToken ct = default)
+    {
+        var session = RequireSession(sessionId);
+        return AcpPermissionBridge.AskAsync(peer, session.Id, _permissions,
+            new PermissionRequest(toolName, fingerprint, isReadOnly), _kind,
+            toolCallId, input, message, resources, cwd ?? session.Cwd, canSave, ct);
+    }
+
+    /// <summary>由 ACP 会话发起 <c>elicitation/create</c> 表单询问；客户端不支持或含凭据时返回 null。</summary>
+    public Task<IReadOnlyDictionary<string, object?>?> RequestFormAsync(
+        IAcpPeer peer, AcpFormInfo form, CancellationToken ct = default)
+    {
+        var schema = AcpElicitationBridge.RequestedSchema(form, ClientCapabilities);
+        if (schema is null) return Task.FromResult<IReadOnlyDictionary<string, object?>?>(null);
+        return AcpElicitationBridge.AskAsync(peer, form, schema, form.SessionId, ct);
+    }
 
     private async Task<JsonElement> PromptAsync(JsonElement @params, IAcpPeer peer, CancellationToken ct)
     {

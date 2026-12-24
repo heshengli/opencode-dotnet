@@ -18,6 +18,8 @@ public static class EnterpriseCommands
             case "identity": return await Identity(args, workspace, stdout, stderr);
             case "copilot": return await Copilot(args, workspace, stdout, stderr);
             case "acp": return await Acp(args, stdout, stderr);
+            case "models-dev": return await ModelsDev(args, stdout, stderr);
+            case "usage-limits": return await UsageLimits(args, workspace, stdout, stderr);
             default: return -1;
         }
     }
@@ -85,9 +87,71 @@ public static class EnterpriseCommands
                 o.WriteLine(JsonSerializer.Serialize(await provider.DiscoverModelCatalogAsync(token), JsonOpts));
                 return 0;
             }
+            case "catalog":
+            {
+                var token = File.Exists(TokenPath(ws)) ? File.ReadAllText(TokenPath(ws)).Trim() : null;
+                if (string.IsNullOrEmpty(token)) { e.WriteLine("请先运行 copilot login"); return 1; }
+                o.WriteLine(JsonSerializer.Serialize(await provider.DiscoverFullCatalogAsync(token), JsonOpts));
+                return 0;
+            }
+            case "tiers":
+            {
+                var token = File.Exists(TokenPath(ws)) ? File.ReadAllText(TokenPath(ws)).Trim() : null;
+                if (string.IsNullOrEmpty(token)) { e.WriteLine("请先运行 copilot login"); return 1; }
+                o.WriteLine(JsonSerializer.Serialize(await provider.LoadTiersAsync(token), JsonOpts));
+                return 0;
+            }
+            case "auto":
+            {
+                var token = File.Exists(TokenPath(ws)) ? File.ReadAllText(TokenPath(ws)).Trim() : null;
+                if (string.IsNullOrEmpty(token)) { e.WriteLine("请先运行 copilot login"); return 1; }
+                var prompt = args.Length > 1 ? args[1] : "";
+                var tier = args.Length > 2 ? args[2] : null;
+                o.WriteLine(JsonSerializer.Serialize(await provider.AutoRouteAsync(token, prompt, tier: tier), JsonOpts));
+                return 0;
+            }
             default:
-                e.WriteLine("用法: copilot <login|models>");
+                e.WriteLine("用法: copilot <login|models|catalog|tiers|auto>");
                 return 1;
+        }
+    }
+
+    // ---------- models.dev / usage-limits ----------
+    private static async Task<int> ModelsDev(string[] args, TextWriter o, TextWriter e)
+    {
+        var action = args.Length > 0 ? args[0].ToLowerInvariant() : "catalog";
+        var target = args.Length > 1 ? args[1] : null;
+        if (action == "file" && string.IsNullOrEmpty(target)) { e.WriteLine("用法: models-dev file <path>"); return 1; }
+        var snapshots = await OpenCodeNet.Core.Providers.ModelsDevCatalog.LoadAsync(
+            url: action == "url" ? target : null,
+            file: action == "file" ? target : null);
+        o.WriteLine(JsonSerializer.Serialize(snapshots, JsonOpts));
+        return 0;
+    }
+
+    private static async Task<int> UsageLimits(string[] args, string ws, TextWriter o, TextWriter e)
+    {
+        var workspaceId = args.Length > 0 ? args[0] : null;
+        var token = Environment.GetEnvironmentVariable("OPENCODE_API_KEY") ??
+                    (File.Exists(TokenPath(ws)) ? File.ReadAllText(TokenPath(ws)).Trim() : null);
+        if (string.IsNullOrEmpty(workspaceId) || string.IsNullOrEmpty(token))
+        {
+            e.WriteLine("用法: usage-limits <workspaceID>（需 OPENCODE_API_KEY 或 copilot token）");
+            return 1;
+        }
+        try
+        {
+            var info = await new OpenCodeNet.Core.Providers.UsageLimitsService().GetAsync(
+                token, workspaceId,
+                args.Length > 1 ? args[1] : null,
+                args.Length > 2 ? args[2] : null);
+            o.WriteLine(JsonSerializer.Serialize(info, JsonOpts));
+            return 0;
+        }
+        catch (OpenCodeNet.Core.Providers.UsageLimitsUnavailableException ex)
+        {
+            e.WriteLine(ex.Message);
+            return 1;
         }
     }
 
@@ -121,7 +185,8 @@ public static class EnterpriseCommands
         }
         if (action == "serve")
         {
-            await server.ServeAsync(Console.In, o, peer);
+            await using var duplex = new AcpDuplexPeer(Console.In, o);
+            await duplex.RunAsync(server);
             return 0;
         }
         e.WriteLine("用法: acp <serve|initialize>");

@@ -49,7 +49,8 @@
 | OAuth / Credential / Identity | ✅ | 设备码登录 + 刷新 + 企业身份联合（OIDC PKCE/command，specs/v2/identities.md） |
 | Code Mode / psychoscript | ✅ | `Core/Codemode/*`（Jint 沙箱）+ `execute` 工具 + CLI/Server 端点 |
 | Job / persistent-pty / push / space / project / vcs | 🟡→⬜ | 部分有基础服务，其余未实现 |
-| GitHub Copilot / models-dev / variant / usage-limits | 🟡 | `Core/Providers/GitHubCopilot.cs` 设备码登录与模型发现；models-dev/variant/usage-limits 待补 |
+| GitHub Copilot / models-dev / variant / usage-limits | ✅ | `Core/Providers/GitHubCopilot.cs` + `CopilotModelCatalog.cs`（/models 路由/变体、Auto 与 /meta tiers、/auto 路由）+ `CopilotRequestPolicy.cs` + `VariantResolver.cs` + `ModelsDevCatalog.cs`（v2/v1 归一化）+ `UsageLimits.cs`（预算与 /zen/go）；CLI `copilot catalog/tiers/auto` / `models-dev` / `usage-limits` 与 Server 端点 |
+| ACP 权限 / elicitation 双向语义 | ✅ | `Core/Acp/AcpPermission.cs` + `AcpElicitation.cs` + `AcpDuplexPeer.cs`（session/request_permission、elicitation/create、表单 schema 与凭据保护） |
 
 ## 3. CLI 命令（`commands.ts`，共 39 个）
 
@@ -70,9 +71,8 @@
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项。
 
 下一批（剩余大块）：
 1. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
 2. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段
-3. ACP 权限/elicitation 与 Copilot models-dev/variant/usage-limits 细项

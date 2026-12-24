@@ -278,6 +278,54 @@ public static class ServerApp
             if (string.IsNullOrEmpty(token)) return Results.BadRequest(new { error = "missing bearer token" });
             return Results.Json(await new GitHubCopilotProvider().DiscoverModelCatalogAsync(token, ct));
         });
+        app.MapGet("/api/copilot/catalog", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var token = ctx.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(token)) return Results.BadRequest(new { error = "missing bearer token" });
+            return Results.Json(await new GitHubCopilotProvider().DiscoverFullCatalogAsync(token, ct: ct));
+        });
+        app.MapGet("/api/copilot/tiers", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var token = ctx.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(token)) return Results.BadRequest(new { error = "missing bearer token" });
+            return Results.Json(await new GitHubCopilotProvider().LoadTiersAsync(token, ct));
+        });
+        app.MapPost("/api/copilot/auto", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var token = ctx.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(token)) return Results.BadRequest(new { error = "missing bearer token" });
+            using var body = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ct);
+            var prompt = JsonHelper.S(body.RootElement, "prompt") ?? "";
+            var hasImage = JsonHelper.B(body.RootElement, "hasImage") ?? false;
+            var tier = JsonHelper.S(body.RootElement, "tier");
+            return Results.Json(await new GitHubCopilotProvider().AutoRouteAsync(token, prompt, hasImage, tier, ct));
+        });
+
+        // models.dev 目录与 Console usage-limits
+        app.MapGet("/api/models-dev", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var url = ctx.Request.Query["url"].FirstOrDefault();
+            var file = ctx.Request.Query["file"].FirstOrDefault();
+            return Results.Json(await ModelsDevCatalog.LoadAsync(url: url, file: file, ct: ct));
+        });
+        app.MapGet("/api/usage-limits", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var token = ctx.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase);
+            var workspaceId = ctx.Request.Query["workspaceID"].FirstOrDefault() ?? ctx.Request.Query["workspaceId"].FirstOrDefault();
+            if (string.IsNullOrEmpty(token) || string.IsNullOrEmpty(workspaceId))
+                return Results.BadRequest(new { error = "missing bearer token or workspaceID" });
+            try
+            {
+                var info = await new UsageLimitsService().GetAsync(token!, workspaceId!,
+                    ctx.Request.Query["orgName"].FirstOrDefault(),
+                    ctx.Request.Query["server"].FirstOrDefault(), ct);
+                return Results.Json(info);
+            }
+            catch (UsageLimitsUnavailableException ex)
+            {
+                return Results.Json(new { error = ex.Message }, statusCode: 503);
+            }
+        });
 
         app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, CancellationToken cancellationToken) =>
         {

@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.36`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.37`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -137,7 +137,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v0.4.36）
+## 2. 它现在能做什么（v0.4.37）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -170,6 +170,7 @@ OpenCode Free 免费模型预设：
 | Code Mode / psychoscript 沙箱 | Jint 受控解释器：仅经 tools 访问宿主、TS 签名目录与 search() 发现、tool.before/after 钩子与幂等键、timeout/maxToolCalls/maxOutputBytes 限制、11 类诊断、REPL 末尾表达式结果；execute 工具接入 AgentLoop 及 CLI/Server | `Core/Codemode/*` + `Cli/Commands/CodeModeCommand.cs` |
 | Drizzle 结构化数据库迁移 | 嵌入 Drizzle 最终 schema（33 表 + 24 显式索引，80 个上游迁移 ID）与迁移引擎（空库 bootstrap / 增量 applyOnly / 旧 journal 播种）；`StructuredDatabase` typed CRUD 与 `.opencode-net` JSON 导入；CLI `debug db` 与 Server `/api/debug/db` | `Persistence/Migrations/*` + `DatabaseMigration.cs` + `StructuredDatabase.cs` |
 | ACP / WebSocket / 企业身份联合 / Copilot | ACP JSON-RPC 2.0 stdio 协议与本地代理、WebSocket 实时事件与 push.md 通知、OIDC(PKCE+loopback+refresh)/command 身份联合与 Bearer/`{identity:id}` 解析、GitHub Copilot 设备码登录与模型发现；CLI 与 Server 端点 | `Core/Acp/*` + `Core/Identity/*` + `Core/Providers/GitHubCopilot.cs` + `Server/WebSocketEventHub.cs` |
+| ACP 双向权限/表单与 Copilot 完整目录 | `AcpDuplexPeer` 全双工 JSON-RPC 通道、`session/request_permission`（once/always/reject + 持久化）与 `elicitation/create`（表单 schema、凭据保护、custom 字段）；Copilot `/models` 路由与变体、Auto 虚拟模型与 `/meta` tiers、`/auto` 路由、请求策略头；models.dev v2/v1 归一化、reasoning→多协议 variants、usage-limits 预算与 `/zen/go`；CLI `copilot catalog/tiers/auto`、`models-dev`、`usage-limits` 与 Server 端点 | `Core/Acp/AcpPermission.cs` + `AcpElicitation.cs` + `AcpDuplexPeer.cs` + `Core/Providers/CopilotModelCatalog.cs` + `CopilotRequestPolicy.cs` + `VariantResolver.cs` + `ModelsDevCatalog.cs` + `UsageLimits.cs` |
 | 持久化门铃与事件溯源 | SQLite 表 `run_events` / `run_inbox` / `run_doorbell`，append-only 事件流与崩溃恢复 | `Persistence/SqliteRunEventStore.cs` |
 | 多进程抢占与投影 | `owner_id + lease_until` 原子 claim；`RunProjector` 重放事件得到 session 运行状态 | `Persistence/RunProjector.cs` |
 | 事件版本升迁与恢复演练 | `EventUpcaster` 把 v1 run 事件升到 v2；CLI `debug recovery` 模拟进程崩溃接管 | `Persistence/EventUpcaster.cs` + `Cli/Program.cs` |
@@ -297,7 +298,7 @@ opencode-dotnet/
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/OpenCodeNet.Tests/       # 96 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/供应商凭据/偏好设置）
+├─ tests/OpenCodeNet.Tests/       # 196 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/供应商凭据/偏好设置/v2 inbox 与 runner/Code Mode/Drizzle 数据库/身份联合/ACP 双向权限表单/Copilot 完整目录与用量限制）
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```

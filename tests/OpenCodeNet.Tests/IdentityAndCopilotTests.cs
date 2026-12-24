@@ -161,7 +161,7 @@ public sealed class IdentityAndCopilotTests
                                 supports = new { streaming = true, tool_calls = true },
                             },
                             supported_endpoints = new[] { "/chat/completions" },
-                            billing = new { token_prices = new { @default = new { input_price = 2.0, output_price = 8.0 } } },
+                            billing = new { token_prices = new { batch_size = 10000, @default = new { input_price = 2.0, output_price = 8.0 } } },
                         },
                         new { id = "hidden", name = "Hidden", model_picker_enabled = false, capabilities = new { family = "x" } },
                     },
