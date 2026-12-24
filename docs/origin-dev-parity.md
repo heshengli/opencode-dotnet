@@ -56,7 +56,8 @@
 | 命令 | 状态 |
 |---|---|
 | run / serve / api / codegen / permission / session / config / auth / mcp / plugin / automation / worktree / debug / models / agents / status / paths / stats | ✅ |
-| upgrade / uninstall / acp / pair / service / machine / reload / restart / start / stop / mini / login / logout / add / remove / list / get / set / unset / switch / export / import / check / delete | 🟡→⬜ 部分由 `api`/`ExtendedCommands` 覆盖，其余未实现 |
+| service / reload / upgrade / uninstall / pair / acp / machine / auth / mcp / plugin（含 add/remove/list/logout/check） | ✅ `Cli/Commands/ManagementCommands.cs` + `ExtendedCommands.cs` |
+| mini（极简交互界面） | ⬜ 未实现（已有主交互 REPL） |
 
 ## 4. Server / Client / Persistence
 
