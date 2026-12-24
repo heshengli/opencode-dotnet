@@ -43,7 +43,7 @@
 | Provider Policy | ✅ | `Core/Config/ProviderPolicy.cs`（v2 规格） |
 | Skill / Instructions | ✅ | `SkillTool` + `ConfigLoader.LoadInstructions` |
 | Blob Store / Artifact / Automation / Worktree | ✅ | `Core/Infrastructure/*` |
-| Session runner / inbox / fork / revert | 🟡 | `SessionRunCoordinator` + `SessionStore` 基础实现 |
+| Session runner / inbox / fork / revert | ✅ | `SessionRunCoordinator` + `SessionInbox` + `InstructionAssembler` + `SessionStore`（v2 规格对齐） |
 | Snapshot / compaction_jobs | 🟡 | `Core/Persistence` 快照 + AgentLoop 压缩 |
 | Database（Drizzle 107 文件） | 🟡 | SQLite 事件存储替代，非结构化表 |
 | OAuth / Credential / Identity | 🟡 | 设备码登录 + 刷新；无企业身份联合 |
@@ -68,8 +68,12 @@
 | SQLite 事件溯源 / 归档 / 快照 / schema 生成 / 多语言契约 | ✅ `Persistence/` |
 | OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | 🟡 核心端点已实现，ACP/WebSocket 未实现 |
 
-## 5. 优先级建议（下一批）
-1. 剩余本地可实现的工具（session_*、subagent、cancel、cd、classify、automation、artifact）
-2. 会话 inbox / 执行 runner 对齐 v2 规格
-3. Server 端点补齐（session 管理、config、mcp、plugin、automation）
-4. CLI 管理命令（service / upgrade / pair / acp）
+## 5. 已完成批次与下一批
+
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令。
+
+下一批（剩余大块）：
+1. Code Mode / psychoscript 沙箱
+2. Drizzle 结构化数据库迁移（当前 SQLite 事件存储替代）
+3. ACP / WebSocket / 企业身份联合 / GitHub Copilot
+4. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
