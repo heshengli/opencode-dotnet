@@ -5,6 +5,7 @@ using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Tools;
 using OpenCodeNet.Core.Protocol;
 using OpenCodeNet.Core.Services;
+using OpenCodeNet.Persistence;
 using OpenCodeNet.Server;
 
 namespace OpenCodeNet.Server;
@@ -131,6 +132,28 @@ public static class ServerApp
             agentsMd = Path.Combine(w.Root, "AGENTS.md"),
             sessions = sessions.DirectoryPath,
         }));
+
+        // Drizzle 结构化数据库迁移状态与导入（对齐 origin/dev database）
+        app.MapGet("/api/debug/db", (ServerWorkspace w) =>
+        {
+            var path = Path.Combine(w.Root, ".opencode-net", "opencode.db");
+            var st = DatabaseMigrationRunner.Apply(path);
+            return Results.Json(new
+            {
+                path,
+                st.Bootstrapped,
+                tables = st.TableCount,
+                indexes = st.IndexCount,
+                applied = st.Applied.Count,
+                pending = st.Pending,
+            });
+        });
+        app.MapGet("/api/debug/db/schema", () => Results.Text(DatabaseMigrationRunner.SchemaGenSql, "application/sql"));
+        app.MapPost("/api/debug/db/import", (ServerWorkspace w) =>
+        {
+            using var db = StructuredDatabase.Open(Path.Combine(w.Root, ".opencode-net", "opencode.db"));
+            return Results.Json(new { imported = db.ImportFromWorkspace(w.Root) });
+        });
 
         // ===== 对齐 origin/dev 的管理端点 =====
         app.MapGet("/api/session/search", (string? q, int? limit, ServerWorkspace w) =>

@@ -2,6 +2,7 @@ using System.Text.Json;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Infrastructure;
 using OpenCodeNet.Core.Sessions;
+using OpenCodeNet.Persistence;
 
 namespace OpenCodeNet.Cli.Commands;
 
@@ -253,7 +254,54 @@ public static class ExtendedCommands
             o.WriteLine($"策略引擎已加载 · provider.use(openai)={p.IsProviderAllowed("openai")}");
             return 0;
         }
-        o.WriteLine($"未知 debug 子命令: {sub}（paths/policies）");
+        if (sub == "db")
+            return DebugDb(args[1..], ws, o);
+
+        o.WriteLine($"未知 debug 子命令: {sub}（paths/policies/db）");
         return 1;
+    }
+
+    private static int DebugDb(string[] args, string ws, TextWriter o)
+    {
+        var action = args.Length > 0 && !args[0].StartsWith("--") ? args[0].ToLowerInvariant() : "status";
+        var dbIdx = Array.IndexOf(args, "--db");
+        var dbPath = dbIdx >= 0 && dbIdx + 1 < args.Length
+            ? args[dbIdx + 1]
+            : Path.Combine(ws, ".opencode-net", "opencode.db");
+        var opts = new JsonSerializerOptions { WriteIndented = true };
+
+        switch (action)
+        {
+            case "status":
+            case "migrate":
+            {
+                var status = DatabaseMigrationRunner.Apply(dbPath);
+                o.WriteLine(JsonSerializer.Serialize(new
+                {
+                    status.Bootstrapped,
+                    tables = status.TableCount,
+                    indexes = status.IndexCount,
+                    applied = status.Applied.Count,
+                    pending = status.Pending,
+                }, opts));
+                return 0;
+            }
+            case "schema":
+                o.Write(DatabaseMigrationRunner.SchemaGenSql);
+                return 0;
+            case "tables":
+                o.WriteLine(string.Join('\n', DatabaseMigrationRunner.Status(dbPath).Tables));
+                return 0;
+            case "import":
+            {
+                using var db = StructuredDatabase.Open(dbPath);
+                var n = db.ImportFromWorkspace(ws);
+                o.WriteLine($"已导入 {n} 条记录到 {dbPath}");
+                return 0;
+            }
+            default:
+                o.WriteLine($"未知 debug db 子命令: {action}（status/migrate/schema/tables/import）");
+                return 1;
+        }
     }
 }

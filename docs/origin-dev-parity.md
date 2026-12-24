@@ -45,7 +45,7 @@
 | Blob Store / Artifact / Automation / Worktree | ✅ | `Core/Infrastructure/*` |
 | Session runner / inbox / fork / revert | ✅ | `SessionRunCoordinator` + `SessionInbox` + `InstructionAssembler` + `SessionStore`（v2 规格对齐） |
 | Snapshot / compaction_jobs | 🟡 | `Core/Persistence` 快照 + AgentLoop 压缩 |
-| Database（Drizzle 107 文件） | 🟡 | SQLite 事件存储替代，非结构化表 |
+| Database（Drizzle 迁移） | ✅ | `Persistence/Migrations/schema.gen.sql`（33 表 + 24 索引）+ `DatabaseMigrationRunner` + `StructuredDatabase` |
 | OAuth / Credential / Identity | 🟡 | 设备码登录 + 刷新；无企业身份联合 |
 | Code Mode / psychoscript | ✅ | `Core/Codemode/*`（Jint 沙箱）+ `execute` 工具 + CLI/Server 端点 |
 | Job / persistent-pty / push / space / project / vcs | 🟡→⬜ | 部分有基础服务，其余未实现 |
@@ -70,10 +70,10 @@
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移。
 
 下一批（剩余大块）：
-1. Drizzle 结构化数据库迁移（当前 SQLite 事件存储替代）
-2. ACP / WebSocket / 企业身份联合 / GitHub Copilot
-3. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
-4. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段
+1. ACP / WebSocket / 企业身份联合 / GitHub Copilot
+2. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
+3. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段
+4. 把运行时组件（SessionStore / SessionInbox / InstructionAssembler）切换为 StructuredDatabase 后端

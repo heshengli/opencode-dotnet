@@ -154,6 +154,23 @@ public sealed class DebugApi(HttpClient http) : ApiBase(http)
 {
     public Task<PathInfo> PathsAsync(CancellationToken cancellationToken = default) =>
         GetAsync<PathInfo>("api/debug/paths", cancellationToken);
+
+    public Task<JsonElement> DbStatusAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/debug/db", cancellationToken);
+
+    public async Task<string> DbSchemaAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await Http.GetAsync("api/debug/db/schema", cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync(cancellationToken);
+    }
+
+    public async Task<JsonElement> DbImportAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await Http.PostAsync("api/debug/db/import", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOpts, cancellationToken);
+    }
 }
 
 public sealed class CodeModeApi(HttpClient http) : ApiBase(http)
