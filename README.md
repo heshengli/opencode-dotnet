@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.32`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.33`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -137,7 +137,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v0.4.32）
+## 2. 它现在能做什么（v0.4.33）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -166,6 +166,7 @@ OpenCode Free 免费模型预设：
 | 结构化轨迹 | JSONL 轨迹记录器 + 轨迹中间件，记录模型请求/响应、工具调用/结果 | `Core/Loop/TrajectoryRecorder.cs` + `TrajectoryMiddleware.cs` |
 | 会话运行协调器 | 单消费者 + 布尔门铃 + CTS，对齐 v2：steer 按入队顺序在 step 边界交付、queue 仅在 idle 边界一次交付一条、resume=false 只记录不调度、中断不删除 pending input | `Core/Loop/SessionRunCoordinator.cs` |
 | v2 会话 inbox 与指令值增量 | 幂等准入（跨 Session/跨类型冲突检测）、control item 交付边界、SHA-256 内容寻址指令 delta 与 instruction_blob、稳定 epoch 基线 | `Core/Sessions/SessionInbox.cs` + `Core/Sessions/InstructionAssembler.cs` |
+| Code Mode / psychoscript 沙箱 | Jint 受控解释器：仅经 tools 访问宿主、TS 签名目录与 search() 发现、tool.before/after 钩子与幂等键、timeout/maxToolCalls/maxOutputBytes 限制、11 类诊断、REPL 末尾表达式结果；execute 工具接入 AgentLoop 及 CLI/Server | `Core/Codemode/*` + `Cli/Commands/CodeModeCommand.cs` |
 | 持久化门铃与事件溯源 | SQLite 表 `run_events` / `run_inbox` / `run_doorbell`，append-only 事件流与崩溃恢复 | `Persistence/SqliteRunEventStore.cs` |
 | 多进程抢占与投影 | `owner_id + lease_until` 原子 claim；`RunProjector` 重放事件得到 session 运行状态 | `Persistence/RunProjector.cs` |
 | 事件版本升迁与恢复演练 | `EventUpcaster` 把 v1 run 事件升到 v2；CLI `debug recovery` 模拟进程崩溃接管 | `Persistence/EventUpcaster.cs` + `Cli/Program.cs` |

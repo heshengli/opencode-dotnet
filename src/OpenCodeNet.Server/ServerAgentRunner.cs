@@ -60,7 +60,7 @@ public sealed class ServerAgentRunner
             new PermissionRuleStore(_workspace.Root).List());
         var options = new AgentLoopOptions { MaxSteps = config.MaxSteps ?? 30 };
         var loop = new AgentLoop(model, tools, permissions, _workspace.Root, options);
-        var prompt = PromptBuilder.Build(kind, _workspace.Root, ConfigLoader.LoadAgentsMd(_workspace.Root));
+        var prompt = PromptBuilder.Build(kind, _workspace.Root, ConfigLoader.LoadAgentsMd(_workspace.Root), OpenCodeNet.Core.Codemode.CodeModeToolBridge.RenderInstructions(tools, _workspace.Root, kind.ToString().ToLowerInvariant(), session.Id));
 
         session.Model = modelName;
         session.AgentKind = kind;

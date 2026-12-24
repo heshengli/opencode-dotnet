@@ -34,6 +34,9 @@ if (args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal))
     if (subcommand is "api")
         return await RunApiCommandAsync(args[1..]);
 
+    if (subcommand is "codemode")
+        return await OpenCodeNet.Cli.Commands.CodeModeCommand.ExecuteAsync(args[1..], workspace, Console.Out, Console.Error);
+
     if (subcommand is "permission")
         return await RunPermissionCommandAsync(args[1..], workspace);
 
@@ -321,7 +324,7 @@ async Task RunTurnAsync(string input)
     session.Messages.Add(ChatMessage.User(input));
     session.Model = modelName;
 
-    var systemPrompt = PromptBuilder.Build(kind, workspace, agentsMd);
+    var systemPrompt = PromptBuilder.Build(kind, workspace, agentsMd, OpenCodeNet.Core.Codemode.CodeModeToolBridge.RenderInstructions(tools, workspace, kind.ToString().ToLowerInvariant(), session.Id));
     var sw = Stopwatch.StartNew();
     var result = await loop.RunAsync(session, kind, systemPrompt, AskAsync, OnEvent);
 

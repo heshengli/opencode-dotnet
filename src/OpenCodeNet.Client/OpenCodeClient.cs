@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using OpenCodeNet.Core.Chat;
 using OpenCodeNet.Core.Config;
@@ -33,6 +34,7 @@ public sealed class OpenCodeClient
         Event = new EventApi(_http);
         Config = new ConfigApi(_http);
         Debug = new DebugApi(_http);
+        CodeMode = new CodeModeApi(_http);
     }
 
     public ServerApi Server { get; }
@@ -42,6 +44,7 @@ public sealed class OpenCodeClient
     public EventApi Event { get; }
     public ConfigApi Config { get; }
     public DebugApi Debug { get; }
+    public CodeModeApi CodeMode { get; }
 }
 
 public abstract class ApiBase(HttpClient http)
@@ -151,6 +154,26 @@ public sealed class DebugApi(HttpClient http) : ApiBase(http)
 {
     public Task<PathInfo> PathsAsync(CancellationToken cancellationToken = default) =>
         GetAsync<PathInfo>("api/debug/paths", cancellationToken);
+}
+
+public sealed class CodeModeApi(HttpClient http) : ApiBase(http)
+{
+    public Task<JsonElement> CatalogAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/codemode/catalog", cancellationToken);
+
+    public Task<JsonElement> InstructionsAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/codemode/instructions", cancellationToken);
+
+    public async Task<JsonElement> ExecuteAsync(
+        string code, string? runId = null, int? timeout = null, CancellationToken cancellationToken = default)
+    {
+        var payload = new Dictionary<string, object?> { ["code"] = code };
+        if (runId is not null) payload["runId"] = runId;
+        if (timeout is not null) payload["timeout"] = timeout;
+        using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        var response = await Http.PostAsync("api/codemode/execute", content, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOpts, cancellationToken);
+    }
 }
 
 public sealed class EventApi(HttpClient http)

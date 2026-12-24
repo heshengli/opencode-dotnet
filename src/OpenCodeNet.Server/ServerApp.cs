@@ -1,6 +1,8 @@
 using System.Text.Json;
 using OpenCodeNet.Core.Agents;
+using OpenCodeNet.Core.Codemode;
 using OpenCodeNet.Core.Config;
+using OpenCodeNet.Core.Tools;
 using OpenCodeNet.Core.Protocol;
 using OpenCodeNet.Core.Services;
 using OpenCodeNet.Server;
@@ -175,6 +177,25 @@ public static class ServerApp
         app.MapGet("/api/worktree", (ServerWorkspace w) => Results.Json(
             new OpenCodeNet.Core.Infrastructure.WorktreeManager(w.Root).List()));
 
+        // Code Mode 沙箱：目录、指令与脚本执行（对齐 origin/dev codemode）
+        app.MapGet("/api/codemode/catalog", (ServerWorkspace w) => Results.Json(CodeModeRuntimeFor(w.Root).Catalog()));
+        app.MapGet("/api/codemode/instructions", (ServerWorkspace w) =>
+            Results.Json(new { instructions = CodeModeRuntimeFor(w.Root).RenderInstructions() }));
+        app.MapPost("/api/codemode/execute", async (HttpContext ctx, ServerWorkspace w, CancellationToken ct) =>
+        {
+            var body = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ct);
+            var code = body.RootElement.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String
+                ? c.GetString() : null;
+            if (string.IsNullOrWhiteSpace(code)) return Results.BadRequest(new { error = "missing code" });
+            var runId = body.RootElement.TryGetProperty("runId", out var r) && r.ValueKind == JsonValueKind.String
+                ? r.GetString() : null;
+            var timeout = body.RootElement.TryGetProperty("timeout", out var t) && t.ValueKind == JsonValueKind.Number &&
+                          t.TryGetInt32(out var ms) && ms > 0 ? ms : (int?)null;
+            var limits = timeout is > 0 ? new CodeModeLimits(TimeoutMs: timeout.Value) : new CodeModeLimits();
+            var result = await CodeModeRuntimeFor(w.Root, limits).ExecuteAsync(code!, runId, ct);
+            return Results.Json(result, statusCode: result.Ok ? 200 : 400);
+        });
+
         app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, CancellationToken cancellationToken) =>
         {
             ctx.Response.Headers.ContentType = "text/event-stream";
@@ -209,6 +230,12 @@ public static class ServerApp
         "plan" => AgentKind.Plan,
         _ => null,
     };
+
+    private static CodeModeRuntime CodeModeRuntimeFor(string root, CodeModeLimits? limits = null) =>
+        CodeModeToolBridge.CreateRuntime(
+            new ToolRegistry(BuiltInTools.CreateAll()),
+            new ToolContext { WorkspaceRoot = root, SessionId = "server" },
+            limits);
 }
 
 public sealed record ServerWorkspace(string Root);

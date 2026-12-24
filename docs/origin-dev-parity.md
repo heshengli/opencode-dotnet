@@ -30,7 +30,7 @@
 | artifact | ✅ | `Core/Tools/ArtifactTool.cs` |
 | mcp-resource / mcp-events | 🟡 | `Core/Mcp/McpClientManager.cs` |
 | image-generate / video-generate | ⬜ | 需外部媒体模型 API |
-| codemode-agents / codemode-worker | ⬜ | 需 Code Mode 沙箱（psychoscript） |
+| codemode-agents / codemode-worker | 🟡 | Code Mode 沙箱已就绪，`agent()` 子代理全局扩展待补 |
 | cross-session / machine / opencode / media-model | ⬜ | 多实例/管理面，依赖完整 Server |
 
 ## 2. Core 模块（`packages/core/src`，共 90+ 顶层项）
@@ -47,7 +47,7 @@
 | Snapshot / compaction_jobs | 🟡 | `Core/Persistence` 快照 + AgentLoop 压缩 |
 | Database（Drizzle 107 文件） | 🟡 | SQLite 事件存储替代，非结构化表 |
 | OAuth / Credential / Identity | 🟡 | 设备码登录 + 刷新；无企业身份联合 |
-| Code Mode / psychoscript | ⬜ | 未实现 |
+| Code Mode / psychoscript | ✅ | `Core/Codemode/*`（Jint 沙箱）+ `execute` 工具 + CLI/Server 端点 |
 | Job / persistent-pty / push / space / project / vcs | 🟡→⬜ | 部分有基础服务，其余未实现 |
 | GitHub Copilot / models-dev / variant / usage-limits | ⬜ | 特定供应商/高级特性 |
 
@@ -63,17 +63,17 @@
 
 | 能力 | 状态 |
 |---|---|
-| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree 端点 | ✅ `Server/` |
+| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree/codemode 端点 | ✅ `Server/` |
 | Client SDK | ✅ `Client/OpenCodeClient.cs` |
 | SQLite 事件溯源 / 归档 / 快照 / schema 生成 / 多语言契约 | ✅ `Persistence/` |
 | OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | 🟡 核心端点已实现，ACP/WebSocket 未实现 |
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱。
 
 下一批（剩余大块）：
-1. Code Mode / psychoscript 沙箱
-2. Drizzle 结构化数据库迁移（当前 SQLite 事件存储替代）
-3. ACP / WebSocket / 企业身份联合 / GitHub Copilot
-4. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
+1. Drizzle 结构化数据库迁移（当前 SQLite 事件存储替代）
+2. ACP / WebSocket / 企业身份联合 / GitHub Copilot
+3. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
+4. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段

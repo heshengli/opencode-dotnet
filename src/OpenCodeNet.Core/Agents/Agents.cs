@@ -10,7 +10,7 @@ public enum AgentKind
 
 public static class PromptBuilder
 {
-    public static string Build(AgentKind kind, string workspaceRoot, string? agentsMd)
+    public static string Build(AgentKind kind, string workspaceRoot, string? agentsMd, string? codeModeInstructions = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("You are OpenCodeNet, an open-source coding agent working inside the user's workspace.");
@@ -40,6 +40,13 @@ public static class PromptBuilder
             sb.AppendLine();
             sb.AppendLine("# Project instructions (AGENTS.md)");
             sb.AppendLine(agentsMd.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(codeModeInstructions))
+        {
+            sb.AppendLine();
+            sb.AppendLine("# Code Mode (`execute` tool)");
+            sb.AppendLine(codeModeInstructions.Trim());
         }
 
         return sb.ToString();

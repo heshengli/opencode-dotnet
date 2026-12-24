@@ -2,31 +2,37 @@ namespace OpenCodeNet.Core.Tools;
 
 public static class BuiltInTools
 {
-    /// <summary>对齐 origin/dev 的内置工具集（基础文件/shell 工具 + 扩展工具）。</summary>
-    public static IReadOnlyList<IAgentTool> CreateAll() =>
-    [
-        new ReadTool(),
-        new WriteTool(),
-        new EditTool(),
-        new BashTool(),
-        new GlobTool(),
-        new GrepTool(),
-        new PatchTool(),
-        new TodoWriteTool(),
-        new WebFetchTool(),
-        new WebSearchTool(),
-        new FileDiffTool(),
-        new QuestionTool(),
-        new SkillTool(),
-        new SessionSearchTool(),
-        new SessionInterruptTool(),
-        new SubagentTool(),
-        new CancelTool(),
-        new CdTool(),
-        new ClassifyTool(),
-        new ArtifactTool(),
-        new AutomationTool(),
-    ];
+    /// <summary>对齐 origin/dev 的内置工具集（基础文件/shell 工具 + 扩展工具 + Code Mode execute）。</summary>
+    public static IReadOnlyList<IAgentTool> CreateAll()
+    {
+        var tools = new List<IAgentTool>
+        {
+            new ReadTool(),
+            new WriteTool(),
+            new EditTool(),
+            new BashTool(),
+            new GlobTool(),
+            new GrepTool(),
+            new PatchTool(),
+            new TodoWriteTool(),
+            new WebFetchTool(),
+            new WebSearchTool(),
+            new FileDiffTool(),
+            new QuestionTool(),
+            new SkillTool(),
+            new SessionSearchTool(),
+            new SessionInterruptTool(),
+            new SubagentTool(),
+            new CancelTool(),
+            new CdTool(),
+            new ClassifyTool(),
+            new ArtifactTool(),
+            new AutomationTool(),
+        };
+        ToolRegistry? registry = null;
+        tools.Add(new Codemode.CodeModeExecuteTool(() => registry ??= new ToolRegistry(tools)));
+        return tools;
+    }
 
     /// <summary>内置工具 + 配置中的 MCP 服务器工具（对齐 origin/dev location-scoped tool registration）。
     /// 调用方需在使用完毕后 DisposeAsync 以关闭 MCP 连接。</summary>

@@ -40,6 +40,7 @@ public sealed class MainViewModel
 
     public SessionStore? _store;
     public AgentLoop? _loop;
+    private ToolRegistry? _tools;
     public Session? _session;
     public string? _agentsMd;
     public string? _systemPrompt;
@@ -1246,6 +1247,7 @@ public sealed class MainViewModel
         });
 
         var tools = new ToolRegistry(BuiltInTools.CreateAll());
+        _tools = tools;
         var permissions = PermissionService.FromConfig(
             config.Permission,
             new PermissionRuleStore(_workspace.Value).List());
@@ -1972,7 +1974,8 @@ public sealed class MainViewModel
     public void UpdatePrompt()
     {
         if (_session is not null)
-            _systemPrompt = PromptBuilder.Build(_mode.Value, _workspace.Value, _agentsMd);
+            _systemPrompt = PromptBuilder.Build(_mode.Value, _workspace.Value, _agentsMd,
+                _tools is not null ? OpenCodeNet.Core.Codemode.CodeModeToolBridge.RenderInstructions(_tools, _workspace.Value, _mode.Value.ToString().ToLowerInvariant(), _session.Id) : null);
     }
 
     public void SetMode(AgentKind kind)
