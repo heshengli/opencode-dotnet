@@ -191,6 +191,36 @@ public sealed class CodeModeApi(HttpClient http) : ApiBase(http)
         var response = await Http.PostAsync("api/codemode/execute", content, cancellationToken);
         return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOpts, cancellationToken);
     }
+
+    public async Task<JsonElement> SuspendAsync(
+        string code, string? sessionId = null, string? runId = null,
+        int? delayMs = null, int? maxBytes = null, long? visibleSeq = null,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new Dictionary<string, object?> { ["code"] = code };
+        if (sessionId is not null) payload["sessionId"] = sessionId;
+        if (runId is not null) payload["runId"] = runId;
+        if (delayMs is not null) payload["delayMs"] = delayMs;
+        if (maxBytes is not null) payload["maxBytes"] = maxBytes;
+        if (visibleSeq is not null) payload["visibleSeq"] = visibleSeq;
+        using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        var response = await Http.PostAsync("api/codemode/suspend", content, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOpts, cancellationToken);
+    }
+
+    public async Task<JsonElement> ResumeAsync(
+        string? sessionId = null, JsonElement? snapshot = null, CancellationToken cancellationToken = default)
+    {
+        var payload = new Dictionary<string, object?>();
+        if (sessionId is not null) payload["sessionId"] = sessionId;
+        if (snapshot is JsonElement snap) payload["snapshot"] = snap;
+        using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        var response = await Http.PostAsync("api/codemode/resume", content, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOpts, cancellationToken);
+    }
+
+    public Task<JsonElement> SnapshotsAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<JsonElement>("api/codemode/snapshots", cancellationToken);
 }
 
 public sealed class EventApi(HttpClient http)

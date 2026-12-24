@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Acornima;
@@ -16,12 +17,16 @@ internal sealed class CodeModeHostException(CodeModeDiagnosticKind kind, string 
     public string? Tool { get; } = tool;
 }
 
+/// <summary>协作式挂起信号：从异步工具调用/JS 求值中展开，以在安全点捕获快照。</summary>
+internal sealed class CodeModeSuspendSignal : Exception;
+
 /// <summary>
 /// 受控 Code Mode 运行时（对齐 @opencode/codemode + psychoscript 沙箱模型）：
 /// - 纯解释器执行，禁止 CLR/文件系统/进程/网络直接访问，外部交互仅经 tools 与显式扩展；
 /// - 工具按命名空间组织，支持 search() 发现、TS 风格签名与 hooks；
 /// - 限制 timeoutMs / maxToolCalls / maxOutputBytes / 数据深度；
-/// - REPL 风格结果：无显式 return 时末尾表达式成为返回值，undefined 归为 null。
+/// - REPL 风格结果：无显式 return 时末尾表达式成为返回值，undefined 归为 null；
+/// - 支持可挂起运行（Program/Suspend/Resume）与 idempotent / durable 工具阶段。
 /// </summary>
 public sealed class CodeModeRuntime
 {
@@ -31,6 +36,8 @@ public sealed class CodeModeRuntime
     private readonly string? _sessionId;
     private readonly Func<string, CancellationToken, Task<object?>>? _fetch;
     private readonly bool _fullMode;
+    private readonly string _buildFingerprint;
+    private readonly IReadOnlyList<string> _extensions;
 
     public CodeModeRuntime(
         IEnumerable<CodeModeToolSpec> tools,
@@ -38,7 +45,9 @@ public sealed class CodeModeRuntime
         CodeModeHooks? hooks = null,
         string? sessionId = null,
         Func<string, CancellationToken, Task<object?>>? fetch = null,
-        bool fullMode = false)
+        bool fullMode = false,
+        string? buildFingerprint = null,
+        IEnumerable<string>? extensions = null)
     {
         _tools = tools.ToDictionary(t => t.Path, StringComparer.OrdinalIgnoreCase);
         _limits = (limits ?? new CodeModeLimits()).Validate();
@@ -46,39 +55,121 @@ public sealed class CodeModeRuntime
         _sessionId = sessionId;
         _fetch = fetch;
         _fullMode = fullMode;
+        _buildFingerprint = CodeModeSnapshot.BuildFingerprint(buildFingerprint);
+        _extensions = (extensions ?? []).OrderBy(x => x, StringComparer.Ordinal).ToArray();
     }
 
     public IReadOnlyDictionary<string, CodeModeToolSpec> Tools => _tools;
     public CodeModeLimits Limits => _limits;
+    public string BuildFingerprint => _buildFingerprint;
+    public IReadOnlyList<string> Extensions => _extensions;
 
     public CodeModeCatalog Catalog() => CodeModeCatalogBuilder.Build(_tools.Values);
 
     public string RenderInstructions() => CodeModeCatalogBuilder.RenderInstructions(Catalog(), _fullMode);
 
-    /// <summary>执行一段脚本，返回结构化的 CodeMode.Result。</summary>
+    /// <summary>创建一次可挂起的运行（未调用 RunAsync 前不执行任何代码）。</summary>
+    public CodeModeProgram Program(string code, string? runId = null, CodeModeSuspendOptions? suspendOptions = null)
+    {
+        var id = runId ?? Guid.NewGuid().ToString("N");
+        return new CodeModeProgram(id, (handle, ct) =>
+            ExecuteCoreAsync(code, id, null, handle, ct));
+    }
+
+    /// <summary>
+    /// 以已保存的快照构造恢复运行；校验构建指纹、扩展集合、durable 工具可用性与源码一致性。
+    /// 不匹配时抛出 <see cref="CodeModeSuspendException"/>（SnapshotError）。
+    /// </summary>
+    public CodeModeProgram Resume(CodeModeSnapshot state, CodeModeSuspendOptions? suspendOptions = null)
+    {
+        ValidateSnapshot(state);
+        return new CodeModeProgram(state.RunId, (handle, ct) =>
+            ExecuteCoreAsync(state.Code, state.RunId, state, handle, ct));
+    }
+
+    private void ValidateSnapshot(CodeModeSnapshot state)
+    {
+        if (state.Version != _buildFingerprint)
+            throw new CodeModeSuspendException(CodeModeSuspendErrorKind.VersionMismatch,
+                $"Snapshot build '{state.Version}' does not match runtime '{_buildFingerprint}'.");
+        var available = new HashSet<string>(_extensions, StringComparer.Ordinal);
+        var missing = state.Extensions.Where(x => !available.Contains(x)).ToArray();
+        if (missing.Length > 0)
+            throw new CodeModeSuspendException(CodeModeSuspendErrorKind.ExtensionsMismatch,
+                "Snapshot requires missing extensions: " + string.Join(", ", missing));
+        if (string.IsNullOrWhiteSpace(state.Code) || state.Limits.TimeoutMs <= 0)
+            throw new CodeModeSuspendException(CodeModeSuspendErrorKind.InvalidState, "Snapshot is incomplete.");
+        foreach (var (key, _) in state.DurableStarted)
+        {
+            var name = state.Calls.FirstOrDefault(c => c.Key == key)?.Name;
+            if (name is null || !_tools.TryGetValue(name, out var spec) ||
+                spec.Durability != CodeModeToolDurability.Durable || spec.Durable is null)
+                throw new CodeModeSuspendException(CodeModeSuspendErrorKind.ToolUnavailable,
+                    $"Started durable call '{key}' cannot be resumed: tool '{name}' is missing or no longer durable.");
+        }
+    }
+
+    /// <summary>执行一段脚本，返回结构化的 CodeMode.Result（一次性运行，不支持挂起）。</summary>
     public async Task<CodeModeResult> ExecuteAsync(
         string code,
         string? runId = null,
         CancellationToken cancellationToken = default)
     {
-        var run = runId ?? Guid.NewGuid().ToString("N");
-        var logs = new List<string>();
+        var outcome = await Program(code, runId).RunAsync(cancellationToken).ConfigureAwait(false);
+        return outcome.Result ?? Fail(new CodeModeDiagnostic(CodeModeDiagnosticKind.ExecutionFailure, "Execution did not produce a result"));
+    }
+
+    private async Task<CodeModeOutcome> ExecuteCoreAsync(
+        string code, string? runId, CodeModeSnapshot? snapshot,
+        CodeModeSuspendHandle handle, CancellationToken cancellationToken)
+    {
+        var isResume = snapshot is not null;
+        var run = snapshot?.RunId ?? runId ?? Guid.NewGuid().ToString("N");
+        var limits = (snapshot?.Limits ?? _limits).Validate();
+        var logs = new List<string>(snapshot?.Logs ?? []);
         var warnings = new List<CodeModeDiagnostic>();
         var calls = new List<CodeModeToolCall>();
-        var callSeq = 0;
+        var gate = new object();
         var truncated = false;
         CodeModeHostException? hostFailure = null;
+        var sw = Stopwatch.StartNew();
 
         if (string.IsNullOrWhiteSpace(code))
-            return Fail(new CodeModeDiagnostic(CodeModeDiagnosticKind.ParseError, "Source is empty"));
+            return CodeModeOutcome.FromResult(Fail(new CodeModeDiagnostic(CodeModeDiagnosticKind.ParseError, "Source is empty")));
 
         var wrapped = Wrap(code, out var syntaxError);
         if (wrapped is null)
-            return Fail(syntaxError!);
+            return CodeModeOutcome.FromResult(Fail(syntaxError!));
+
+        // ---------- 恢复状态 ----------
+        var admitted = new Dictionary<string, string>(StringComparer.Ordinal); // key -> tool path
+        var perRun = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var c in snapshot?.Calls ?? [])
+        {
+            admitted[c.Key] = c.Name;
+            var owner = RunOfKey(c.Key) ?? run;
+            perRun[owner] = perRun.GetValueOrDefault(owner) + 1;
+        }
+        var before = new HashSet<string>(snapshot?.Before ?? [], StringComparer.Ordinal);
+        var durableStarted = new Dictionary<string, JsonElement>(snapshot?.DurableStarted ?? new Dictionary<string, JsonElement>(), StringComparer.Ordinal);
+        var durableCompleted = new Dictionary<string, JsonElement>(snapshot?.DurableCompleted ?? new Dictionary<string, JsonElement>(), StringComparer.Ordinal);
+        var completedOutputs = new Dictionary<string, JsonElement>(snapshot?.CompletedOutputs ?? new Dictionary<string, JsonElement>(), StringComparer.Ordinal);
+        var pendingIdempotent = new HashSet<string>(snapshot?.PendingIdempotent ?? [], StringComparer.Ordinal);
+        // 恢复时从脚本开头重放，调用键必须从头确定性生成，才能命中已完成调用的缓存输出。
+        var callSeq = 0;
+        var activeTimeMs = snapshot?.ActiveTimeMs ?? 0;
+        var resumeCount = (snapshot?.ResumeCount ?? 0) + (isResume ? 1 : 0);
+
+        CodeModeSnapshot BuildSnapshot(int activeMs) => new(
+            _buildFingerprint, run, code, _sessionId, _extensions, limits, activeMs,
+            callSeq, resumeCount,
+            admitted.Select(kv => new CodeModeAdmittedCall(kv.Value, kv.Key)).ToArray(),
+            before.ToArray(), durableStarted, durableCompleted, completedOutputs,
+            pendingIdempotent.ToArray(), logs, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
         var engine = new Engine(o =>
         {
-            o.TimeoutInterval(TimeSpan.FromMilliseconds(_limits.TimeoutMs));
+            o.TimeoutInterval(TimeSpan.FromMilliseconds(limits.TimeoutMs));
             o.Interop.AllowGetType = false;
             o.Interop.AllowSystemReflection = false;
             o.Interop.AllowWrite = false;
@@ -86,24 +177,69 @@ public sealed class CodeModeRuntime
 
         string NextKey() => $"{run}:{++callSeq}";
 
-        void CheckBudget(string path)
+        void CheckSuspend()
         {
-            if (_limits.MaxToolCalls is int max && calls.Count >= max)
+            if (!handle.IsSuspending) return;
+            // 在安全点预判快照大小：超限则让挂起失败、运行继续，不中断脚本。
+            if (handle.Options?.MaxBytes is int maxBytes)
             {
-                hostFailure = new CodeModeHostException(CodeModeDiagnosticKind.ToolCallLimitExceeded,
-                    $"maxToolCalls ({max}) exceeded", path);
-                throw hostFailure;
+                sw.Stop();
+                var activeMs = activeTimeMs + (int)Math.Min(sw.ElapsedMilliseconds, int.MaxValue);
+                if (BuildSnapshot(activeMs).ToBytes().Length > maxBytes)
+                {
+                    handle.ClearSuspendRequest();
+                    handle.FailSuspend(new CodeModeSuspendException(CodeModeSuspendErrorKind.SnapshotTooLarge,
+                        $"Suspended state exceeds maxBytes ({maxBytes})."));
+                    sw.Start();
+                    return;
+                }
             }
+            throw new CodeModeSuspendSignal();
         }
 
-        async Task<object?> InvokeTool(string path, CodeModeToolSpec spec, object? rawArg)
+        void Admit(string path, string key, bool idempotent)
         {
-            CheckBudget(path);
-            var key = NextKey();
-            var normalized = CodeModeData.Normalize(rawArg, _limits.MaxDepth, out var normError);
+            if (idempotent && admitted.ContainsKey(key)) return;
+            var owner = RunOfKey(key) ?? run;
+            if (limits.MaxToolCalls is int max && perRun.GetValueOrDefault(owner) >= max)
+                throw new CodeModeHostException(CodeModeDiagnosticKind.ToolCallLimitExceeded,
+                    $"Execution exceeded its tool-call limit of {max}.", path);
+            admitted[key] = path;
+            perRun[owner] = perRun.GetValueOrDefault(owner) + 1;
+        }
+
+        async Task BeforeOnce(string key, CodeModeToolCallContext ctx, CancellationToken ct)
+        {
+            if (_hooks.BeforeTool is null || before.Contains(key)) return;
+            await _hooks.BeforeTool(ctx, ct).ConfigureAwait(false);
+            lock (gate) before.Add(key);
+        }
+
+        async Task AfterTool(CodeModeToolCallContext ctx, CodeModeToolCall call, CancellationToken ct)
+        {
+            if (_hooks.AfterTool is null) return;
+            try { await _hooks.AfterTool(ctx, call, ct).ConfigureAwait(false); }
+            catch { /* after 钩子异常不覆盖主结果 */ }
+        }
+
+        JsonElement NormalizeData(object? value, string path, CodeModeDiagnosticKind kind)
+        {
+            var normalized = CodeModeData.Normalize(value, limits.MaxDepth, out var err);
+            if (err is not null) throw new CodeModeHostException(kind, err, path);
+            return JsonSerializer.SerializeToElement(normalized ?? new { });
+        }
+
+        object? FromJson(JsonElement json)
+        {
+            var data = CodeModeData.Normalize(json, limits.MaxDepth, out _);
+            return data;
+        }
+
+        JsonElement DecodeArgs(object? rawArg, CodeModeToolSpec spec, string path)
+        {
+            var normalized = CodeModeData.Normalize(rawArg, limits.MaxDepth, out var normError);
             if (normError is not null)
                 throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, normError, path);
-
             var json = JsonSerializer.SerializeToElement(normalized ?? new { });
             if (spec.Freeform && json.ValueKind == JsonValueKind.Object && json.EnumerateObject().Count() == 1)
             {
@@ -111,33 +247,67 @@ public sealed class CodeModeRuntime
                 if (only.Value.ValueKind == JsonValueKind.String)
                     json = JsonSerializer.SerializeToElement(only.Value.GetString());
             }
+            return json;
+        }
 
-            var ctx = new CodeModeToolCallContext(key, path, CodeModeData.Normalize(json, _limits.MaxDepth, out _));
-            var call = new CodeModeToolCall(key, path, ctx.Input, "running");
-            calls.Add(call);
+        // 统一记录调用状态（避免异步任务与 JS 线程争用列表）
+        void SetCall(CodeModeToolCall call)
+        {
+            lock (gate)
+            {
+                var idx = calls.FindIndex(c => c.Key == call.Key);
+                if (idx >= 0) calls[idx] = call;
+                else calls.Add(call);
+            }
+        }
+
+        // durable 工具的 wait：start 返回后立即调用，恢复时也对全部 started 调用立即调用。
+        async Task<object?> DurableWait(
+            string key, string path, CodeModeToolSpec spec, JsonElement data,
+            CodeModeToolCallContext ctx, CodeModeToolCall call, CancellationToken ct)
+        {
+            using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct, handle.SuspendToken);
             try
             {
-                if (_hooks.BeforeTool is not null)
-                    await _hooks.BeforeTool(ctx, cancellationToken).ConfigureAwait(false);
-
-                var result = await spec.Execute(json, key, cancellationToken).ConfigureAwait(false);
-                var outData = CodeModeData.Normalize(result, _limits.MaxDepth, out var outErr);
-                if (outErr is not null)
-                    throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolOutput, outErr, path);
-
-                calls[calls.Count - 1] = call with { Status = "completed", Output = outData };
-                if (_hooks.AfterTool is not null)
-                    await _hooks.AfterTool(ctx, calls[calls.Count - 1], cancellationToken).ConfigureAwait(false);
+                var raw = await spec.Durable!.Wait(data, ctx, waitCts.Token).ConfigureAwait(false);
+                var outJson = NormalizeData(raw, path, CodeModeDiagnosticKind.InvalidToolOutput);
+                var outData = FromJson(outJson);
+                lock (gate)
+                {
+                    durableCompleted[key] = outJson;
+                    durableStarted.Remove(key);
+                    pendingIdempotent.Remove(key);
+                }
+                var done = call with { Status = "completed", Output = outData };
+                SetCall(done);
+                await AfterTool(ctx, done, CancellationToken.None).ConfigureAwait(false);
                 return outData;
+            }
+            catch (OperationCanceledException) when (handle.IsSuspending && !ct.IsCancellationRequested)
+            {
+                SetCall(call with { Status = "interrupted" });
+                throw new CodeModeSuspendSignal();
+            }
+            catch (Exception) when (IsSuspendCancel(waitCts, ct, handle))
+            {
+                // 宿主工具可能把挂起中断的取消包装成自己的异常（如 WebFetchTool）。
+                SetCall(call with { Status = "interrupted" });
+                throw new CodeModeSuspendSignal();
+            }
+            catch (OperationCanceledException) when (!handle.IsSuspending)
+            {
+                // 真实取消：保留 durableStarted，由 ExecuteCoreAsync 的 finally 调用 cancel(data)。
+                SetCall(call with { Status = "interrupted" });
+                throw;
             }
             catch (Exception ex)
             {
                 var kind = ex is CodeModeHostException h ? h.Kind : CodeModeDiagnosticKind.ToolFailure;
                 var msg = ex is CodeModeHostException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
-                calls[calls.Count - 1] = call with { Status = "error", Error = msg };
-                if (_hooks.AfterTool is not null)
-                    try { await _hooks.AfterTool(ctx, calls[calls.Count - 1], CancellationToken.None).ConfigureAwait(false); }
-                    catch { /* after 钩子异常不覆盖主失败 */ }
+                var failed = call with { Status = "error", Error = msg };
+                SetCall(failed);
+                lock (gate) durableStarted.Remove(key);
+                await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
                 var hostEx = new CodeModeHostException(kind, msg, path);
                 if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
                     hostFailure = hostEx;
@@ -145,10 +315,159 @@ public sealed class CodeModeRuntime
             }
         }
 
+        async Task<object?> InvokeTool(string path, CodeModeToolSpec spec, object? rawArg)
+        {
+            CheckSuspend();
+            var key = NextKey();
+
+            // 恢复时已完成的调用（含 durable 已完成输出）直接回放缓存，避免重复执行宿主副作用。
+            JsonElement cachedJson;
+            lock (gate)
+            {
+                completedOutputs.TryGetValue(key, out cachedJson);
+                if (cachedJson.ValueKind == JsonValueKind.Undefined)
+                    durableCompleted.TryGetValue(key, out cachedJson);
+            }
+            if (cachedJson.ValueKind != JsonValueKind.Undefined)
+            {
+                var replayCall = new CodeModeToolCall(key, path, FromJson(cachedJson), "completed", FromJson(cachedJson));
+                SetCall(replayCall);
+                return replayCall.Output;
+            }
+
+            var inputJson = DecodeArgs(rawArg, spec, path);
+            var idempotent = spec.Durability == CodeModeToolDurability.Idempotent;
+            var durable = spec.Durability == CodeModeToolDurability.Durable && spec.Durable is not null;
+            bool again;
+            lock (gate) again = idempotent && admitted.ContainsKey(key);
+            var ctx = new CodeModeToolCallContext(key, path, FromJson(inputJson), again, idempotent, () => handle.IsSuspending);
+            var call = new CodeModeToolCall(key, path, ctx.Input, "running");
+
+            // durable.start：不允许挂起；start 返回 JSON data 后即解除阻断，wait 可被挂起中断。
+            if (durable)
+            {
+                var inputData = inputJson;
+                JsonElement startData;
+                handle.EnterBlocking(key);
+                try
+                {
+                    Admit(path, key, false);
+                    SetCall(call);
+                    await BeforeOnce(key, ctx, cancellationToken).ConfigureAwait(false);
+                    var raw = await spec.Durable!.Start(inputData, ctx, cancellationToken).ConfigureAwait(false);
+                    startData = NormalizeData(raw, path, CodeModeDiagnosticKind.InvalidToolOutput);
+                    lock (gate) durableStarted[key] = startData;
+                }
+                catch (CodeModeSuspendSignal) { throw; }
+                catch (Exception ex)
+                {
+                    var kind = ex is CodeModeHostException h ? h.Kind : CodeModeDiagnosticKind.ToolFailure;
+                    var msg = ex is CodeModeHostException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
+                    var failed = call with { Status = "error", Error = msg };
+                    bool admittedCall;
+                    lock (gate) admittedCall = admitted.ContainsKey(key);
+                    if (admittedCall) SetCall(failed);
+                    await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
+                    var hostEx = new CodeModeHostException(kind, msg, path);
+                    if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
+                        hostFailure = hostEx;
+                    throw hostEx;
+                }
+                finally { handle.ExitBlocking(key); }
+                // start 完成后解除阻断，wait 通过 SuspendToken 协作中断，挂起时保留 durableStarted。
+                return await DurableWait(key, path, spec, startData, ctx, call, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (idempotent)
+            {
+                Admit(path, key, true);
+                SetCall(call);
+                await BeforeOnce(key, ctx, cancellationToken).ConfigureAwait(false);
+                using var callCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, handle.SuspendToken);
+                try
+                {
+                    var raw = await spec.Execute(inputJson, key, callCts.Token).ConfigureAwait(false);
+                    var outJson = NormalizeData(raw, path, CodeModeDiagnosticKind.InvalidToolOutput);
+                    var outData = FromJson(outJson);
+                    lock (gate)
+                    {
+                        completedOutputs[key] = outJson;
+                        pendingIdempotent.Remove(key);
+                    }
+                    var done = call with { Status = "completed", Output = outData };
+                    SetCall(done);
+                    await AfterTool(ctx, done, CancellationToken.None).ConfigureAwait(false);
+                    return outData;
+                }
+                catch (OperationCanceledException) when (handle.IsSuspending && !cancellationToken.IsCancellationRequested)
+                {
+                    // 挂起中断幂等调用：不触发 tool.after，保留在 pendingIdempotent 中待恢复重跑。
+                    SetCall(call with { Status = "interrupted" });
+                    lock (gate) pendingIdempotent.Add(key);
+                    throw new CodeModeSuspendSignal();
+                }
+                catch (Exception) when (IsSuspendCancel(callCts, cancellationToken, handle))
+                {
+                    // 宿主工具可能把挂起中断的取消包装成自己的异常（如 WebFetchTool 抓取失败）。
+                    SetCall(call with { Status = "interrupted" });
+                    lock (gate) pendingIdempotent.Add(key);
+                    throw new CodeModeSuspendSignal();
+                }
+                catch (Exception ex)
+                {
+                    var kind = ex is CodeModeHostException h ? h.Kind : CodeModeDiagnosticKind.ToolFailure;
+                    var msg = ex is CodeModeHostException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
+                    var failed = call with { Status = "error", Error = msg };
+                    bool admittedCall;
+                    lock (gate) admittedCall = admitted.ContainsKey(key);
+                    if (admittedCall) SetCall(failed);
+                    await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
+                    var hostEx = new CodeModeHostException(kind, msg, path);
+                    if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
+                        hostFailure = hostEx;
+                    throw hostEx;
+                }
+            }
+
+            // plain 调用阻断挂起
+            handle.EnterBlocking(key);
+            try
+            {
+                Admit(path, key, false);
+                SetCall(call);
+                await BeforeOnce(key, ctx, cancellationToken).ConfigureAwait(false);
+                var raw = await spec.Execute(inputJson, key, cancellationToken).ConfigureAwait(false);
+                var outJson = NormalizeData(raw, path, CodeModeDiagnosticKind.InvalidToolOutput);
+                var outData = FromJson(outJson);
+                lock (gate) completedOutputs[key] = outJson;
+                var done = call with { Status = "completed", Output = outData };
+                SetCall(done);
+                await AfterTool(ctx, done, CancellationToken.None).ConfigureAwait(false);
+                return outData;
+            }
+            catch (Exception ex)
+            {
+                var kind = ex is CodeModeHostException h ? h.Kind : CodeModeDiagnosticKind.ToolFailure;
+                var msg = ex is CodeModeHostException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
+                var failed = call with { Status = "error", Error = msg };
+                bool admittedCall;
+                lock (gate) admittedCall = admitted.ContainsKey(key);
+                if (admittedCall) SetCall(failed);
+                await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
+                var hostEx = new CodeModeHostException(kind, msg, path);
+                if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
+                    hostFailure = hostEx;
+                throw hostEx;
+            }
+            finally { handle.ExitBlocking(key); }
+        }
+
         object? Search(object? arg)
         {
-            CheckBudget("search");
-            var normalized = CodeModeData.Normalize(arg, _limits.MaxDepth, out _);
+            CheckSuspend();
+            var key = NextKey();
+            Admit("search", key, false);
+            var normalized = CodeModeData.Normalize(arg, limits.MaxDepth, out _);
             var map = normalized as IDictionary<string, object?>;
             string? query = normalized is string sq ? sq : null, ns = null;
             var offset = 0;
@@ -161,8 +480,7 @@ public sealed class CodeModeRuntime
                 if (map.TryGetValue("limit", out var l) && l is not null && int.TryParse(l.ToString(), out var lv)) limit = lv;
             }
             var res = CodeModeCatalogBuilder.Search(Catalog(), query, ns, offset, limit);
-            var key = NextKey();
-            calls.Add(new CodeModeToolCall(key, "search", new Dictionary<string, object?>
+            SetCall(new CodeModeToolCall(key, "search", new Dictionary<string, object?>
             {
                 ["query"] = query, ["namespace"] = ns, ["offset"] = offset, ["limit"] = limit,
             }, "completed", new Dictionary<string, object?>
@@ -190,9 +508,9 @@ public sealed class CodeModeRuntime
 
         void Log(string level, object? arg)
         {
-            var text = arg is null ? "null" : arg is string s ? s : JsonSerializer.Serialize(CodeModeData.Normalize(arg, _limits.MaxDepth, out _));
+            var text = arg is null ? "null" : arg is string s ? s : JsonSerializer.Serialize(CodeModeData.Normalize(arg, limits.MaxDepth, out _));
             var line = $"[{level}] {text}";
-            if (_limits.MaxOutputBytes is int max)
+            if (limits.MaxOutputBytes is int max)
             {
                 var used = logs.Sum(x => Encoding.UTF8.GetByteCount(x));
                 if (used + Encoding.UTF8.GetByteCount(line) > max) { truncated = true; return; }
@@ -213,45 +531,139 @@ public sealed class CodeModeRuntime
         {
             engine.SetValue("fetch", (Func<object?, Task<object?>>)(async arg =>
             {
-                var normalized = CodeModeData.Normalize(arg, _limits.MaxDepth, out _);
-                var url = normalized is string s ? s : normalized is IDictionary<string, object?> m && m.TryGetValue("url", out var u) ? u?.ToString() : null;
-                if (string.IsNullOrWhiteSpace(url))
-                    throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, "fetch requires a url", "fetch");
-                return await _fetch(url!, cancellationToken).ConfigureAwait(false);
+                CheckSuspend();
+                var fkey = NextKey();
+                handle.EnterBlocking(fkey);
+                try
+                {
+                    var normalized = CodeModeData.Normalize(arg, limits.MaxDepth, out _);
+                    var url = normalized is string s ? s : normalized is IDictionary<string, object?> m && m.TryGetValue("url", out var u) ? u?.ToString() : null;
+                    if (string.IsNullOrWhiteSpace(url))
+                        throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, "fetch requires a url", "fetch");
+                    return await _fetch(url!, cancellationToken).ConfigureAwait(false);
+                }
+                finally { handle.ExitBlocking(fkey); }
             }));
         }
 
+        // 恢复时立即对所有 started 的 durable 调用重连 wait(data)，与 JS 是否 await 无关。
+        if (isResume && durableStarted.Count > 0)
+        {
+            foreach (var (key, data) in durableStarted.ToArray())
+            {
+                var name = admitted.GetValueOrDefault(key);
+                if (name is null || !_tools.TryGetValue(name, out var spec) || spec.Durable is null) continue;
+                var ctx = new CodeModeToolCallContext(key, name, null, Again: true, Idempotent: false, () => handle.IsSuspending);
+                var call = new CodeModeToolCall(key, name, null, "running");
+                SetCall(call);
+                await DurableWait(key, name, spec, data, ctx, call, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        CodeModeResult? finalResult = null;
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            cts.CancelAfter(TimeSpan.FromMilliseconds(_limits.TimeoutMs));
+            cts.CancelAfter(TimeSpan.FromMilliseconds(limits.TimeoutMs));
             var jsValue = await engine.EvaluateAsync(wrapped, "codemode", cts.Token).ConfigureAwait(false);
-            var value = ToData(jsValue, _limits.MaxDepth, out var convErr);
+            var value = ToData(jsValue, limits.MaxDepth, out var convErr);
             if (convErr is not null)
-                return Fail(new CodeModeDiagnostic(CodeModeDiagnosticKind.InvalidDataValue, convErr));
-            if (_limits.MaxOutputBytes is int maxBytes)
+                finalResult = Fail(new CodeModeDiagnostic(CodeModeDiagnosticKind.InvalidDataValue, convErr), calls, logs, warnings, truncated);
+            else
             {
-                var json = JsonSerializer.Serialize(value ?? new { });
-                if (Encoding.UTF8.GetByteCount(json) > maxBytes)
+                if (limits.MaxOutputBytes is int maxBytes)
                 {
-                    var cut = CodeModeData.Truncate(json, maxBytes);
-                    try { value = JsonSerializer.Deserialize<object?>(cut); } catch (JsonException) { value = cut; }
-                    truncated = true;
-                    warnings.Add(new CodeModeDiagnostic(CodeModeDiagnosticKind.Truncated, "Result truncated by maxOutputBytes"));
+                    var json = JsonSerializer.Serialize(value ?? new { });
+                    if (Encoding.UTF8.GetByteCount(json) > maxBytes)
+                    {
+                        var cut = CodeModeData.Truncate(json, maxBytes);
+                        try { value = JsonSerializer.Deserialize<object?>(cut); } catch (JsonException) { value = cut; }
+                        truncated = true;
+                        warnings.Add(new CodeModeDiagnostic(CodeModeDiagnosticKind.Truncated, "Result truncated by maxOutputBytes"));
+                    }
                 }
+                if (truncated && !warnings.Any(w => w.Kind == CodeModeDiagnosticKind.Truncated))
+                    warnings.Add(new CodeModeDiagnostic(CodeModeDiagnosticKind.Truncated, "Logs truncated by maxOutputBytes"));
+                finalResult = new CodeModeResult(true, value, warnings, logs, truncated, calls);
             }
-            if (truncated && !warnings.Any(w => w.Kind == CodeModeDiagnosticKind.Truncated))
-                warnings.Add(new CodeModeDiagnostic(CodeModeDiagnosticKind.Truncated, "Logs truncated by maxOutputBytes"));
-            return new CodeModeResult(true, value, warnings, logs, truncated, calls);
+        }
+        catch (Exception ex) when (IsSuspendSignal(ex))
+        {
+            sw.Stop();
+            activeTimeMs += (int)Math.Min(sw.ElapsedMilliseconds, int.MaxValue);
+            sw.Reset(); // finally 不再重复累计本次挂起前的活跃时间
+            var state = BuildSnapshot(activeTimeMs);
+            handle.TrySuspend(state);
+            return CodeModeOutcome.FromSuspended(state);
         }
         catch (Exception ex)
         {
-            var diag = Classify(ex, hostFailure);
-            return new CodeModeResult(false, null, warnings, logs, truncated, calls, diag);
+            finalResult = new CodeModeResult(false, null, warnings, logs, truncated, calls, Classify(ex, hostFailure));
+        }
+        finally
+        {
+            sw.Stop();
+            activeTimeMs += (int)Math.Min(sw.ElapsedMilliseconds, int.MaxValue);
+            // 真实中断/结束才调用 durable.cancel(data)，挂起绝不调用。
+            if (!handle.IsSuspending && durableStarted.Count > 0)
+                await CancelStartedDurable(durableStarted, admitted, _tools, cancellationToken).ConfigureAwait(false);
+        }
+
+        handle.Finish(finalResult!);
+        return CodeModeOutcome.FromResult(finalResult!);
+    }
+
+    private static async Task CancelStartedDurable(
+        IReadOnlyDictionary<string, JsonElement> started,
+        IReadOnlyDictionary<string, string> admitted,
+        IReadOnlyDictionary<string, CodeModeToolSpec> tools,
+        CancellationToken ct)
+    {
+        foreach (var (key, data) in started)
+        {
+            var name = admitted.GetValueOrDefault(key);
+            if (name is null || !tools.TryGetValue(name, out var spec) || spec.Durable?.Cancel is null) continue;
+            try { await spec.Durable.Cancel(data, ct).ConfigureAwait(false); }
+            catch { /* cancel 失败不覆盖主结果 */ }
         }
     }
 
-    private CodeModeResult Fail(CodeModeDiagnostic diag) => new(false, Error: diag, ToolCalls: []);
+    private static string? RunOfKey(string key)
+    {
+        var idx = key.LastIndexOf(':');
+        return idx >= 0 ? key[..idx] : null;
+    }
+
+    /// <summary>
+    /// Jint 会把宿主委托/异步 Promise 抛出的挂起信号包装成 JavaScriptException（甚至序列化进消息文本），
+    /// 需沿内链并检查消息文本识别。
+    /// </summary>
+    private static bool IsSuspendSignal(Exception ex)
+    {
+        for (var cur = ex; cur is not null; cur = cur.InnerException)
+        {
+            if (cur is CodeModeSuspendSignal) return true;
+            if (cur.Message.Contains(nameof(CodeModeSuspendSignal), StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 判断宿主工具抛出的异常是否源于挂起中断：链接令牌因 SuspendToken 取消，而外层运行令牌未取消。
+    /// 用于识别把 OperationCanceledException 包装成自身异常的宿主工具（如 WebFetchTool）。
+    /// </summary>
+    private static bool IsSuspendCancel(
+        CancellationTokenSource linked, CancellationToken outer, CodeModeSuspendHandle handle) =>
+        handle.IsSuspending && !outer.IsCancellationRequested && linked.IsCancellationRequested;
+
+    private static CodeModeResult Fail(CodeModeDiagnostic diag) => new(false, Error: diag, ToolCalls: []);
+
+    private static CodeModeResult Fail(
+        CodeModeDiagnostic diag,
+        IReadOnlyList<CodeModeToolCall> calls,
+        IReadOnlyList<string> logs,
+        IReadOnlyList<CodeModeDiagnostic> warnings,
+        bool truncated) => new(false, null, warnings, logs, truncated, calls, diag);
 
     private static CodeModeDiagnostic Classify(Exception ex, CodeModeHostException? hostFailure)
     {

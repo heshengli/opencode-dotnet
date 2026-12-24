@@ -234,6 +234,74 @@ public static class ServerApp
             return Results.Json(result, statusCode: result.Ok ? 200 : 400);
         });
 
+        // Code Mode 挂起/恢复与持久化快照（对齐 origin/dev CodeModeRepl suspend/resume）
+        app.MapPost("/api/codemode/suspend", async (HttpContext ctx, ServerWorkspace w, CancellationToken ct) =>
+        {
+            var body = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ct);
+            var root = body.RootElement;
+            var code = root.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+            if (string.IsNullOrWhiteSpace(code)) return Results.BadRequest(new { error = "missing code" });
+            var sessionId = Str(root, "sessionId") ?? "server";
+            var runId = Str(root, "runId") ?? Guid.NewGuid().ToString("N");
+            var delayMs = Int(root, "delayMs") ?? 20;
+            var maxBytes = Int(root, "maxBytes");
+            var visibleSeq = root.TryGetProperty("visibleSeq", out var vs) && vs.ValueKind == JsonValueKind.Number && vs.TryGetInt64(out var v) ? v : 0;
+            var runtime = CodeModeRuntimeFor(w.Root, sessionId: sessionId);
+            var program = runtime.Program(code!, runId);
+            var running = program.RunAsync(ct);
+            try
+            {
+                if (delayMs > 0) await Task.Delay(delayMs, ct);
+                var outcome = await program.SuspendAsync(new CodeModeSuspendOptions(maxBytes), TimeSpan.FromSeconds(10), ct);
+                if (!outcome.Suspended)
+                    return Results.Json(new { suspended = false, result = outcome.Result });
+                using var db = StructuredDatabase.Open(StructuredDatabase.DefaultPath(w.Root));
+                var hash = new CodeModeSnapshotStore(db).Save(sessionId, outcome.State!, visibleSeq);
+                return Results.Json(new { suspended = true, hash, sessionId, runId, snapshot = outcome.State });
+            }
+            catch (CodeModeSuspendException ex)
+            {
+                var finished = await running;
+                return Results.BadRequest(new { error = ex.Message, kind = ex.Kind.ToString(), result = finished.Result });
+            }
+        });
+
+        app.MapPost("/api/codemode/resume", async (HttpContext ctx, ServerWorkspace w, CancellationToken ct) =>
+        {
+            var body = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ct);
+            var root = body.RootElement;
+            var sessionId = Str(root, "sessionId") ?? "server";
+            CodeModeSnapshot? state = null;
+            if (root.TryGetProperty("snapshot", out var snapEl) && snapEl.ValueKind == JsonValueKind.Object)
+                state = CodeModeSnapshot.FromJson(snapEl);
+            else
+            {
+                using var db = StructuredDatabase.Open(StructuredDatabase.DefaultPath(w.Root));
+                state = new CodeModeSnapshotStore(db).Load(sessionId);
+            }
+            if (state is null) return Results.BadRequest(new { error = "no resumable snapshot" });
+            try
+            {
+                var outcome = await CodeModeRuntimeFor(w.Root, sessionId: state.SessionId ?? sessionId)
+                    .Resume(state).RunAsync(ct);
+                return Results.Json(outcome.Suspended
+                    ? (object)new { suspended = true, snapshot = outcome.State }
+                    : new { suspended = false, result = outcome.Result });
+            }
+            catch (CodeModeSuspendException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message, kind = ex.Kind.ToString() });
+            }
+        });
+
+        app.MapGet("/api/codemode/snapshots", (ServerWorkspace w) =>
+        {
+            var path = StructuredDatabase.DefaultPath(w.Root);
+            if (!File.Exists(path)) return Results.Json(Array.Empty<CodeModeSnapshotRecord>());
+            using var db = StructuredDatabase.Open(path);
+            return Results.Json(new CodeModeSnapshotStore(db).List());
+        });
+
         // 企业身份联合（对齐 specs/v2/identities.md）
         app.MapGet("/api/identity", (ServerWorkspace w) =>
         {
@@ -362,11 +430,21 @@ public static class ServerApp
         _ => null,
     };
 
-    private static CodeModeRuntime CodeModeRuntimeFor(string root, CodeModeLimits? limits = null) =>
+    private static string? Str(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString() : null;
+
+    private static int? Int(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var v) &&
+        v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
+
+    private static CodeModeRuntime CodeModeRuntimeFor(
+        string root, CodeModeLimits? limits = null, string? sessionId = null) =>
         CodeModeToolBridge.CreateRuntime(
             new ToolRegistry(BuiltInTools.CreateAll()),
-            new ToolContext { WorkspaceRoot = root, SessionId = "server" },
-            limits);
+            new ToolContext { WorkspaceRoot = root, SessionId = sessionId ?? "server" },
+            limits,
+            extensions: ["builtin"]);
 }
 
 public sealed record ServerWorkspace(string Root);

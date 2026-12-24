@@ -36,8 +36,11 @@ public static class CodeModeToolBridge
         CodeModeLimits? limits = null,
         CodeModeHooks? hooks = null,
         Func<string, CancellationToken, Task<object?>>? fetch = null,
-        bool fullMode = false) =>
-        new(Specs(registry, context), limits, hooks, context.SessionId, fetch, fullMode);
+        bool fullMode = false,
+        string? buildFingerprint = null,
+        IEnumerable<string>? extensions = null) =>
+        new(Specs(registry, context), limits, hooks, context.SessionId, fetch, fullMode,
+            buildFingerprint, extensions);
 
     /// <summary>为 system prompt 渲染 Code Mode 目录指令；若未注册 execute 工具则返回 null。</summary>
     public static string? RenderInstructions(

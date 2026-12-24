@@ -61,8 +61,18 @@ public sealed record CodeModeLimits(
     }
 }
 
-/// <summary>工具调用钩子上下文：key 为幂等键 &lt;runId&gt;:&lt;callId&gt;。</summary>
-public sealed record CodeModeToolCallContext(string Key, string Path, object? Input);
+/// <summary>
+/// 工具调用上下文：key 为幂等键 &lt;runId&gt;:&lt;callId&gt;。
+/// <see cref="Again"/> 表示该幂等调用在挂起前已准入、恢复时以相同 key 重跑；
+/// <see cref="Suspending"/> 用于宿主探测当前是否处于挂起窗口（中断后将在恢复时重跑）。
+/// </summary>
+public sealed record CodeModeToolCallContext(
+    string Key,
+    string Path,
+    object? Input,
+    bool Again = false,
+    bool Idempotent = false,
+    Func<bool>? Suspending = null);
 
 public sealed class CodeModeHooks
 {
@@ -76,6 +86,17 @@ public sealed class CodeModeHooks
 /// <summary>工具持久性：plain 不可挂起、idempotent 可重放、durable 跨挂起运行。</summary>
 public enum CodeModeToolDurability { Plain, Idempotent, Durable }
 
+/// <summary>
+/// Durable 工具的三阶段委托（对齐 @opencode/codemode Tool.durable）：
+/// <see cref="Start"/> 在唯一 key 下启动工作并返回可序列化 JSON data（保存于快照）；
+/// <see cref="Wait"/> 在 start 返回后以及每次恢复时按 data 重连并等待输出；
+/// <see cref="Cancel"/> 仅在真正中断/结束时按 data 停止工作，挂起时不调用。
+/// </summary>
+public sealed record CodeModeDurablePhases(
+    Func<JsonElement, CodeModeToolCallContext, CancellationToken, Task<object?>> Start,
+    Func<JsonElement, CodeModeToolCallContext, CancellationToken, Task<object?>> Wait,
+    Func<JsonElement, CancellationToken, Task> Cancel);
+
 /// <summary>Code Mode 工具定义：input/output 为模型可见的 JSON Schema 契约。</summary>
 public sealed record CodeModeToolSpec(
     string Path,
@@ -85,7 +106,26 @@ public sealed record CodeModeToolSpec(
     string? OutputJsonSchema = null,
     bool Freeform = false,
     CodeModeToolDurability Durability = CodeModeToolDurability.Plain,
-    string? NamespaceDescription = null);
+    string? NamespaceDescription = null,
+    CodeModeDurablePhases? Durable = null)
+{
+    /// <summary>声明幂等工具：挂起时可中断、恢复时以相同 key 重跑，不重复计入预算与 before 钩子。</summary>
+    public static CodeModeToolSpec Idempotent(
+        string path, string description, string inputJsonSchema,
+        Func<JsonElement, string, CancellationToken, Task<object?>> execute,
+        string? outputJsonSchema = null, bool freeform = false) =>
+        new(path, description, inputJsonSchema, execute, outputJsonSchema, freeform,
+            CodeModeToolDurability.Idempotent);
+
+    /// <summary>声明 durable 工具：start/wait/cancel 三阶段跨挂起运行。</summary>
+    public static CodeModeToolSpec DurableTool(
+        string path, string description, string inputJsonSchema,
+        CodeModeDurablePhases phases,
+        string? outputJsonSchema = null, bool freeform = false) =>
+        new(path, description, inputJsonSchema,
+            (_, _, _) => Task.FromResult<object?>(null), outputJsonSchema, freeform,
+            CodeModeToolDurability.Durable, null, phases);
+}
 
 /// <summary>命名空间描述（对齐 Namespace.make）。</summary>
 public sealed record CodeModeNamespace(string Name, string Description, IReadOnlyList<CodeModeToolSpec> Tools);

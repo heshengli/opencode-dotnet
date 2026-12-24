@@ -512,7 +512,7 @@ public sealed class StructuredDatabase : IDisposable
         return (T)Convert.ChangeType(result, target);
     }
 
-    private T? QueryOne<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)
+    public T? QueryOne<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)
     {
         using var cmd = _conn.CreateCommand();
         cmd.CommandText = sql;
@@ -521,7 +521,7 @@ public sealed class StructuredDatabase : IDisposable
         return reader.Read() ? read(reader) : default;
     }
 
-    private List<T> QueryAll<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)
+    public List<T> QueryAll<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)
     {
         using var cmd = _conn.CreateCommand();
         cmd.CommandText = sql;
