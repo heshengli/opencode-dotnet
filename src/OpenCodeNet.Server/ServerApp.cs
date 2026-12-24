@@ -2,6 +2,8 @@ using System.Text.Json;
 using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Codemode;
 using OpenCodeNet.Core.Config;
+using OpenCodeNet.Core.Identity;
+using OpenCodeNet.Core.Providers;
 using OpenCodeNet.Core.Tools;
 using OpenCodeNet.Core.Protocol;
 using OpenCodeNet.Core.Services;
@@ -26,9 +28,22 @@ public static class ServerApp
         builder.Services.AddSingleton<ModelService>();
         builder.Services.AddSingleton(sp => new SessionService(sp.GetRequiredService<ServerWorkspace>().Root));
         builder.Services.AddSingleton<ServerEventBus>();
+        builder.Services.AddSingleton<WebSocketEventHub>();
         builder.Services.AddSingleton<ServerAgentRunner>();
 
         var app = builder.Build();
+        app.UseWebSockets();
+
+        app.Map("/ws", async (HttpContext ctx, WebSocketEventHub hub, ServerEventBus bus) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest)
+            {
+                ctx.Response.StatusCode = 400;
+                return;
+            }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+            await hub.HandleConnectionAsync(ws, bus, ctx.RequestAborted);
+        });
 
         app.MapGet("/api/info", (ServerWorkspace w) => Results.Json(new
         {
@@ -217,6 +232,51 @@ public static class ServerApp
             var limits = timeout is > 0 ? new CodeModeLimits(TimeoutMs: timeout.Value) : new CodeModeLimits();
             var result = await CodeModeRuntimeFor(w.Root, limits).ExecuteAsync(code!, runId, ct);
             return Results.Json(result, statusCode: result.Ok ? 200 : 400);
+        });
+
+        // 企业身份联合（对齐 specs/v2/identities.md）
+        app.MapGet("/api/identity", (ServerWorkspace w) =>
+        {
+            var mgr = new IdentityManager(w.Root);
+            return Results.Json(mgr.LoadConfigs().Values.Select(c => new
+            {
+                c.Id, c.Name, c.Type, c.Issuer, c.ClientId,
+                connected = mgr.GetCredential(c.Id, c) is not null,
+            }));
+        });
+        app.MapPost("/api/identity/{id}/signin", async (string id, ServerWorkspace w, CancellationToken ct) =>
+        {
+            var mgr = new IdentityManager(w.Root);
+            var cfg = mgr.FindConfig(id);
+            if (cfg.Type == IdentityKind.Oidc)
+            {
+                var pkce = IdentityCrypto.CreatePkce();
+                var redirect = mgr.RedirectUri(cfg);
+                var url = await mgr.BuildAuthorizationUrlAsync(cfg, redirect, IdentityCrypto.RandomState(), pkce.Challenge, ct);
+                return Results.Json(new { authorizationUrl = url, redirectUri = redirect, codeVerifier = pkce.Verifier });
+            }
+            return Results.Json(await mgr.SignInCommandAsync(id, ct));
+        });
+        app.MapPost("/api/identity/{id}/signout", (string id, ServerWorkspace w) =>
+            Results.Json(new { signedOut = new IdentityManager(w.Root).SignOut(id) }));
+
+        // GitHub Copilot 设备码登录与模型发现
+        app.MapPost("/api/copilot/device", async (ServerWorkspace w, CancellationToken ct) =>
+            Results.Json(await new GitHubCopilotProvider().StartDeviceLoginAsync(ct)));
+        app.MapPost("/api/copilot/token", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var body = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ct);
+            var code = body.RootElement.TryGetProperty("deviceCode", out var d) && d.ValueKind == JsonValueKind.String
+                ? d.GetString() : null;
+            if (string.IsNullOrEmpty(code)) return Results.BadRequest(new { error = "missing deviceCode" });
+            var interval = body.RootElement.TryGetProperty("interval", out var iv) && iv.TryGetInt32(out var i) ? i : 5;
+            return Results.Json(await new GitHubCopilotProvider().PollDeviceTokenAsync(code!, interval, ct));
+        });
+        app.MapGet("/api/copilot/models", async (HttpContext ctx, CancellationToken ct) =>
+        {
+            var token = ctx.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(token)) return Results.BadRequest(new { error = "missing bearer token" });
+            return Results.Json(await new GitHubCopilotProvider().DiscoverModelCatalogAsync(token, ct));
         });
 
         app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, CancellationToken cancellationToken) =>

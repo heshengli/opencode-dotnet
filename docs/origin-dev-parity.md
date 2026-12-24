@@ -46,10 +46,10 @@
 | Session runner / inbox / fork / revert | ✅ | `SessionRunCoordinator` + `SessionInbox` + `InstructionAssembler` + `SessionStore`（v2 规格对齐） |
 | Snapshot / compaction_jobs | 🟡 | `Core/Persistence` 快照 + AgentLoop 压缩 |
 | Database（Drizzle 迁移） | ✅ | `Persistence/Migrations/schema.gen.sql`（33 表 + 24 索引）+ `DatabaseMigrationRunner` + `StructuredDatabase` |
-| OAuth / Credential / Identity | 🟡 | 设备码登录 + 刷新；无企业身份联合 |
+| OAuth / Credential / Identity | ✅ | 设备码登录 + 刷新 + 企业身份联合（OIDC PKCE/command，specs/v2/identities.md） |
 | Code Mode / psychoscript | ✅ | `Core/Codemode/*`（Jint 沙箱）+ `execute` 工具 + CLI/Server 端点 |
 | Job / persistent-pty / push / space / project / vcs | 🟡→⬜ | 部分有基础服务，其余未实现 |
-| GitHub Copilot / models-dev / variant / usage-limits | ⬜ | 特定供应商/高级特性 |
+| GitHub Copilot / models-dev / variant / usage-limits | 🟡 | `Core/Providers/GitHubCopilot.cs` 设备码登录与模型发现；models-dev/variant/usage-limits 待补 |
 
 ## 3. CLI 命令（`commands.ts`，共 39 个）
 
@@ -66,14 +66,14 @@
 | HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree/codemode 端点 | ✅ `Server/` |
 | Client SDK | ✅ `Client/OpenCodeClient.cs` |
 | SQLite 事件溯源 / 归档 / 快照 / schema 生成 / 多语言契约 | ✅ `Persistence/` |
-| OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | 🟡 核心端点已实现，ACP/WebSocket 未实现 |
+| OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | ✅ `Core/Acp/*` + `Server/WebSocketEventHub.cs` + `Persistence/` |
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot。
 
 下一批（剩余大块）：
-1. ACP / WebSocket / 企业身份联合 / GitHub Copilot
-2. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
-3. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段
-4. 把运行时组件（SessionStore / SessionInbox / InstructionAssembler）切换为 StructuredDatabase 后端
+1. 媒体生成工具（image-generate / video-generate）与 `mini` 命令
+2. Code Mode 持久化挂起/恢复（suspend/resume）与 durable/idempotent 工具阶段
+3. 把运行时组件（SessionStore / SessionInbox / InstructionAssembler）切换为 StructuredDatabase 后端
+4. ACP 权限/elicitation 与 Copilot models-dev/variant/usage-limits 细项

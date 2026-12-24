@@ -13,6 +13,10 @@ public sealed record OpenAiModelOptions
     public string? ApiKey { get; init; }
     public required string Model { get; init; }
     public double? Temperature { get; init; }
+    /// <summary>企业身份联合 Bearer token 提供者（每次请求解析以使用刷新后的 token）。</summary>
+    public Func<CancellationToken, Task<string?>>? BearerTokenProvider { get; init; }
+    /// <summary>动态请求头（如 {identity:acme} -> 每次请求解析）。</summary>
+    public IReadOnlyDictionary<string, Func<CancellationToken, Task<string>>>? DynamicHeaders { get; init; }
 }
 
 /// <summary>
@@ -49,8 +53,7 @@ public sealed class OpenAiCompatibleModel : IStreamingChatModel
         for (var attempt = 1; ; attempt++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint);
-            if (!string.IsNullOrEmpty(_options.ApiKey))
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            await ApplyAuthAsync(request, cancellationToken);
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
             HttpResponseMessage response;
@@ -104,8 +107,7 @@ public sealed class OpenAiCompatibleModel : IStreamingChatModel
         for (var attempt = 1; ; attempt++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint);
-            if (!string.IsNullOrEmpty(_options.ApiKey))
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            await ApplyAuthAsync(request, cancellationToken);
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
             HttpResponseMessage response;
@@ -256,6 +258,26 @@ public sealed class OpenAiCompatibleModel : IStreamingChatModel
         var inTok = u.TryGetProperty("prompt_tokens", out var p) && p.ValueKind == JsonValueKind.Number ? p.GetInt32() : 0;
         var outTok = u.TryGetProperty("completion_tokens", out var o) && o.ValueKind == JsonValueKind.Number ? o.GetInt32() : 0;
         return new TokenUsage(inTok, outTok);
+    }
+
+    /// <summary>每次请求解析身份 token 与动态请求头（对齐 specs/v2/identities.md）。</summary>
+    private async Task ApplyAuthAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        if (_options.DynamicHeaders is { Count: > 0 })
+        {
+            foreach (var (key, resolve) in _options.DynamicHeaders)
+            {
+                var value = await resolve(ct);
+                request.Headers.Remove(key);
+                request.Headers.TryAddWithoutValidation(key, value);
+            }
+            return; // {identity:...} 头存在时不发送 Authorization
+        }
+        var token = _options.BearerTokenProvider is not null
+            ? await _options.BearerTokenProvider(ct)
+            : _options.ApiKey;
+        if (!string.IsNullOrEmpty(token))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
     }
 
     private Dictionary<string, object?> BuildRequestBody(IReadOnlyList<ChatMessage> messages, IReadOnlyList<ToolSpec> tools, bool stream = false)

@@ -37,6 +37,11 @@ if (args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal))
     if (subcommand is "codemode")
         return await OpenCodeNet.Cli.Commands.CodeModeCommand.ExecuteAsync(args[1..], workspace, Console.Out, Console.Error);
 
+    // 企业身份联合 / GitHub Copilot / ACP（对齐 origin/dev）
+    var ent = await OpenCodeNet.Cli.Commands.EnterpriseCommands.ExecuteAsync(
+        subcommand, args[1..], workspace, Console.Out, Console.Error);
+    if (ent >= 0) return ent;
+
     if (subcommand is "permission")
         return await RunPermissionCommandAsync(args[1..], workspace);
 
