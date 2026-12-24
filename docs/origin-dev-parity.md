@@ -81,3 +81,5 @@
 已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）、Code Mode agents / worker / llm 全局扩展（`agent()`/`agent.start()`/`llm()`、JSON Schema 校验、`structured_output`、limit 熔断）、Job / compaction_jobs 管理面（JobService 状态机与恢复、Recovery 判别联合、`<background-work>` 压缩 checkpoint、Server `/api/experimental/job`、CLI `job`）、Space / Project / VCS 管理面（SpaceStore 命名空间同步与流订阅、ProjectService 项目身份解析、VcsPatch/VcsService DiffPlex 补丁与 git 管理面、Server `/api/experimental/space/*` + `/api/project` + `/api/vcs/*`、CLI `space/project/vcs`）。
 
 剩余项（🟡/⬜）：`persistent-pty / push / instance`（多实例/管理面基础设施）、`Snapshot`（Git 内容寻址树快照）。
+
+> 注意：本表按模块粗粒度对照；「第一版完整迁移全部能力」的逐协议组（43 组）/ 逐规格（9 份 `specs/v2`）真实缺口与分批排期，见 [设计总览与第一版 Road Map](ROADMAP.md)。

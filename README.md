@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.43`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.44`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -14,7 +14,7 @@
 # 构建 & 测试
 cd opencode-dotnet
 dotnet build OpenCodeNet.slnx
-dotnet test tests/OpenCodeNet.Tests/OpenCodeNet.Tests.csproj
+dotnet test OpenCodeNet.slnx
 
 # 方式 A：离线演示（不需要 API Key，用脚本模拟模型返回 tool_call / SSE 流式增量）
 python scripts/fake-openai-server.py 8765 &
@@ -137,7 +137,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v0.4.43）
+## 2. 它现在能做什么（v0.4.44）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -229,7 +229,7 @@ OpenCode Free 免费模型预设：
 9. `Desktop/Views/MainPage.awaui` + `MainPage.awaui.cs` — 视图只做组件组合与主题适配；`Components/*` 是具体 UI 片段
 10. `Desktop/ViewModels/MainViewModel.cs` — 状态、命令、AgentLoop 编排、权限等待与设置如何集中到 ViewModel
 11. `Core/Loop/AgentMiddleware.cs` + `TrajectoryMiddleware.cs` — 如何用中间件管道做审计/轨迹，而不污染主循环
-12. `tests/OpenCodeNet.Tests/*.cs` — 每个关键行为都有断言，改代码先跑测试
+12. `tests/OpenCodeNet.*.Test/*.cs` — 7 个测试项目与各生产项目一一对应，每个关键行为都有断言，改代码先跑测试
 
 ---
 
@@ -305,11 +305,21 @@ opencode-dotnet/
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/OpenCodeNet.Tests/       # 281 个 xUnit 测试（工具/权限/规则持久化/循环/会话/Markdown/SQLite/抢占/投影/升迁/schema/压力/归档/压缩/兼容性/多语言生成/类型映射/validator 一致性/斜杠命令/命令面板与快捷键目录/AntDesign 6+X/主对话区 X 组件/账号体系与 OpenCode Free/协议回调/模型偏好/模型错误处理/CodeBuddy·DeepSeek 与集成目录/供应商凭据/偏好设置/v2 inbox 与 runner/Code Mode/Drizzle 数据库/身份联合/ACP 双向权限表单/Copilot 完整目录与用量限制/Code Mode 挂起恢复/媒体生成与 mini/剩余 parity 工具面/Code Mode agents·worker·llm 全局扩展/Job 与 compaction_jobs 管理面/Space·Project·VCS 管理面）
+├─ tests/                         # 7 个 OpenCodeNet.*.Test 项目 + OpenCodeNet.Testing 公共辅助，共 281 个 xUnit 测试；全量对齐清单见 docs/TEST_PARITY.md
+│   ├─ OpenCodeNet.Testing/       # 公共测试辅助（TempDir）
+│   ├─ OpenCodeNet.Core.Test/     # 133：工具/权限/循环/会话/v2 inbox/Code Mode/配置/Provider/身份/MCP/媒体/Job/Space·Project·VCS 等
+│   ├─ OpenCodeNet.Server.Test/   # 18：ACP/WebSocket/双向权限表单/StructuredRuntimeBackends
+│   ├─ OpenCodeNet.Cli.Test/      # 62：CLI 管理命令/媒体与 mini/Job/Space·Project·VCS 命令
+│   ├─ OpenCodeNet.Client.Test/   # 0：SDK 测试骨架（T7 补齐上游 28 文件）
+│   ├─ OpenCodeNet.Persistence.Test/ # 28：SQLite/归档/压缩/schema/压力/兼容性/validator 一致性
+│   ├─ OpenCodeNet.Desktop.Test/  # 33：账号/偏好/Markdown/目录/斜杠命令
+│   └─ OpenCodeNet.AwaUI.AntDesign.Test/ # 6：自绘组件库
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```
 
 ## 相关规范
 
+- [设计总览与第一版 Road Map](docs/ROADMAP.md)（第一版完整迁移 `origin/dev` 全部能力的分批计划与依赖拓扑）
+- [OpenCode `origin/dev` 全量对比表](docs/origin-dev-parity.md)
 - [跨语言 Schema 治理规范](docs/SCHEMA_GOVERNANCE.md)

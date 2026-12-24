@@ -1,7 +1,7 @@
 namespace OpenCodeNet.Tests;
 
 /// <summary>测试用临时工作区目录。</summary>
-internal sealed class TempDir : IDisposable
+public sealed class TempDir : IDisposable
 {
     public string Root { get; }
 

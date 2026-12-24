@@ -9,6 +9,13 @@
     <Project Path="src/OpenCodeNet.Server/OpenCodeNet.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/OpenCodeNet.Tests/OpenCodeNet.Tests.csproj" />
+    <Project Path="tests/OpenCodeNet.Testing/OpenCodeNet.Testing.csproj" />
+    <Project Path="tests/OpenCodeNet.AwaUI.AntDesign.Test/OpenCodeNet.AwaUI.AntDesign.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Cli.Test/OpenCodeNet.Cli.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Client.Test/OpenCodeNet.Client.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Core.Test/OpenCodeNet.Core.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Desktop.Test/OpenCodeNet.Desktop.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Persistence.Test/OpenCodeNet.Persistence.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Server.Test/OpenCodeNet.Server.Test.csproj" />
   </Folder>
 </Solution>

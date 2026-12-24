@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -19,9 +19,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OpenCodeNet.Testing\OpenCodeNet.Testing.csproj" />
     <ProjectReference Include="..\..\src\OpenCodeNet.Cli\OpenCodeNet.Cli.csproj" />
     <ProjectReference Include="..\..\src\OpenCodeNet.Core\OpenCodeNet.Core.csproj" />
-    <ProjectReference Include="..\..\src\OpenCodeNet.Desktop\OpenCodeNet.Desktop.csproj" />
     <ProjectReference Include="..\..\src\OpenCodeNet.Persistence\OpenCodeNet.Persistence.csproj" />
   </ItemGroup>
 
