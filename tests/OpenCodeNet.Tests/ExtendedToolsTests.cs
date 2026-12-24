@@ -23,7 +23,9 @@ public sealed class ExtendedToolsTests : IDisposable
     {
         var names = BuiltInTools.CreateAll().Select(t => t.Name).ToHashSet();
         foreach (var expected in new[] { "read", "write", "edit", "bash", "glob", "grep",
-                                         "patch", "todowrite", "webfetch", "websearch", "filediff", "question", "skill" })
+                                         "patch", "todowrite", "webfetch", "websearch", "filediff", "question", "skill",
+                                         "session_search", "session_interrupt", "subagent", "cancel", "cd", "classify",
+                                         "artifact", "automation" })
             Assert.Contains(expected, names);
     }
 

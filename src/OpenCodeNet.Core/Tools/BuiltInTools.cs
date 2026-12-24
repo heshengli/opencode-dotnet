@@ -18,6 +18,14 @@ public static class BuiltInTools
         new FileDiffTool(),
         new QuestionTool(),
         new SkillTool(),
+        new SessionSearchTool(),
+        new SessionInterruptTool(),
+        new SubagentTool(),
+        new CancelTool(),
+        new CdTool(),
+        new ClassifyTool(),
+        new ArtifactTool(),
+        new AutomationTool(),
     ];
 
     /// <summary>内置工具 + 配置中的 MCP 服务器工具（对齐 origin/dev location-scoped tool registration）。
