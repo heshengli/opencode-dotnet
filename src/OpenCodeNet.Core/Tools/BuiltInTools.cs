@@ -56,6 +56,8 @@ public static class BuiltInTools
             new MachineTools.Move(),
             new MachineTools.Forward(),
             new MachineTools.Unforward(),
+            // Code Mode 子代理结构化输出工具（仅带 schema marker 的 agent 子会话可用）
+            new Codemode.StructuredOutputTool(),
         };
         ToolRegistry? registry = null;
         tools.Add(new Codemode.CodeModeExecuteTool(() => registry ??= new ToolRegistry(tools)));

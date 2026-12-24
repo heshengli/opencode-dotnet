@@ -30,7 +30,7 @@
 | artifact | ✅ | `Core/Tools/ArtifactTool.cs` |
 | mcp-resource / mcp-events | ✅ | `Core/Tools/McpResourceTools.cs`（`list_mcp_resources`/`read_mcp_resource`/`list_mcp_events`，过滤 `ui://`、skill 地址提示、媒体 data URL、push-only 事件）+ `Core/Mcp/McpClientManager.cs` |
 | image-generate / video-generate | ✅ | `Core/Tools/MediaGenerateTools.cs`（`generate_image`/`generate_video` 后台 Job + `<background-result>` 通知）+ `Core/Media/*`（模型解析/MIME 检测/路径规则/OpenAI 兼容生成器） |
-| codemode-agents / codemode-worker | 🟡 | Code Mode 沙箱已就绪，`agent()` 子代理全局扩展待补 |
+| codemode-agents / codemode-worker | ✅ | `Core/Codemode/CodeModeAgents.cs` + `CodeModeWorker.cs` + `CodeModeAgentsHost.cs`（`agent()` durable 子代理、`agent.start()` 可复用 FIFO worker、`llm()` 无状态调用、NJsonSchema Draft 2020-12 校验、`pattern` 仅指引、非对象根 `{ value }` 包装解包、严格选项白名单、`retries` 0–3、usage/quota/rate-limit 熔断、`structured_output` 工具与 `codemodeAgent` 标记）；`Server/ServerCodeModeAgentTurnRunner.cs` + CLI/Server 经 `CodeModeAgentsResolver` 接入 |
 | cross-session / machine / opencode / media-model | ✅ | `Core/Tools/CrossSessionAndMachineTools.cs` + `OpenCodeTools.cs`（会话创建/提示/重命名/移动/worktree/models 搜索、machine list/copy/move/forward/unforward）+ `Core/Media/*`；统一经 `ParityToolServices` 注入 |
 
 ## 2. Core 模块（`packages/core/src`，共 90+ 顶层项）
@@ -75,6 +75,6 @@
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）、Code Mode agents / worker / llm 全局扩展（`agent()`/`agent.start()`/`llm()`、JSON Schema 校验、`structured_output`、limit 熔断）。
 
-剩余项（🟡/⬜）：`codemode-agents / codemode-worker`（Code Mode `agent()` 子代理全局扩展）、`Job / persistent-pty / push / space / project / vcs`（多实例/管理面基础设施）、`Snapshot / compaction_jobs`。
+剩余项（🟡/⬜）：`Job / persistent-pty / push / space / project / vcs`（多实例/管理面基础设施）、`Snapshot / compaction_jobs`。

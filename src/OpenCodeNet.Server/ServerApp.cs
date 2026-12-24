@@ -32,9 +32,22 @@ public static class ServerApp
         builder.Services.AddSingleton<WebSocketEventHub>();
         builder.Services.AddSingleton<MediaJobRegistry>();
         builder.Services.AddSingleton<ServerAgentRunner>();
+        builder.Services.AddSingleton<ICodeModeAgentTurnRunner>(sp =>
+            new ServerCodeModeAgentTurnRunner(sp.GetRequiredService<ServerWorkspace>().Root));
 
         var app = builder.Build();
         app.UseWebSockets();
+
+        CodeModeRuntime CodeModeRuntimeForLocal(string root, CodeModeLimits? limits = null, string? sessionId = null) =>
+            CodeModeToolBridge.CreateRuntime(
+                new ToolRegistry(BuiltInTools.CreateAll()),
+                new ToolContext { WorkspaceRoot = root, SessionId = sessionId ?? "server", Services = app.Services },
+                limits,
+                extensions: ["builtin"],
+                agents: CodeModeAgentsResolver.ForContext(new ToolContext
+                {
+                    WorkspaceRoot = root, SessionId = sessionId ?? "server", Services = app.Services,
+                }));
 
         app.Map("/ws", async (HttpContext ctx, WebSocketEventHub hub, ServerEventBus bus) =>
         {
@@ -218,9 +231,9 @@ public static class ServerApp
             new OpenCodeNet.Core.Infrastructure.WorktreeManager(w.Root).List()));
 
         // Code Mode 沙箱：目录、指令与脚本执行（对齐 origin/dev codemode）
-        app.MapGet("/api/codemode/catalog", (ServerWorkspace w) => Results.Json(CodeModeRuntimeFor(w.Root).Catalog()));
+        app.MapGet("/api/codemode/catalog", (ServerWorkspace w) => Results.Json(CodeModeRuntimeForLocal(w.Root).Catalog()));
         app.MapGet("/api/codemode/instructions", (ServerWorkspace w) =>
-            Results.Json(new { instructions = CodeModeRuntimeFor(w.Root).RenderInstructions() }));
+            Results.Json(new { instructions = CodeModeRuntimeForLocal(w.Root).RenderInstructions() }));
         app.MapPost("/api/codemode/execute", async (HttpContext ctx, ServerWorkspace w, CancellationToken ct) =>
         {
             var body = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ct);
@@ -232,7 +245,7 @@ public static class ServerApp
             var timeout = body.RootElement.TryGetProperty("timeout", out var t) && t.ValueKind == JsonValueKind.Number &&
                           t.TryGetInt32(out var ms) && ms > 0 ? ms : (int?)null;
             var limits = timeout is > 0 ? new CodeModeLimits(TimeoutMs: timeout.Value) : new CodeModeLimits();
-            var result = await CodeModeRuntimeFor(w.Root, limits).ExecuteAsync(code!, runId, ct);
+            var result = await CodeModeRuntimeForLocal(w.Root, limits).ExecuteAsync(code!, runId, ct);
             return Results.Json(result, statusCode: result.Ok ? 200 : 400);
         });
 
@@ -248,7 +261,7 @@ public static class ServerApp
             var delayMs = Int(root, "delayMs") ?? 20;
             var maxBytes = Int(root, "maxBytes");
             var visibleSeq = root.TryGetProperty("visibleSeq", out var vs) && vs.ValueKind == JsonValueKind.Number && vs.TryGetInt64(out var v) ? v : 0;
-            var runtime = CodeModeRuntimeFor(w.Root, sessionId: sessionId);
+            var runtime = CodeModeRuntimeForLocal(w.Root, sessionId: sessionId);
             var program = runtime.Program(code!, runId);
             var running = program.RunAsync(ct);
             try
@@ -284,7 +297,7 @@ public static class ServerApp
             if (state is null) return Results.BadRequest(new { error = "no resumable snapshot" });
             try
             {
-                var outcome = await CodeModeRuntimeFor(w.Root, sessionId: state.SessionId ?? sessionId)
+                var outcome = await CodeModeRuntimeForLocal(w.Root, sessionId: state.SessionId ?? sessionId)
                     .Resume(state).RunAsync(ct);
                 return Results.Json(outcome.Suspended
                     ? (object)new { suspended = true, snapshot = outcome.State }
@@ -485,13 +498,6 @@ public static class ServerApp
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var v) &&
         v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
 
-    private static CodeModeRuntime CodeModeRuntimeFor(
-        string root, CodeModeLimits? limits = null, string? sessionId = null) =>
-        CodeModeToolBridge.CreateRuntime(
-            new ToolRegistry(BuiltInTools.CreateAll()),
-            new ToolContext { WorkspaceRoot = root, SessionId = sessionId ?? "server" },
-            limits,
-            extensions: ["builtin"]);
 }
 
 public sealed record ServerWorkspace(string Root);

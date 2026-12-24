@@ -1,5 +1,8 @@
 using System.Text.Json;
+using OpenCodeNet.Core.Chat;
 using OpenCodeNet.Core.Codemode;
+using OpenCodeNet.Core.Config;
+using OpenCodeNet.Core.Providers;
 using OpenCodeNet.Core.Tools;
 using OpenCodeNet.Persistence;
 
@@ -15,7 +18,7 @@ public static class CodeModeCommand
         var action = args.Length == 0 ? "catalog" : args[0].ToLowerInvariant();
         var registry = new ToolRegistry(BuiltInTools.CreateAll());
         var context = new ToolContext { WorkspaceRoot = workspace, SessionId = "cli" };
-        var runtime = CodeModeToolBridge.CreateRuntime(registry, context);
+        var runtime = CodeModeToolBridge.CreateRuntime(registry, context, agents: CreateAgents(workspace));
 
         switch (action)
         {
@@ -72,7 +75,8 @@ public static class CodeModeCommand
             CodeModeToolBridge.Specs(registry, context),
             new CodeModeLimits(MaxToolCalls: maxToolCalls),
             sessionId: sessionId,
-            extensions: ["builtin"]);
+            extensions: ["builtin"],
+            agents: CreateAgents(workspace));
     }
 
     private static async Task<int> SuspendAsync(string[] args, string workspace, TextWriter stdout, TextWriter stderr)
@@ -207,5 +211,42 @@ public static class CodeModeCommand
             else if (eq == -1 && i + 1 < args.Length) map[a[2..]] = args[++i];
         }
         return map;
+    }
+
+    private static ICodeModeAgentsImplementation? CreateAgents(string workspace)
+    {
+        var config = ConfigLoader.Load(workspace);
+        var baseUrl = Environment.GetEnvironmentVariable("OPENAI_BASE_URL");
+        if (string.IsNullOrWhiteSpace(baseUrl)) baseUrl = config.BaseUrl;
+        if (string.IsNullOrWhiteSpace(baseUrl)) baseUrl = "https://api.openai.com/v1";
+        var modelName = Environment.GetEnvironmentVariable("OPENCODE_MODEL");
+        if (string.IsNullOrWhiteSpace(modelName)) modelName = config.Model;
+        var apiKeyEnv = string.IsNullOrWhiteSpace(config.ApiKeyEnv) ? "OPENAI_API_KEY" : config.ApiKeyEnv;
+        var apiKey = Environment.GetEnvironmentVariable(apiKeyEnv);
+        var isLocal = baseUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase) ||
+                      baseUrl.Contains("127.0.0.1", StringComparison.Ordinal);
+        if (string.IsNullOrWhiteSpace(modelName) || (string.IsNullOrEmpty(apiKey) && !isLocal))
+            return null;
+        var subagents = new LocalSubagentHost(workspace);
+        var admin = new LocalSessionAdminHost(workspace);
+        var runner = new CliCodeModeAgentTurnRunner(baseUrl, apiKey, modelName, config.Temperature);
+        return new LocalCodeModeAgentsHost(subagents, runner,
+            new CodeModeAgentTranscriptStore(workspace), null, admin);
+    }
+
+    private sealed class CliCodeModeAgentTurnRunner(
+        string baseUrl, string? apiKey, string modelName, double? temperature) : ICodeModeAgentTurnRunner
+    {
+        public async Task<CodeModeAgentTurnResult> RunAsync(CodeModeAgentTurnRequest request, CancellationToken ct)
+        {
+            var clean = string.IsNullOrWhiteSpace(request.Model) ? modelName : request.Model!;
+            if (clean.Contains('#')) clean = clean[..clean.IndexOf('#')];
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
+            IChatModel model = new OpenAiCompatibleModel(http, new OpenAiModelOptions
+            {
+                BaseUrl = baseUrl, ApiKey = apiKey, Model = clean, Temperature = temperature,
+            });
+            return await new LocalCodeModeAgentTurnRunner(model).RunAsync(request, ct).ConfigureAwait(false);
+        }
     }
 }

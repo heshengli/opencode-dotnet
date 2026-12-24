@@ -18,6 +18,8 @@ public sealed class ToolContext
     public Action<string>? Progress { get; init; }
     /// <summary>可选的服务注入，供 websearch/subagent 等工具使用。</summary>
     public IServiceProvider? Services { get; init; }
+    /// <summary>会话元数据（含 codemodeAgent 标记，供 structured_output 校验）。</summary>
+    public JsonElement? Metadata { get; init; }
 }
 
 /// <summary>一个 Agent 可调用的工具。ExecuteAsync 抛出 ArgumentException 会被循环转成错误结果回给模型。</summary>
@@ -119,6 +121,7 @@ public static class ToolInputs
             "machine.copy" or "machine.move" => $"{Pick("from")} -> {Pick("to")}",
             "machine.forward" => Truncate(args.GetRawText(), 120),
             "todowrite" => "todos",
+            "structured_output" => Truncate(args.GetRawText(), 160),
             _ => null,
         };
         return fp ?? Truncate(args.GetRawText(), 160);

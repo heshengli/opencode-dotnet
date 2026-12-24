@@ -348,8 +348,9 @@ public class RemainingParityToolsTests
             "opencode.rename", "opencode.session.move", "opencode.worktree_create", "opencode.worktree_list",
             "opencode.worktree_remove", "opencode.models", "opencode.session.create", "opencode.session.prompt",
             "machine.list", "machine.copy", "machine.move", "machine.forward", "machine.unforward",
+            "structured_output",
         })
             Assert.Contains(expected, names);
-        Assert.Equal(40, tools.Count);
+        Assert.Equal(41, tools.Count);
     }
 }

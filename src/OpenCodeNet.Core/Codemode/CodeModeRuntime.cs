@@ -10,11 +10,13 @@ using Jint.Runtime;
 namespace OpenCodeNet.Core.Codemode;
 
 /// <summary>宿主调用拒绝/失败的内部异常类型，用于映射到 CodeMode 诊断。</summary>
-internal sealed class CodeModeHostException(CodeModeDiagnosticKind kind, string message, string? tool = null)
+internal sealed class CodeModeHostException(CodeModeDiagnosticKind kind, string message, string? tool = null, bool limit = false)
     : Exception(message)
 {
     public CodeModeDiagnosticKind Kind { get; } = kind;
     public string? Tool { get; } = tool;
+    /// <summary>usage / quota / rate-limit 标记：触发 Code Mode agents 的脚本级熔断。</summary>
+    public bool Limit { get; } = limit;
 }
 
 /// <summary>协作式挂起信号：从异步工具调用/JS 求值中展开，以在安全点捕获快照。</summary>
@@ -38,6 +40,7 @@ public sealed class CodeModeRuntime
     private readonly bool _fullMode;
     private readonly string _buildFingerprint;
     private readonly IReadOnlyList<string> _extensions;
+    private readonly ICodeModeAgentsImplementation? _agents;
 
     public CodeModeRuntime(
         IEnumerable<CodeModeToolSpec> tools,
@@ -47,16 +50,36 @@ public sealed class CodeModeRuntime
         Func<string, CancellationToken, Task<object?>>? fetch = null,
         bool fullMode = false,
         string? buildFingerprint = null,
-        IEnumerable<string>? extensions = null)
+        IEnumerable<string>? extensions = null,
+        ICodeModeAgentsImplementation? agents = null)
     {
-        _tools = tools.ToDictionary(t => t.Path, StringComparer.OrdinalIgnoreCase);
+        var dict = tools.ToDictionary(t => t.Path, StringComparer.OrdinalIgnoreCase);
+        _agents = agents;
+        if (agents is not null)
+        {
+            // agent() 作为 durable 工具接入现有 start/wait/cancel 与挂起恢复机制；
+            // llm() 为幂等工具；agent.start() 因返回进程内 worker 句柄而由 JS 绑定直接驱动。
+            dict["__agent"] = CodeModeToolSpec.DurableTool("__agent", "agent() subagent",
+                """{"type":"object"}""",
+                new CodeModeDurablePhases(
+                    Start: (input, ctx, ct) => AgentStartAsync(agents, input, ctx, ct),
+                    Wait: (data, ctx, ct) => AgentWaitAsync(agents, data, ctx, ct),
+                    Cancel: (data, ct) => agents.AgentCancelAsync(data, ct)));
+            dict["__llm"] = CodeModeToolSpec.Idempotent("__llm", "llm() stateless call",
+                """{"type":"object"}""",
+                (input, _, ct) => LlmToolAsync(agents, input, ct));
+        }
+        _tools = dict;
         _limits = (limits ?? new CodeModeLimits()).Validate();
         _hooks = hooks ?? new CodeModeHooks();
         _sessionId = sessionId;
         _fetch = fetch;
         _fullMode = fullMode;
         _buildFingerprint = CodeModeSnapshot.BuildFingerprint(buildFingerprint);
-        _extensions = (extensions ?? []).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var extList = (extensions ?? []).ToList();
+        if (agents is not null && !extList.Contains("agents", StringComparer.Ordinal))
+            extList.Add("agents");
+        _extensions = extList.OrderBy(x => x, StringComparer.Ordinal).ToArray();
     }
 
     public IReadOnlyDictionary<string, CodeModeToolSpec> Tools => _tools;
@@ -64,9 +87,17 @@ public sealed class CodeModeRuntime
     public string BuildFingerprint => _buildFingerprint;
     public IReadOnlyList<string> Extensions => _extensions;
 
-    public CodeModeCatalog Catalog() => CodeModeCatalogBuilder.Build(_tools.Values);
+    public CodeModeCatalog Catalog() => CodeModeCatalogBuilder.Build(
+        _tools.Values.Where(t => !t.Path.StartsWith("__", StringComparison.Ordinal)));
 
-    public string RenderInstructions() => CodeModeCatalogBuilder.RenderInstructions(Catalog(), _fullMode);
+    public string RenderInstructions()
+    {
+        var text = CodeModeCatalogBuilder.RenderInstructions(Catalog(), _fullMode);
+        if (_agents is null) return text;
+        return text + "\n\n" + (_agents is LocalCodeModeAgentsHost { LlmOnly: true }
+            ? CodeModeAgents.LlmOnlyGuide
+            : CodeModeAgents.Guide);
+    }
 
     /// <summary>创建一次可挂起的运行（未调用 RunAsync 前不执行任何代码）。</summary>
     public CodeModeProgram Program(string code, string? runId = null, CodeModeSuspendOptions? suspendOptions = null)
@@ -159,6 +190,8 @@ public sealed class CodeModeRuntime
         var callSeq = 0;
         var activeTimeMs = snapshot?.ActiveTimeMs ?? 0;
         var resumeCount = (snapshot?.ResumeCount ?? 0) + (isResume ? 1 : 0);
+        var agentRun = new CodeModeAgentRunState();
+        var workers = new List<ICodeModeAgentWorker>();
 
         CodeModeSnapshot BuildSnapshot(int activeMs) => new(
             _buildFingerprint, run, code, _sessionId, _extensions, limits, activeMs,
@@ -308,7 +341,7 @@ public sealed class CodeModeRuntime
                 SetCall(failed);
                 lock (gate) durableStarted.Remove(key);
                 await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
-                var hostEx = new CodeModeHostException(kind, msg, path);
+                var hostEx = new CodeModeHostException(kind, msg, path, FindAgentLimit(ex));
                 if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
                     hostFailure = hostEx;
                 throw hostEx;
@@ -368,7 +401,7 @@ public sealed class CodeModeRuntime
                     lock (gate) admittedCall = admitted.ContainsKey(key);
                     if (admittedCall) SetCall(failed);
                     await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
-                    var hostEx = new CodeModeHostException(kind, msg, path);
+                    var hostEx = new CodeModeHostException(kind, msg, path, FindAgentLimit(ex));
                     if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
                         hostFailure = hostEx;
                     throw hostEx;
@@ -422,7 +455,7 @@ public sealed class CodeModeRuntime
                     lock (gate) admittedCall = admitted.ContainsKey(key);
                     if (admittedCall) SetCall(failed);
                     await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
-                    var hostEx = new CodeModeHostException(kind, msg, path);
+                    var hostEx = new CodeModeHostException(kind, msg, path, FindAgentLimit(ex));
                     if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
                         hostFailure = hostEx;
                     throw hostEx;
@@ -454,7 +487,7 @@ public sealed class CodeModeRuntime
                 lock (gate) admittedCall = admitted.ContainsKey(key);
                 if (admittedCall) SetCall(failed);
                 await AfterTool(ctx, failed, CancellationToken.None).ConfigureAwait(false);
-                var hostEx = new CodeModeHostException(kind, msg, path);
+                var hostEx = new CodeModeHostException(kind, msg, path, FindAgentLimit(ex));
                 if (kind is CodeModeDiagnosticKind.ToolCallLimitExceeded or CodeModeDiagnosticKind.InvalidToolInput)
                     hostFailure = hostEx;
                 throw hostEx;
@@ -546,6 +579,160 @@ public sealed class CodeModeRuntime
             }));
         }
 
+        if (_agents is not null)
+        {
+            // agent(prompt, options?) -> durable 工具 __agent；llm(prompt, options?) -> 幂等工具 __llm。
+            engine.SetValue("__agentInvoke", (Func<object?, object?, Task<object?>>)(async (prompt, options) =>
+            {
+                var stopped = agentRun.StoppedError("agent");
+                if (stopped is not null) throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, stopped, "agent");
+                var args = new Dictionary<string, object?> { ["prompt"] = prompt, ["options"] = options };
+                try { return await InvokeTool("__agent", _tools["__agent"], args).ConfigureAwait(false); }
+                catch (CodeModeHostException ex) when (ex.Limit)
+                {
+                    agentRun.RecordLimit(ex.Message);
+                    throw;
+                }
+            }));
+            engine.SetValue("__llmInvoke", (Func<object?, object?, Task<object?>>)(async (prompt, options) =>
+            {
+                var stopped = agentRun.StoppedError("llm");
+                if (stopped is not null) throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, stopped, "llm");
+                var args = new Dictionary<string, object?> { ["prompt"] = prompt, ["options"] = options };
+                try { return await InvokeTool("__llm", _tools["__llm"], args).ConfigureAwait(false); }
+                catch (CodeModeHostException ex) when (ex.Limit)
+                {
+                    agentRun.RecordLimit(ex.Message);
+                    throw;
+                }
+            }));
+            engine.SetValue("__agentStartInvoke", (Func<object?, Task<object?>>)(async options =>
+            {
+                var stopped = agentRun.StoppedError("agent");
+                if (stopped is not null) throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, stopped, "agent.start");
+                var parsed = CodeModeAgents.ParseOptions(options, StartOptionKeys, "agent.start");
+                if (!parsed.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, parsed.Error!, "agent.start");
+                CheckSuspend();
+                var key = NextKey();
+                handle.EnterBlocking(key);
+                try
+                {
+                    Admit("agent.start", key, false);
+                    var call = new CodeModeToolCall(key, "agent.start", CodeModeData.Normalize(options, limits.MaxDepth, out _), "running");
+                    SetCall(call);
+                    var ctx = new CodeModeToolCallContext(key, "agent.start", call.Input, false, false, () => handle.IsSuspending);
+                    await BeforeOnce(key, ctx, cancellationToken).ConfigureAwait(false);
+                    var worker = await _agents.StartWorkerAsync(
+                        CodeModeAgents.OptString(parsed.Options, "agent"),
+                        CodeModeAgents.OptString(parsed.Options, "model"),
+                        CodeModeAgents.OptString(parsed.Options, "label"),
+                        _sessionId ?? "", cancellationToken).ConfigureAwait(false);
+                    lock (gate) workers.Add(worker);
+                    var done = call with { Status = "completed", Output = worker.Id };
+                    SetCall(done);
+                    await AfterTool(ctx, done, CancellationToken.None).ConfigureAwait(false);
+                    return worker;
+                }
+                catch (CodeModeAgentException ex)
+                {
+                    if (ex.Limit) agentRun.RecordLimit(ex.Message);
+                    throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, ex.Message, "agent.start");
+                }
+                finally { handle.ExitBlocking(key); }
+            }));
+
+            // 把 CLR worker 句柄包装成 JS 对象：{ id, ask, jobs, stop, close }。
+            engine.SetValue("__workerHandle", (Func<object?, object?>)(raw =>
+            {
+                var worker = (ICodeModeAgentWorker)raw!;
+                return new Dictionary<string, object?>
+                {
+                    ["id"] = worker.Id,
+                    ["ask"] = (Func<object?, object?, Task<object?>>)(async (message, options) =>
+                    {
+                        var stopped = agentRun.StoppedError("worker.ask");
+                        if (stopped is not null) throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, stopped, "worker.ask");
+                        var parsedPrompt = CodeModeAgents.ParsePrompt(message, "handle.ask");
+                        if (!parsedPrompt.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, parsedPrompt.Error!, "handle.ask");
+                        var parsed = CodeModeAgents.ParseOptions(options, AskOptionKeys, "handle.ask");
+                        if (!parsed.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, parsed.Error!, "handle.ask");
+                        var output = CodeModeAgents.ParseOutput(OptObj(parsed.Options, "schema"), "handle.ask");
+                        if (!output.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, output.Error!, "handle.ask");
+                        CheckSuspend();
+                        var key = NextKey();
+                        handle.EnterBlocking(key);
+                        try
+                        {
+                            Admit("worker.ask", key, false);
+                            var call = new CodeModeToolCall(key, "worker.ask", parsedPrompt.Prompt, "running");
+                            SetCall(call);
+                            var ctx = new CodeModeToolCallContext(key, "worker.ask", call.Input, false, false, () => handle.IsSuspending);
+                            await BeforeOnce(key, ctx, cancellationToken).ConfigureAwait(false);
+                            var value = await agentRun.GateAsync("agent", CodeModeAgents.OptRetries(parsed.Options),
+                                () => worker.AskAsync(parsedPrompt.Prompt!, output.Output?.Json,
+                                    output.Output?.Wrapped ?? false, CodeModeAgents.OptRetries(parsed.Options), cancellationToken))
+                                .ConfigureAwait(false);
+                            var outJson = NormalizeData(value, "worker.ask", CodeModeDiagnosticKind.InvalidToolOutput);
+                            var outData = FromJson(outJson);
+                            var done = call with { Status = "completed", Output = outData };
+                            SetCall(done);
+                            await AfterTool(ctx, done, CancellationToken.None).ConfigureAwait(false);
+                            return outData;
+                        }
+                        catch (CodeModeAgentException ex)
+                        {
+                            if (ex.Limit) agentRun.RecordLimit(ex.Message);
+                            throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, ex.Message, "worker.ask");
+                        }
+                        finally { handle.ExitBlocking(key); }
+                    }),
+                    ["jobs"] = (Func<Task<object?>>)(async () =>
+                    {
+                        CheckSuspend();
+                        var key = NextKey();
+                        handle.EnterBlocking(key);
+                        try
+                        {
+                            var jobs = await worker.JobsAsync(cancellationToken).ConfigureAwait(false);
+                            var list = jobs.Select(j => (object?)new Dictionary<string, object?>
+                            {
+                                ["id"] = j.Id,
+                                ["kind"] = j.Kind,
+                                ["title"] = j.Title,
+                                ["command"] = j.Command,
+                                ["status"] = j.Status,
+                                ["startedAt"] = j.StartedAt,
+                            }).ToList();
+                            return NormalizeData(list, "worker.jobs", CodeModeDiagnosticKind.InvalidToolOutput) is JsonElement je
+                                ? (FromJson(je) as List<object?>)?.ToArray() : null;
+                        }
+                        finally { handle.ExitBlocking(key); }
+                    }),
+                    ["stop"] = (Func<Task<object?>>)(async () =>
+                    {
+                        CheckSuspend();
+                        var key = NextKey();
+                        handle.EnterBlocking(key);
+                        try { await worker.StopAsync(cancellationToken).ConfigureAwait(false); return null; }
+                        finally { handle.ExitBlocking(key); }
+                    }),
+                    ["close"] = (Func<Task<object?>>)(async () =>
+                    {
+                        CheckSuspend();
+                        var key = NextKey();
+                        handle.EnterBlocking(key);
+                        try { await worker.CloseAsync(cancellationToken).ConfigureAwait(false); return null; }
+                        finally { handle.ExitBlocking(key); }
+                    }),
+                };
+            }));
+            engine.Execute("""
+                var agent = function(prompt, options) { return __agentInvoke(prompt, options); };
+                agent.start = function(options) { return __agentStartInvoke(options).then(function(w) { return __workerHandle(w); }); };
+                var llm = function(prompt, options) { return __llmInvoke(prompt, options); };
+                """);
+        }
+
         // 恢复时立即对所有 started 的 durable 调用重连 wait(data)，与 JS 是否 await 无关。
         if (isResume && durableStarted.Count > 0)
         {
@@ -607,11 +794,131 @@ public sealed class CodeModeRuntime
             // 真实中断/结束才调用 durable.cancel(data)，挂起绝不调用。
             if (!handle.IsSuspending && durableStarted.Count > 0)
                 await CancelStartedDurable(durableStarted, admitted, _tools, cancellationToken).ConfigureAwait(false);
+            // 脚本结束时自动关闭它启动的所有 worker（含 throw / 中断），取消后台 job 与子会话。
+            foreach (var worker in workers)
+            {
+                try { await worker.CloseAsync(CancellationToken.None).ConfigureAwait(false); }
+                catch { /* 关闭失败不覆盖主结果 */ }
+            }
         }
 
         handle.Finish(finalResult!);
         return CodeModeOutcome.FromResult(finalResult!);
     }
+
+    // ---------- Code Mode agents 全局扩展（agent / agent.start / llm） ----------
+
+    private static readonly string[] AgentOptionKeys = ["agent", "model", "label", "schema", "retries"];
+    private static readonly string[] StartOptionKeys = ["agent", "model", "label"];
+    private static readonly string[] LlmOptionKeys = ["model", "system", "label", "schema", "retries"];
+    private static readonly string[] AskOptionKeys = ["schema", "retries"];
+
+    private static async Task<object?> AgentStartAsync(
+        ICodeModeAgentsImplementation agents, JsonElement input,
+        CodeModeToolCallContext ctx, CancellationToken ct)
+    {
+        var parsed = ParseAgentInput(input, "agent");
+        try { return await agents.AgentStartAsync(parsed, ctx.Path, null, ct).ConfigureAwait(false); }
+        catch (CodeModeAgentException ex)
+        {
+            throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, ex.Message, "__agent", ex.Limit);
+        }
+    }
+
+    private static async Task<object?> AgentWaitAsync(
+        ICodeModeAgentsImplementation agents, JsonElement data,
+        CodeModeToolCallContext ctx, CancellationToken ct)
+    {
+        // start 返回的 data 持久化了完整输入，恢复时无需依赖进程内调用参数。
+        var parsed = ParseAgentData(data);
+        try { return await agents.AgentWaitAsync(data, parsed, ct).ConfigureAwait(false); }
+        catch (CodeModeAgentException ex)
+        {
+            throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, ex.Message, "__agent", ex.Limit);
+        }
+    }
+
+    private static bool FindAgentLimit(Exception ex)
+    {
+        for (var cur = ex; cur is not null; cur = cur.InnerException)
+        {
+            if (cur is CodeModeAgentException a && a.Limit) return true;
+            if (cur is CodeModeHostException h && h.Limit) return true;
+        }
+        return false;
+    }
+
+    private static CodeModeAgentStartInput ParseAgentData(JsonElement data)
+    {
+        string? Str(string k) => data.ValueKind == JsonValueKind.Object &&
+                                 data.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var schema = data.ValueKind == JsonValueKind.Object &&
+                     data.TryGetProperty("schema", out var sc) && sc.ValueKind == JsonValueKind.Object ? sc.Clone() : (JsonElement?)null;
+        var wrapped = data.ValueKind == JsonValueKind.Object &&
+                      data.TryGetProperty("wrapped", out var wr) && wr.ValueKind == JsonValueKind.True;
+        var retries = data.ValueKind == JsonValueKind.Object &&
+                      data.TryGetProperty("retries", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var ri) ? ri : 0;
+        return new CodeModeAgentStartInput(Str("prompt") ?? "", Str("agent"), Str("model"), Str("label"),
+            schema, wrapped, retries);
+    }
+
+    private static async Task<object?> LlmToolAsync(
+        ICodeModeAgentsImplementation agents, JsonElement input, CancellationToken ct)
+    {
+        var p = CodeModeAgents.ParsePrompt(GetArg(input, "prompt"), "llm");
+        if (!p.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, p.Error!, "__llm");
+        var optsRaw = input.ValueKind == JsonValueKind.Object && input.TryGetProperty("options", out var o)
+            ? (object?)CodeModeData.Normalize(o, 32, out _)
+            : null;
+        var parsed = CodeModeAgents.ParseOptions(optsRaw, LlmOptionKeys, "llm");
+        if (!parsed.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, parsed.Error!, "__llm");
+        var output = CodeModeAgents.ParseOutput(OptObj(parsed.Options, "schema"), "llm");
+        if (!output.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, output.Error!, "__llm");
+        try
+        {
+            return await agents.LlmAsync(
+                p.Prompt!, CodeModeAgents.OptString(parsed.Options, "system"),
+                CodeModeAgents.OptString(parsed.Options, "model"),
+                CodeModeAgents.OptString(parsed.Options, "label"),
+                output.Output?.Json, output.Output?.Wrapped ?? false,
+                CodeModeAgents.OptRetries(parsed.Options), "", ct).ConfigureAwait(false);
+        }
+        catch (CodeModeAgentException ex)
+        {
+            throw new CodeModeHostException(CodeModeDiagnosticKind.ToolFailure, ex.Message, "__llm", ex.Limit);
+        }
+    }
+
+    private static CodeModeAgentStartInput ParseAgentInput(JsonElement input, string name)
+    {
+        var prompt = CodeModeAgents.ParsePrompt(GetArg(input, "prompt"), name);
+        if (!prompt.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, prompt.Error!, "__agent");
+        var optsRaw = input.ValueKind == JsonValueKind.Object && input.TryGetProperty("options", out var o)
+            ? (object?)CodeModeData.Normalize(o, 32, out _)
+            : null;
+        var opts = CodeModeAgents.ParseOptions(optsRaw, AgentOptionKeys, name);
+        if (!opts.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, opts.Error!, "__agent");
+        var output = CodeModeAgents.ParseOutput(OptObj(opts.Options, "schema"), name);
+        if (!output.Ok) throw new CodeModeHostException(CodeModeDiagnosticKind.InvalidToolInput, output.Error!, "__agent");
+        return new CodeModeAgentStartInput(
+            prompt.Prompt!,
+            CodeModeAgents.OptString(opts.Options, "agent"),
+            CodeModeAgents.OptString(opts.Options, "model"),
+            CodeModeAgents.OptString(opts.Options, "label"),
+            output.Output?.Json,
+            output.Output?.Wrapped ?? false,
+            CodeModeAgents.OptRetries(opts.Options));
+    }
+
+    private static object? GetArg(JsonElement input, string key) =>
+        input.ValueKind == JsonValueKind.Object && input.TryGetProperty(key, out var v)
+            ? CodeModeData.Normalize(v, 32, out _)
+            : null;
+
+    private static JsonElement? OptObj(IDictionary<string, object?>? opts, string key) =>
+        opts is not null && opts.TryGetValue(key, out var v) && v is not null
+            ? JsonSerializer.SerializeToElement(v)
+            : null;
 
     private static async Task CancelStartedDurable(
         IReadOnlyDictionary<string, JsonElement> started,
@@ -696,6 +1003,7 @@ public sealed class CodeModeRuntime
         var root = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var (path, spec) in _tools)
         {
+            if (path.StartsWith("__", StringComparison.Ordinal)) continue;
             var parts = path.Split('.', StringSplitOptions.RemoveEmptyEntries);
             var node = root;
             for (var i = 0; i < parts.Length - 1; i++)
@@ -794,6 +1102,19 @@ public sealed class CodeModeRuntime
             {
                 error = "结果包含不支持的函数值";
                 return null;
+            }
+            // Jint 把 CLR 集合（List / 数组）包装成 ObjectWrapper，IsArray() 为 false，按数组展开。
+            if (obj is Jint.Runtime.Interop.ObjectWrapper wrapper &&
+                wrapper.Target is System.Collections.IEnumerable seq && wrapper.Target is not string &&
+                wrapper.Target is not System.Collections.IDictionary)
+            {
+                var arr = new List<object?>();
+                foreach (var item in seq)
+                {
+                    arr.Add(ToData(JsValue.FromObject(wrapper.Engine, item), depth - 1, out var e));
+                    if (e is not null) { error = e; return null; }
+                }
+                return arr;
             }
             if (obj.IsArray())
             {

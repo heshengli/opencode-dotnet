@@ -38,9 +38,10 @@ public static class CodeModeToolBridge
         Func<string, CancellationToken, Task<object?>>? fetch = null,
         bool fullMode = false,
         string? buildFingerprint = null,
-        IEnumerable<string>? extensions = null) =>
+        IEnumerable<string>? extensions = null,
+        ICodeModeAgentsImplementation? agents = null) =>
         new(Specs(registry, context), limits, hooks, context.SessionId, fetch, fullMode,
-            buildFingerprint, extensions);
+            buildFingerprint, extensions, agents);
 
     /// <summary>为 system prompt 渲染 Code Mode 目录指令；若未注册 execute 工具则返回 null。</summary>
     public static string? RenderInstructions(
@@ -66,6 +67,7 @@ public sealed class CodeModeExecuteTool : IAgentTool
     private readonly CodeModeHooks _hooks;
     private readonly Func<string, CancellationToken, Task<object?>>? _fetch;
     private readonly bool _fullMode;
+    private readonly Func<ToolContext, ICodeModeAgentsImplementation?> _agentsFactory;
 
     public const string InputSchema = """
         {
@@ -83,8 +85,9 @@ public sealed class CodeModeExecuteTool : IAgentTool
         CodeModeLimits? limits = null,
         CodeModeHooks? hooks = null,
         Func<string, CancellationToken, Task<object?>>? fetch = null,
-        bool fullMode = false)
-        : this(() => registry, limits, hooks, fetch, fullMode) { }
+        bool fullMode = false,
+        Func<ToolContext, ICodeModeAgentsImplementation?>? agentsFactory = null)
+        : this(() => registry, limits, hooks, fetch, fullMode, agentsFactory) { }
 
     /// <summary>延迟获取注册表，便于 BuiltInTools.CreateAll() 自引用注册。</summary>
     public CodeModeExecuteTool(
@@ -92,13 +95,15 @@ public sealed class CodeModeExecuteTool : IAgentTool
         CodeModeLimits? limits = null,
         CodeModeHooks? hooks = null,
         Func<string, CancellationToken, Task<object?>>? fetch = null,
-        bool fullMode = false)
+        bool fullMode = false,
+        Func<ToolContext, ICodeModeAgentsImplementation?>? agentsFactory = null)
     {
         _registryFactory = registryFactory;
         _limits = limits ?? new CodeModeLimits();
         _hooks = hooks ?? new CodeModeHooks();
         _fetch = fetch;
         _fullMode = fullMode;
+        _agentsFactory = agentsFactory ?? CodeModeAgentsResolver.ForContext;
     }
 
     public string Name => "execute";
@@ -111,7 +116,8 @@ public sealed class CodeModeExecuteTool : IAgentTool
 
     /// <summary>模型可见的完整指令（含动态工具目录）；供 PromptBuilder 注入。</summary>
     public string RenderInstructions(ToolContext context) =>
-        CodeModeToolBridge.CreateRuntime(_registryFactory(), context, _limits, _hooks, _fetch, _fullMode).RenderInstructions();
+        CodeModeToolBridge.CreateRuntime(_registryFactory(), context, _limits, _hooks, _fetch, _fullMode,
+            agents: _agentsFactory(context)).RenderInstructions();
 
     public async Task<ToolResult> ExecuteAsync(JsonElement args, ToolContext context, CancellationToken cancellationToken)
     {
@@ -127,7 +133,8 @@ public sealed class CodeModeExecuteTool : IAgentTool
             return new ToolResult("execute 缺少必填参数 'code'", IsError: true);
 
         var limits = timeout is > 0 ? _limits with { TimeoutMs = timeout.Value } : _limits;
-        var runtime = CodeModeToolBridge.CreateRuntime(_registryFactory(), context, limits, _hooks, _fetch, _fullMode);
+        var runtime = CodeModeToolBridge.CreateRuntime(_registryFactory(), context, limits, _hooks, _fetch, _fullMode,
+            agents: _agentsFactory(context));
         var result = await runtime.ExecuteAsync(code, context.CallId, cancellationToken).ConfigureAwait(false);
         return new ToolResult(Format(result), IsError: !result.Ok);
     }
