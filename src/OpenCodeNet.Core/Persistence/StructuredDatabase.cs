@@ -5,7 +5,7 @@ namespace OpenCodeNet.Persistence;
 
 public sealed record WorkspaceRecord(string Id, string Provider, string? Binding, long CreatedAt, long LastUsedAt);
 public sealed record ProjectRecord(
-    string Id, string Worktree, string? Vcs, string? Name, string? IconUrl, string? IconColor,
+    string Id, string Worktree, string? Vcs, string? Name, string? IconUrl, string? IconUrlOverride, string? IconColor,
     long TimeCreated, long TimeUpdated, long? TimeInitialized, long TimeActive, long? TimeArchived,
     string Sandboxes, string? Commands);
 public sealed record SessionRecord(
@@ -42,10 +42,41 @@ public sealed class StructuredDatabase : IDisposable
         Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
     };
     private readonly SqliteConnection _conn;
+    private readonly string _workspaceRoot;
+    private SqliteTransaction? _tx;
 
-    private StructuredDatabase(SqliteConnection conn) => _conn = conn;
+    private StructuredDatabase(SqliteConnection conn, string workspaceRoot)
+    {
+        _conn = conn;
+        _workspaceRoot = workspaceRoot;
+    }
 
-    public static StructuredDatabase Open(string databasePath, IEnumerable<DatabaseMigration>? extra = null)
+    /// <summary>结构化数据库所属的工作区根目录。</summary>
+    public string WorkspaceRoot => _workspaceRoot;
+
+    /// <summary>在单个 SQLite 事务内执行动作；嵌套调用沿用外层事务。</summary>
+    public T InTransaction<T>(Func<T> action)
+    {
+        if (_tx is not null) return action();
+        using var tx = _conn.BeginTransaction();
+        _tx = tx;
+        try
+        {
+            var result = action();
+            tx.Commit();
+            _tx = null;
+            return result;
+        }
+        catch
+        {
+            tx.Rollback();
+            _tx = null;
+            throw;
+        }
+    }
+
+    public static StructuredDatabase Open(string databasePath, IEnumerable<DatabaseMigration>? extra = null,
+        string? workspaceRoot = null)
     {
         var status = DatabaseMigrationRunner.Apply(databasePath, extra);
         var conn = new SqliteConnection(DatabaseMigrationRunner.ConnectionString(databasePath));
@@ -56,7 +87,10 @@ public sealed class StructuredDatabase : IDisposable
             cmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;";
             cmd.ExecuteNonQuery();
         }
-        return new StructuredDatabase(conn);
+        var full = Path.GetFullPath(databasePath);
+        var root = workspaceRoot ?? Path.GetFullPath(
+            Path.GetDirectoryName(Path.GetDirectoryName(full)) ?? Path.GetDirectoryName(full) ?? ".");
+        return new StructuredDatabase(conn, root);
     }
 
     /// <summary>默认数据库路径（工作区下 .opencode-net/opencode.db）。</summary>
@@ -141,42 +175,85 @@ public sealed class StructuredDatabase : IDisposable
         ("$id", id));
 
     public void UpsertProject(string id, string worktree, string? name = null, string? vcs = null,
-        string? iconUrl = null, string? iconColor = null, string sandboxes = "[]", string? commands = null)
+        string? iconUrl = null, string? iconColor = null, string sandboxes = "[]", string? commands = null,
+        string? iconUrlOverride = null)
     {
         var now = Now();
         Run("""
-            INSERT INTO project (id, worktree, vcs, name, icon_url, icon_color, time_created, time_updated,
-                                 time_initialized, time_active, sandboxes, commands)
-            VALUES ($id, $worktree, $vcs, $name, $icon_url, $icon_color, $now, $now, $now, 0, $sandboxes, $commands)
+            INSERT INTO project (id, worktree, vcs, name, icon_url, icon_url_override, icon_color,
+                                 time_created, time_updated, time_initialized, time_active, sandboxes, commands)
+            VALUES ($id, $worktree, $vcs, $name, $icon_url, $icon_url_override, $icon_color,
+                    $now, $now, $now, 0, $sandboxes, $commands)
             ON CONFLICT(id) DO UPDATE SET
-              worktree=$worktree, vcs=$vcs, name=$name, icon_url=$icon_url, icon_color=$icon_color,
+              worktree=$worktree, vcs=$vcs, name=$name, icon_url=$icon_url,
+              icon_url_override=$icon_url_override, icon_color=$icon_color,
               time_updated=$now, sandboxes=$sandboxes, commands=$commands
             """,
             ("$id", id), ("$worktree", worktree), ("$vcs", (object?)vcs ?? DBNull.Value),
             ("$name", (object?)name ?? DBNull.Value), ("$icon_url", (object?)iconUrl ?? DBNull.Value),
+            ("$icon_url_override", (object?)iconUrlOverride ?? DBNull.Value),
             ("$icon_color", (object?)iconColor ?? DBNull.Value), ("$now", now),
             ("$sandboxes", sandboxes), ("$commands", (object?)commands ?? DBNull.Value));
     }
 
+    /// <summary>对齐上游 project/sql.ts upsertProject：仅插入新行，或在 VCS 类型变化时更新 vcs，不改其它字段。</summary>
+    public void UpsertProjectDiscovered(string id, string canonical, string? vcs)
+    {
+        var now = Now();
+        Run("""
+            INSERT INTO project (id, worktree, vcs, sandboxes, time_created, time_updated, time_initialized, time_active)
+            VALUES ($id, $canonical, $vcs, '[]', $now, $now, $now, $now)
+            ON CONFLICT(id) DO UPDATE SET vcs=$vcs
+              WHERE ($vcs IS NOT NULL AND (project.vcs IS NULL OR project.vcs != $vcs))
+                 OR ($vcs IS NULL AND project.vcs IS NOT NULL)
+            """, ("$id", id), ("$canonical", canonical), ("$now", now),
+            ("$vcs", (object?)vcs ?? DBNull.Value));
+    }
+
+    /// <summary>按完整 ProjectRecord 写入（供 ProjectService 保留时间戳/归档状态）。</summary>
+    public void UpsertProject(ProjectRecord p) => Run("""
+        INSERT INTO project (id, worktree, vcs, name, icon_url, icon_url_override, icon_color,
+                             time_created, time_updated, time_initialized, time_active, time_archived, sandboxes, commands)
+        VALUES ($id, $worktree, $vcs, $name, $icon_url, $icon_url_override, $icon_color,
+                $created, $updated, $initialized, $active, $archived, $sandboxes, $commands)
+        ON CONFLICT(id) DO UPDATE SET
+          worktree=$worktree, vcs=$vcs, name=$name, icon_url=$icon_url,
+          icon_url_override=$icon_url_override, icon_color=$icon_color,
+          time_updated=$updated, time_initialized=$initialized, time_active=$active,
+          time_archived=$archived, sandboxes=$sandboxes, commands=$commands
+        """,
+        ("$id", p.Id), ("$worktree", p.Worktree), ("$vcs", (object?)p.Vcs ?? DBNull.Value),
+        ("$name", (object?)p.Name ?? DBNull.Value), ("$icon_url", (object?)p.IconUrl ?? DBNull.Value),
+        ("$icon_url_override", (object?)p.IconUrlOverride ?? DBNull.Value),
+        ("$icon_color", (object?)p.IconColor ?? DBNull.Value),
+        ("$created", p.TimeCreated), ("$updated", p.TimeUpdated),
+        ("$initialized", (object?)p.TimeInitialized ?? DBNull.Value), ("$active", p.TimeActive),
+        ("$archived", (object?)p.TimeArchived ?? DBNull.Value),
+        ("$sandboxes", p.Sandboxes), ("$commands", (object?)p.Commands ?? DBNull.Value));
+
+    public void ArchiveProject(string id, long? archived) =>
+        Run("UPDATE project SET time_archived=$archived, time_updated=$now WHERE id=$id",
+            ("$archived", (object?)archived ?? DBNull.Value), ("$now", Now()), ("$id", id));
+
     public ProjectRecord? GetProject(string id) => QueryOne(
         """
-        SELECT id, worktree, vcs, name, icon_url, icon_color, time_created, time_updated,
+        SELECT id, worktree, vcs, name, icon_url, icon_url_override, icon_color, time_created, time_updated,
                time_initialized, time_active, time_archived, sandboxes, commands
         FROM project WHERE id=$id
         """, ReadProject, ("$id", id));
 
     public IReadOnlyList<ProjectRecord> ListProjects(int? take = null) =>
         QueryAll("""
-            SELECT id, worktree, vcs, name, icon_url, icon_color, time_created, time_updated,
+            SELECT id, worktree, vcs, name, icon_url, icon_url_override, icon_color, time_created, time_updated,
                    time_initialized, time_active, time_archived, sandboxes, commands
             FROM project ORDER BY time_active DESC, time_created DESC
             """ + (take is > 0 ? " LIMIT $take" : ""), ReadProject,
             take is > 0 ? [("$take", (object)take.Value)] : []);
 
     private static ProjectRecord ReadProject(SqliteDataReader r) => new(
-        r.GetString(0), r.GetString(1), N(r, 2), N(r, 3), N(r, 4), N(r, 5),
-        r.GetInt64(6), r.GetInt64(7), r.IsDBNull(8) ? null : r.GetInt64(8),
-        r.GetInt64(9), r.IsDBNull(10) ? null : r.GetInt64(10), r.GetString(11), N(r, 12));
+        r.GetString(0), r.GetString(1), N(r, 2), N(r, 3), N(r, 4), N(r, 5), N(r, 6),
+        r.GetInt64(7), r.GetInt64(8), r.IsDBNull(9) ? null : r.GetInt64(9),
+        r.GetInt64(10), r.IsDBNull(11) ? null : r.GetInt64(11), r.GetString(12), N(r, 13));
 
     public void AddProjectDirectory(string projectId, string directory, string? type = null, string? strategy = null) =>
         Run("""
@@ -187,6 +264,17 @@ public sealed class StructuredDatabase : IDisposable
 
     public IReadOnlyList<string> ListProjectDirectories(string projectId) => QueryAll(
         "SELECT directory FROM project_directory WHERE project_id=$pid ORDER BY directory", r => r.GetString(0),
+        ("$pid", projectId));
+
+    public void AddWorktree(string projectId, string directory, string? strategy = null) =>
+        Run("""
+            INSERT OR IGNORE INTO worktree (project_id, directory, strategy, time_created)
+            VALUES ($pid, $dir, $strategy, $now)
+            """, ("$pid", projectId), ("$dir", directory),
+            ("$strategy", (object?)strategy ?? DBNull.Value), ("$now", Now()));
+
+    public IReadOnlyList<string> ListWorktrees(string projectId) => QueryAll(
+        "SELECT directory FROM worktree WHERE project_id=$pid ORDER BY directory", r => r.GetString(0),
         ("$pid", projectId));
 
     // ---------- Session ----------
@@ -530,6 +618,7 @@ public sealed class StructuredDatabase : IDisposable
     public int Run(string sql, params (string Name, object Value)[] args)
     {
         using var cmd = _conn.CreateCommand();
+        cmd.Transaction = _tx;
         cmd.CommandText = sql;
         foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
         return cmd.ExecuteNonQuery();
@@ -538,6 +627,7 @@ public sealed class StructuredDatabase : IDisposable
     public T? Scalar<T>(string sql, params (string Name, object Value)[] args)
     {
         using var cmd = _conn.CreateCommand();
+        cmd.Transaction = _tx;
         cmd.CommandText = sql;
         foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
         var result = cmd.ExecuteScalar();
@@ -549,6 +639,7 @@ public sealed class StructuredDatabase : IDisposable
     public T? QueryOne<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)
     {
         using var cmd = _conn.CreateCommand();
+        cmd.Transaction = _tx;
         cmd.CommandText = sql;
         foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
         using var reader = cmd.ExecuteReader();
@@ -558,6 +649,7 @@ public sealed class StructuredDatabase : IDisposable
     public List<T> QueryAll<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object Value)[] args)
     {
         using var cmd = _conn.CreateCommand();
+        cmd.Transaction = _tx;
         cmd.CommandText = sql;
         foreach (var (name, value) in args) cmd.Parameters.AddWithValue(name, value);
         var list = new List<T>();

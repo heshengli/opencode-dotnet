@@ -50,7 +50,8 @@
 | OAuth / Credential / Identity | ✅ | 设备码登录 + 刷新 + 企业身份联合（OIDC PKCE/command，specs/v2/identities.md） |
 | Code Mode / psychoscript | ✅ | `Core/Codemode/*`（Jint 沙箱）+ `execute` 工具 + CLI/Server 端点 |
 | Code Mode 挂起/恢复与 durable/idempotent 工具 | ✅ | `CodeModeSuspension.cs`（Program/SuspendHandle/快照模型）+ `CodeModeRuntime.Program()/Resume()` 确定性重放 + `CodeModeToolDurability`（Plain/Idempotent/Durable 三阶段）+ `CodeModeSnapshotStore`（Deflate/SHA-256 内容寻址、Fork/revert）+ CLI `codemode suspend/resume/snapshots` + Server `/api/codemode/*` |
-| persistent-pty / push / space / project / vcs / instance | 🟡→⬜ | 部分有基础服务，其余未实现 |
+| Space / Project / VCS 管理面 | ✅ | `Core/Spaces/SpaceStore.cs`（revision/floor/epoch/墓碑、Write 事务、Delta/Snapshot page、BatchSize=500 同步、Attach/Subscribe/Unsubscribe 流订阅与 catch-up、Purge/ResetEpoch）+ `Core/Projects/ProjectService.cs`（git remote/cached/rootCommit/directoryID 身份解析、list/update/activate/sweep）+ `Core/Vcs/{VcsPatch,VcsService}.cs`（DiffPlex unified diff 与 countPatch/splitGitPatch/chunksByFile、info/base/branches/status/diff/initialize、10MB 补丁预算）；Server `/api/experimental/space/*` + `/api/project` + `/api/vcs/*` + `/api/event` stream；CLI `space/project/vcs` |
+| persistent-pty / push / instance | 🟡→⬜ | 部分有基础服务，其余未实现 |
 | GitHub Copilot / models-dev / variant / usage-limits | ✅ | `Core/Providers/GitHubCopilot.cs` + `CopilotModelCatalog.cs`（/models 路由/变体、Auto 与 /meta tiers、/auto 路由）+ `CopilotRequestPolicy.cs` + `VariantResolver.cs` + `ModelsDevCatalog.cs`（v2/v1 归一化）+ `UsageLimits.cs`（预算与 /zen/go）；CLI `copilot catalog/tiers/auto` / `models-dev` / `usage-limits` 与 Server 端点 |
 | ACP 权限 / elicitation 双向语义 | ✅ | `Core/Acp/AcpPermission.cs` + `AcpElicitation.cs` + `AcpDuplexPeer.cs`（session/request_permission、elicitation/create、表单 schema 与凭据保护） |
 | Media / media-model / generate | ✅ | `Core/Media/*`（`MediaModel`/`MediaMime`/`MediaPaths`、`OpenAiCompatibleMediaGenerator`、`MediaJobRegistry`）+ `Core/Tools/MediaGenerateTools.cs` + CLI `generate` / Server `/api/generate/*` / Client `GenerateApi` |
@@ -64,18 +65,19 @@
 | service / reload / upgrade / uninstall / pair / acp / machine / auth / mcp / plugin（含 add/remove/list/logout/check） | ✅ `Cli/Commands/ManagementCommands.cs` + `ExtendedCommands.cs` |
 | mini（极简交互界面） | ✅ `Cli/Commands/MiniCommand.cs`（TTY/参数校验、管道与 `--prompt` 合并、会话目标解析与历史回放、极简 REPL 与斜杠命令） |
 | generate（image/video/models/jobs） | ✅ `Cli/Commands/GenerateCommand.cs`（媒体生成与后台 Job 管理） |
+| job / space / project / vcs | ✅ `Cli/Commands/JobCommand.cs` + `SpaceProjectVcsCommand.cs`（后台作业、命名空间同步、项目身份与 VCS 管理面） |
 
 ## 4. Server / Client / Persistence
 
 | 能力 | 状态 |
 |---|---|
-| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree/codemode/generate 端点 | ✅ `Server/` |
+| HTTP Server + SSE + 会话运行/搜索/fork/revert/mcp/instructions/policy/automation/worktree/codemode/generate/job/space/project/vcs 端点 | ✅ `Server/` |
 | Client SDK | ✅ `Client/OpenCodeClient.cs` |
 | SQLite 事件溯源 / 归档 / 快照 / schema 生成 / 多语言契约 | ✅ `Persistence/` |
 | OpenAPI 完整端点 / ACP / WebSocket / 多进程恢复 | ✅ `Core/Acp/*` + `Server/WebSocketEventHub.cs` + `Persistence/` |
 
 ## 5. 已完成批次与下一批
 
-已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）、Code Mode agents / worker / llm 全局扩展（`agent()`/`agent.start()`/`llm()`、JSON Schema 校验、`structured_output`、limit 熔断）、Job / compaction_jobs 管理面（JobService 状态机与恢复、Recovery 判别联合、`<background-work>` 压缩 checkpoint、Server `/api/experimental/job`、CLI `job`）。
+已完成：剩余本地工具、会话 inbox / 执行 runner 对齐 v2 规格、Server 管理端点、CLI 管理命令、Code Mode / psychoscript 沙箱、Drizzle 结构化数据库迁移、ACP / WebSocket / 企业身份联合 / GitHub Copilot、运行时组件切换为 StructuredDatabase 后端、ACP 权限/elicitation 双向语义与 Copilot models-dev/variant/usage-limits 细项、Code Mode 持久化挂起/恢复与 durable/idempotent 工具阶段、媒体生成工具（image-generate / video-generate）与 `mini` 命令、剩余 parity 工具面（subagent 后台化、mcp-resource/events、cross-session、machine、opencode 管理面）、Code Mode agents / worker / llm 全局扩展（`agent()`/`agent.start()`/`llm()`、JSON Schema 校验、`structured_output`、limit 熔断）、Job / compaction_jobs 管理面（JobService 状态机与恢复、Recovery 判别联合、`<background-work>` 压缩 checkpoint、Server `/api/experimental/job`、CLI `job`）、Space / Project / VCS 管理面（SpaceStore 命名空间同步与流订阅、ProjectService 项目身份解析、VcsPatch/VcsService DiffPlex 补丁与 git 管理面、Server `/api/experimental/space/*` + `/api/project` + `/api/vcs/*`、CLI `space/project/vcs`）。
 
-剩余项（🟡/⬜）：`persistent-pty / push / space / project / vcs / instance`（多实例/管理面基础设施）、`Snapshot`（Git 内容寻址树快照）。
+剩余项（🟡/⬜）：`persistent-pty / push / instance`（多实例/管理面基础设施）、`Snapshot`（Git 内容寻址树快照）。

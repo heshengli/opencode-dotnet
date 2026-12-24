@@ -1,14 +1,18 @@
 using System.Text.Json;
+using System.Threading.Channels;
 using OpenCodeNet.Core.Agents;
 using OpenCodeNet.Core.Codemode;
 using OpenCodeNet.Core.Config;
 using OpenCodeNet.Core.Identity;
 using OpenCodeNet.Core.Jobs;
 using OpenCodeNet.Core.Media;
+using OpenCodeNet.Core.Projects;
 using OpenCodeNet.Core.Providers;
+using OpenCodeNet.Core.Spaces;
 using OpenCodeNet.Core.Tools;
 using OpenCodeNet.Core.Protocol;
 using OpenCodeNet.Core.Services;
+using OpenCodeNet.Core.Vcs;
 using OpenCodeNet.Persistence;
 using OpenCodeNet.Server;
 
@@ -39,6 +43,13 @@ public static class ServerApp
             return new JobService(sp.GetRequiredService<StructuredDatabase>(),
                 info => _ = bus.PublishAsync(EventEnvelope.Ephemeral("experimental.job.updated", new { info })));
         });
+        builder.Services.AddSingleton<SpaceStore>(sp =>
+            new SpaceStore(sp.GetRequiredService<StructuredDatabase>()));
+        builder.Services.AddSingleton(sp =>
+            new ProjectService(sp.GetRequiredService<StructuredDatabase>(),
+                sp.GetRequiredService<ServerWorkspace>().Root,
+                info => _ = sp.GetRequiredService<ServerEventBus>()
+                    .PublishAsync(EventEnvelope.Ephemeral("project.updated", info))));
         builder.Services.AddSingleton<CompactionJobRunner>();
         builder.Services.AddSingleton<MediaJobRegistry>();
         builder.Services.AddSingleton<ServerAgentRunner>();
@@ -378,6 +389,151 @@ public static class ServerApp
             return Results.NoContent();
         });
 
+        VcsService VcsFor(HttpContext ctx, ServerWorkspace w, ProjectService projects)
+        {
+            var dir = ctx.Request.Query["directory"].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(dir)) return new VcsService(w.Root);
+            var resolved = projects.Resolve(dir);
+            return new VcsService(resolved.Directory, resolved.Canonical, resolved.Vcs?.Type, resolved.Vcs?.Store);
+        }
+
+        // 实验性 Space 管理面（对齐 packages/protocol/src/groups/space.ts）
+        app.MapPost("/api/experimental/space/write", async (HttpContext ctx, SpaceStore spaces) =>
+        {
+            var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
+            var changes = new List<SpaceChange>();
+            if (body.TryGetProperty("changes", out var arr) && arr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in arr.EnumerateArray())
+                {
+                    var space = Str(item, "space") ?? "";
+                    var key = Str(item, "key") ?? "";
+                    string? value = item.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String
+                        ? v.GetString() : null;
+                    changes.Add(new SpaceChange(space, key, value));
+                }
+            }
+            try
+            {
+                var (_, heads) = spaces.Write(changes);
+                return Results.Json(new { spaces = heads.Select(h => new { space = h.Space, revision = h.Revision, cursor = h.Cursor }) });
+            }
+            catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+        });
+        app.MapPost("/api/experimental/space/sync", async (HttpContext ctx, SpaceStore spaces) =>
+        {
+            var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
+            var list = new List<(string Space, string? Cursor)>();
+            if (body.TryGetProperty("spaces", out var arr) && arr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in arr.EnumerateArray())
+                    list.Add((Str(item, "space") ?? "", Str(item, "cursor")));
+            }
+            try { return Results.Json(new { pages = spaces.Sync(list) }); }
+            catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+        });
+        app.MapPost("/api/experimental/space/subscribe", async (HttpContext ctx, SpaceStore spaces) =>
+        {
+            var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
+            var stream = Str(body, "stream") ?? "";
+            var list = new List<(string Space, string Cursor)>();
+            if (body.TryGetProperty("spaces", out var arr) && arr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in arr.EnumerateArray())
+                    list.Add((Str(item, "space") ?? "", Str(item, "cursor") ?? ""));
+            }
+            try
+            {
+                return spaces.Subscribe(stream, list)
+                    ? Results.NoContent()
+                    : Results.BadRequest(new { error = "No open event stream has this ID", kind = "stream_not_found" });
+            }
+            catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+        });
+        app.MapPost("/api/experimental/space/unsubscribe", async (HttpContext ctx, SpaceStore spaces) =>
+        {
+            var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
+            var stream = Str(body, "stream") ?? "";
+            var list = new List<string>();
+            if (body.TryGetProperty("spaces", out var arr) && arr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in arr.EnumerateArray())
+                    if (item.ValueKind == JsonValueKind.String) list.Add(item.GetString()!);
+            }
+            try
+            {
+                return spaces.Unsubscribe(stream, list)
+                    ? Results.NoContent()
+                    : Results.BadRequest(new { error = "No open event stream has this ID", kind = "stream_not_found" });
+            }
+            catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+        });
+        app.MapPost("/api/experimental/space/reset", (SpaceStore spaces) =>
+        {
+            spaces.ResetEpoch();
+            return Results.NoContent();
+        });
+
+        // 项目管理面（对齐 packages/protocol/src/groups/project.ts）
+        app.MapGet("/api/project", (HttpContext ctx, ProjectService projects) =>
+        {
+            var archived = ctx.Request.Query["archived"].FirstOrDefault() == "true";
+            return Results.Json(projects.List(archived));
+        });
+        app.MapPatch("/api/project/{projectID}", async (string projectID, HttpContext ctx, ProjectService projects) =>
+        {
+            var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
+            ProjectIcon? icon = null;
+            if (body.TryGetProperty("icon", out var ic) && ic.ValueKind == JsonValueKind.Object)
+                icon = new ProjectIcon(Str(ic, "url"), Str(ic, "override"), Str(ic, "color"));
+            var info = projects.Update(new ProjectUpdateInput(projectID, Str(body, "canonical"), Str(body, "name"),
+                icon, Str(body, "startCommand")));
+            return info is null ? Results.NotFound(new { error = "Project not found" }) : Results.Json(info);
+        });
+        app.MapPost("/api/project/resolve", async (HttpContext ctx, ProjectService projects) =>
+        {
+            var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
+            var dir = Str(body, "directory") ?? ctx.Request.Query["directory"].FirstOrDefault() ?? "";
+            if (string.IsNullOrWhiteSpace(dir)) return Results.BadRequest(new { error = "directory is required" });
+            var persist = !body.TryGetProperty("persist", out var p) || p.ValueKind != JsonValueKind.False;
+            var local = !body.TryGetProperty("local", out var l) || l.ValueKind != JsonValueKind.False;
+            return Results.Json(projects.Resolve(dir, persist, local));
+        });
+
+        // VCS 管理面（对齐 packages/protocol/src/groups/vcs.ts）
+        app.MapGet("/api/vcs", (HttpContext ctx, ServerWorkspace w, ProjectService projects) =>
+            Results.Json(VcsFor(ctx, w, projects).Info()));
+        app.MapGet("/api/vcs/base", (HttpContext ctx, ServerWorkspace w, ProjectService projects) =>
+            Results.Json(VcsFor(ctx, w, projects).Base()));
+        app.MapGet("/api/vcs/status", (HttpContext ctx, ServerWorkspace w, ProjectService projects) =>
+            Results.Json(VcsFor(ctx, w, projects).Status()));
+        app.MapGet("/api/vcs/branch", (HttpContext ctx, ServerWorkspace w, ProjectService projects) =>
+        {
+            var q = ctx.Request.Query;
+            var limit = int.TryParse(q["limit"].FirstOrDefault(), out var l) ? l : 50;
+            return Results.Json(VcsFor(ctx, w, projects).Branches(q["search"].FirstOrDefault(), limit));
+        });
+        app.MapGet("/api/vcs/diff", (HttpContext ctx, ServerWorkspace w, ProjectService projects) =>
+        {
+            var q = ctx.Request.Query;
+            var mode = q["mode"].FirstOrDefault() ?? "working";
+            var context = int.TryParse(q["context"].FirstOrDefault(), out var c) ? c : (int?)null;
+            var options = new VcsDiffOptions(context, q["base"].FirstOrDefault(), q["untracked"].FirstOrDefault());
+            return Results.Json(VcsFor(ctx, w, projects).Diff(mode, options));
+        });
+        app.MapPost("/api/vcs/init", (HttpContext ctx, ServerWorkspace w, ProjectService projects) =>
+        {
+            try
+            {
+                VcsFor(ctx, w, projects).Initialize(ctx.Request.Query["provider"].FirstOrDefault() ?? "git");
+                return Results.NoContent();
+            }
+            catch (VcsInitializeException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message, kind = ex.Kind });
+            }
+        });
+
         // 企业身份联合（对齐 specs/v2/identities.md）
         app.MapGet("/api/identity", (ServerWorkspace w) =>
         {
@@ -471,16 +627,19 @@ public static class ServerApp
             }
         });
 
-        app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, CancellationToken cancellationToken) =>
+        app.MapGet("/api/event", async (HttpContext ctx, ServerEventBus bus, SpaceStore spaces, CancellationToken cancellationToken) =>
         {
             ctx.Response.Headers.ContentType = "text/event-stream";
             ctx.Response.Headers.CacheControl = "no-cache";
             ctx.Response.Headers.Connection = "keep-alive";
 
-            await ctx.Response.WriteAsync(
-                ServerEventBus.ToSse(EventEnvelope.Ephemeral(EventCatalog.ServerConnected, new { version = "1.1" })),
-                cancellationToken);
-            await ctx.Response.Body.FlushAsync(cancellationToken);
+            var stream = ctx.Request.Query["stream"].FirstOrDefault() ?? Guid.NewGuid().ToString("N");
+            var channel = Channel.CreateUnbounded<EventEnvelope>();
+            void SendSpace(SpaceEvent ev) => channel.Writer.TryWrite(EventEnvelope.Ephemeral(ev.Type, new
+            {
+                space = ev.Space, key = ev.Key, value = ev.Value, revision = ev.Revision,
+            }));
+            spaces.Attach(stream, SendSpace);
 
             var types = ctx.Request.Query["types"]
                 .SelectMany(v => (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -488,11 +647,35 @@ public static class ServerApp
                 .Where(v => v.Length > 0)
                 .ToList();
 
-            await foreach (var ev in bus.SubscribeAsync(types, cancellationToken))
+            var pump = Task.Run(async () =>
             {
-                await ctx.Response.WriteAsync(ServerEventBus.ToSse(ev), cancellationToken);
+                try
+                {
+                    await foreach (var ev in bus.SubscribeAsync(types, cancellationToken))
+                    {
+                        // experimental.space.* 由 SpaceStore 的订阅流精确投递，避免重复。
+                        if (ev.Type.StartsWith("experimental.space.", StringComparison.Ordinal)) continue;
+                        channel.Writer.TryWrite(ev);
+                    }
+                }
+                catch (OperationCanceledException) { }
+                finally { channel.Writer.TryComplete(); }
+            }, cancellationToken);
+
+            try
+            {
+                await ctx.Response.WriteAsync(
+                    ServerEventBus.ToSse(EventEnvelope.Ephemeral(EventCatalog.ServerConnected, new { version = "1.1", stream })),
+                    cancellationToken);
                 await ctx.Response.Body.FlushAsync(cancellationToken);
+
+                await foreach (var ev in channel.Reader.ReadAllAsync(cancellationToken))
+                {
+                    await ctx.Response.WriteAsync(ServerEventBus.ToSse(ev), cancellationToken);
+                    await ctx.Response.Body.FlushAsync(cancellationToken);
+                }
             }
+            finally { spaces.Detach(stream); }
         });
 
         app.Logger.LogInformation("OpenCodeNet.Server workspace: {Workspace}", ws);
