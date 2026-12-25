@@ -22,7 +22,14 @@ public static class ServerApp
 {
     public static async Task RunAsync(string[] args, string? workspace = null, string? url = null)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var app = BuildApp(args, workspace, url);
+        await app.RunAsync();
+    }
+
+    /// <summary>构建完整端点应用（供进程内托管与端到端测试复用）。</summary>
+    public static WebApplication BuildApp(string[]? args = null, string? workspace = null, string? url = null)
+    {
+        var builder = WebApplication.CreateBuilder(args ?? []);
         var ws = workspace ?? Environment.GetEnvironmentVariable("OPENCODE_NET_WORKSPACE");
         if (string.IsNullOrWhiteSpace(ws)) ws = Directory.GetCurrentDirectory();
         ws = Path.GetFullPath(ws);
@@ -679,7 +686,7 @@ public static class ServerApp
         });
 
         app.Logger.LogInformation("OpenCodeNet.Server workspace: {Workspace}", ws);
-        await app.RunAsync();
+        return app;
     }
 
     private static AgentKind? ParseAgent(string? value) => value?.ToLowerInvariant() switch
