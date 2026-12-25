@@ -21,7 +21,7 @@
 | `server` | 73 文件 / 8,233 行 | 75 | `Server`（约 20 个端点组） | 🟡（配对/RPC/PTY socket/middleware/workerd 缺） |
 | `simulation` | 13 文件 / 2,241 行 | 9 | 无 | ⬜（完全未实现） |
 | `plugin` | 67 文件 / 4,213 行 | 1 | `OpenCodeNet.Plugin`（7 文件，独立项目） | 🟡（宿主/运行时/源指纹缓存/作用域/22 能力切面/消息投影/Promise 适配全量实现，66 项边界用例；Effect-TS 运行时与 TUI Solid 渲染层无对应） |
-| `plugin-browser` | 19 文件 / 6,508 行 | 11 | `OpenCodeNet.PluginBrowser`（17 文件，独立项目） | 🟡（44 RPC 操作、权限/出站/预览路径/工作区安全、线协议、隧道/代理/连接状态机、流多路复用纯算法、HTTP 目标解析、工具输入规范化与 browser skill 全量实现，177 项边界用例；WS/异步 I/O 宿主层未落地） |
+| `plugin-browser` | 19 文件 / 6,508 行 | 11 | `OpenCodeNet.PluginBrowser`（18 文件，独立项目） | 🟡（44 RPC 操作、权限/出站/预览路径/工作区安全、线协议、隧道/代理/连接状态机、流多路复用纯算法、HTTP 目标解析、真实 TCP 隧道池与 browser skill 全量实现，182 项边界用例；WS/异步 I/O 宿主层未落地） |
 | `client` | — | 28 | `Client` | 本清单按要求排除 |
 
 > 汇总：上游 10 个非客户端包共 **1,176 个源码文件 / 189,470 行**；`codemode` / `util` / `protocol` 3 个包已 🟢 全量实现，`plugin` / `plugin-browser` 已按独立项目落地核心契约与安全/状态机（🟡），仅 `simulation` 完全未实现，其余 4 个为不同程度的部分实现。
@@ -94,7 +94,7 @@
 
 ### 2.5 `@opencode/plugin-browser`（19 文件 / 6,508 行）
 
-**核心契约、安全策略、状态机与流多路复用纯算法已按独立项目 `OpenCodeNet.PluginBrowser` 落地**（17 个源文件、177 项边界用例）；浏览器 WS/异步 I/O 宿主层未落地：
+**核心契约、安全策略、状态机、流多路复用纯算法与真实 TCP 隧道池已按独立项目 `OpenCodeNet.PluginBrowser` 落地**（18 个源文件、182 项边界用例）；浏览器 WS/异步 I/O 宿主层未落地：
 
 | 模块 / 文件 | 行数 | 功能 | 状态 |
 |---|---|---|---|
@@ -105,7 +105,7 @@
 | `connection.ts` | 635 | `BrowserConnection` 连接与生命周期 | ⬜ |
 | `proxy.ts` / `proxy-machine.ts` | 533 / 55 | 浏览器代理与机器侧转发 | 🟡（`ProxyMachine` 读侧状态机 + `BrowserProxyHttp` hop-by-hop 头过滤 / URL 解析 / CONNECT 目标解析已实现；HTTP 连接池转发 I/O 未落地） |
 | `stream-mux.ts` / `stream-wire.ts` | 1,275 / 328 | 浏览器流多路复用与线协议 | 🟡（`StreamWire` 10 字节帧头 + 9 帧类型 + 7 重置码、`StreamMuxConfig` 配置夹取、`StreamFrameScheduler` 单写者优先级/严格 round-robin/背压调度、`StreamMuxAlgorithms` 分片/credit/心跳判定已实现；WS 多路复用 I/O 运行时未落地） |
-| `files.ts` / `skill.ts` / `tunnel.ts` / `tunnel-host.ts` / `tunnel-machine.ts` / `preview-path.ts` / `wildcard.ts` / `workspace.ts` / `index.ts` | 209 / 97 / 197 / 121 / 194 / 31 / 23 / 19 / 13 | 文件上传、browser skill、隧道主机/机器端、预览路径、工作区映射、`Plugin.define` 入口 | 🟡（`BrowserFiles` / `BrowserSkill` / `BrowserTunnelHost.GlobalLimits` / `TunnelMachine` / `PreviewPath` / `Wildcard` / `Workspace` 已实现；`tunnel.ts` TCP 连接运行时与 `index.ts` 入口未落地） |
+| `files.ts` / `skill.ts` / `tunnel.ts` / `tunnel-host.ts` / `tunnel-machine.ts` / `preview-path.ts` / `wildcard.ts` / `workspace.ts` / `index.ts` | 209 / 97 / 197 / 121 / 194 / 31 / 23 / 19 / 13 | 文件上传、browser skill、隧道主机/机器端、预览路径、工作区映射、`Plugin.define` 入口 | 🟡（`BrowserFiles` / `BrowserSkill` / `BrowserTunnelHost.GlobalLimits` / `TunnelMachine` / `BrowserTunnelPool`（真实 TCP 隧道池，接入 `EgressPolicy` 与 `NetworkStream` 半关闭）/ `PreviewPath` / `Wildcard` / `Workspace` 已实现；`index.ts` 入口未落地） |
 
 ---
 
