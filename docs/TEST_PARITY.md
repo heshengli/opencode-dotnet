@@ -2,7 +2,7 @@
 
 > 参考基线：`opencode-src` 分支 `dev`（`8d3fd1b49f`，package.json `2.6.7`）。
 > 口径：**`OpenCodeNet.*` 生产项目对应 `OpenCodeNet.*.Test` 测试项目**，逐上游测试文件对齐全部单元测试。
-> 编制日期：2026-12-24。当前基线：`v0.4.46`（7 个 `OpenCodeNet.*.Test` 项目 + `OpenCodeNet.Testing` 公共辅助，357 个 `[Fact]`+`[Theory]` 全部通过；T0 完成，T1 进行中）。
+> 编制日期：2026-12-24。当前基线：`v0.4.47`（7 个 `OpenCodeNet.*.Test` 项目 + `OpenCodeNet.Testing` 公共辅助，367 个 `[Fact]`+`[Theory]` 全部通过；T0、T1 完成，T2 待启动）。
 
 ---
 
@@ -228,7 +228,7 @@
 | 批次 | 目标测试项目 / 域 | 上游文件 | 依赖能力（ROADMAP） | 说明 |
 |---|---|---|---|---|
 | **T0** ✅ | 7 个 `OpenCodeNet.*.Test` 项目骨架 + 现有 281 用例归属迁移 | — | — | 已完成（v0.4.44）：拆分单一 `OpenCodeNet.Tests`，抽 `OpenCodeNet.Testing` 公共辅助，281 用例 100% 归位并通过（Core 133 / Cli 62 / Desktop 33 / Persistence 28 / Server 18 / AwaUI.AntDesign 6 / Client 0） |
-| **T1** 🔄 | `Core.Test` 已对齐/部分域补强：session / tools / codemode / config / permission / provider / vcs / space / project / job | ~210 | 底座（已有） | 进行中（累计 +76 用例：281→357）：v0.4.45 首子批 +43（`ConfigLoaderBoundaryTests` 9、`SearchAndPatchToolsBoundaryTests` 9、`SessionInboxBoundaryTests` 7、`PermissionRuleStoreBoundaryTests` 6、`SpaceStoreBoundaryTests` 12，修复 `SpaceStore.Subscribe` 可空 Cursor 与 `ParseCursor` null 保护）；v0.4.46 第二子批 +33（`ProviderPolicyBoundaryTests` 15、`SessionStoreBoundaryTests` 13、`SessionRunCoordinatorBoundaryTests` 5，修复 `ProviderPolicy.LoadFromJson` 非对象根容错） |
+| **T1** ✅ | `Core.Test` 已对齐/部分域补强：session / tools / codemode / config / permission / provider / vcs / space / project / job | ~210 | 底座（已有） | 已完成（三子批累计 +86 用例：281→367，覆盖九大已实现核心域边界）：v0.4.45 首子批 +43（`ConfigLoaderBoundaryTests` 9、`SearchAndPatchToolsBoundaryTests` 9、`SessionInboxBoundaryTests` 7、`PermissionRuleStoreBoundaryTests` 6、`SpaceStoreBoundaryTests` 12，修复 `SpaceStore.Subscribe` 可空 Cursor 与 `ParseCursor` null 保护）；v0.4.46 第二子批 +33（`ProviderPolicyBoundaryTests` 15、`SessionStoreBoundaryTests` 13、`SessionRunCoordinatorBoundaryTests` 5，修复 `ProviderPolicy.LoadFromJson` 非对象根容错）；v0.4.47 第三子批 +10（`OpenAiCompatibleModelBoundaryTests` 10，鉴权刷新/确定性错误码/重试/SSE 容错）。注：codemode/vcs/project/job 等已有专门测试文件覆盖 |
 | **T2** | `Persistence.Test` + `Server.Test` 已覆盖端点域 | ~110 | Phase A | schema/protocol 契约 + Server 端点面测试 |
 | **T3** | `Cli.Test` + `Desktop.Test` + `AwaUI.AntDesign.Test` | ~60 | Phase A | CLI 全命令 + 桌面自绘测试 |
 | **T4** | `Core.Test` 终端域：shell / shell-scan / pty / persistent-pty | ~36 | Phase B/C | Shell 解析扫描、PTY 与持久终端测试 |
