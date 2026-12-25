@@ -2,7 +2,7 @@
 
 > 参考基线：`opencode-src` 分支 `dev`（`8d3fd1b49f`，package.json `2.6.7`）。
 > 口径：**`OpenCodeNet.*` 生产项目对应 `OpenCodeNet.*.Test` 测试项目**，逐上游测试文件对齐全部单元测试。
-> 编制日期：2026-12-24。当前基线：`v0.4.49`（7 个 `OpenCodeNet.*.Test` 项目 + `OpenCodeNet.Testing` 公共辅助，437 个 xUnit 用例全部通过；T0、T1、T2、T3 完成，T4 待启动）。
+> 编制日期：2026-12-24。当前基线：`v0.4.50`（7 个 `OpenCodeNet.*.Test` 项目 + `OpenCodeNet.Testing` 公共辅助，514 个 xUnit 用例全部通过；T0、T1、T2、T3、T4 完成）。
 
 ---
 
@@ -125,9 +125,9 @@
 
 | 域 | 文件/用例 | 本地对应 | 状态 | 上游文件清单 |
 |---|---|---|---|---|
-| shell-scan | 14 / 83 | 无 | ⬜ | `shell-scan/adversarial arithmetic bash-safety bash-syntax closure compound-parity generated oracle parity-regressions powershell-runtime powershell-safety powershell-syntax redirect scan` |
-| shell | 12 / 39 | 无（`BashTool` 无专门测试） | ⬜ | `shell shell-cleanup shell-daemon shell-lifetime shell-parse shell-parse-compatibility shell-parse-parity shell-parse-syntax shell-remote shell-restart shell-result shell-retention` |
-| pty | 5 / 5 | 无 | ⬜ | `pty/info-schema pty/protocol pty/pty-session pty/pty-windows pty/ticket` |
+| shell-scan | 14 / 83 | `Core/Shell/ShellScan.cs` + `ShellScanTests` 51 | 🟡 | `shell-scan/adversarial arithmetic bash-safety bash-syntax closure compound-parity generated oracle parity-regressions powershell-runtime powershell-safety powershell-syntax redirect scan` |
+| shell | 12 / 39 | `Core/Shell/ShellParse.cs` + `ShellParseTests` 13、`BashToolBoundaryTests` 10 | 🟡 | `shell shell-cleanup shell-daemon shell-lifetime shell-parse shell-parse-compatibility shell-parse-parity shell-parse-syntax shell-remote shell-restart shell-result shell-retention` |
+| pty | 5 / 5 | `Core/Shell/PtyProtocol.cs` + `PtyProtocolTests` 3 | 🟡 | `pty/info-schema pty/protocol pty/pty-session pty/pty-windows pty/ticket` |
 | persistent-pty | 2 / 0 | 无 | ⬜ | `persistent-pty-daemon persistent-pty-session` |
 | push | 3 / 0 | 无 | ⬜ | `push-list push-sender push-watcher` |
 | media | 6 / 19 | `MediaAndMiniTests` | 🟡 | `image-photon image-resizer media-limit mime pdf video-generation` |
@@ -231,7 +231,7 @@
 | **T1** ✅ | `Core.Test` 已对齐/部分域补强：session / tools / codemode / config / permission / provider / vcs / space / project / job | ~210 | 底座（已有） | 已完成（三子批累计 +86 用例：281→367，覆盖九大已实现核心域边界）：v0.4.45 首子批 +43（`ConfigLoaderBoundaryTests` 9、`SearchAndPatchToolsBoundaryTests` 9、`SessionInboxBoundaryTests` 7、`PermissionRuleStoreBoundaryTests` 6、`SpaceStoreBoundaryTests` 12，修复 `SpaceStore.Subscribe` 可空 Cursor 与 `ParseCursor` null 保护）；v0.4.46 第二子批 +33（`ProviderPolicyBoundaryTests` 15、`SessionStoreBoundaryTests` 13、`SessionRunCoordinatorBoundaryTests` 5，修复 `ProviderPolicy.LoadFromJson` 非对象根容错）；v0.4.47 第三子批 +10（`OpenAiCompatibleModelBoundaryTests` 10，鉴权刷新/确定性错误码/重试/SSE 容错）。注：codemode/vcs/project/job 等已有专门测试文件覆盖 |
 | **T2** ✅ | `Persistence.Test` + `Server.Test` 已覆盖端点域 | ~110 | Phase A | 已完成（v0.4.48，+16 用例：367→383）：`ServerApp.BuildApp` 工厂 + `ServerHttpEndpointsTests` 9（真实 Kestrel 端点面与 SSE 精确投递）、`StructuredDatabaseBoundaryTests` 7（事务/CRUD/序列/Job/指令/级联） |
 | **T3** ✅ | `Cli.Test` + `Desktop.Test` + `AwaUI.AntDesign.Test` | ~60 | Phase A | 已完成（v0.4.49，+54 用例：383→437）：`Cli.Test` +36（Extended/Management/Enterprise·CodeMode/Generate 全命令边界，修复 `GenerateCommand` 未知 job `--wait` 未捕获异常）、`Desktop.Test` +13（主题色板/供应商目录/自绘菜单/窗体命中测试/UiText 中英键集/设置与版本单一来源）、`AwaUI.AntDesign.Test` +5（主题辅助/X 内容块/CSS 契约） |
-| **T4** | `Core.Test` 终端域：shell / shell-scan / pty / persistent-pty | ~36 | Phase B/C | Shell 解析扫描、PTY 与持久终端测试 |
+| **T4** ✅ | `Core.Test` 终端域：shell / shell-scan / pty / persistent-pty | ~36 | Phase B/C | 已完成（v0.4.50，+77 用例：437→514）：新增 `Core/Shell/ShellScan.cs`（可移植 shell 静态扫描，fail-closed 权限安全）、`ShellParse.cs`（权限前缀与静态 cd 目录提取）、`PtyProtocol.cs`（PTY websocket 纯线协议，0x00 游标帧/有界重放/非法 UTF-8 丢弃）；新增 `ShellScanTests` 51、`ShellParseTests` 13、`BashToolBoundaryTests` 10（参数校验/退出码 stderr/超时/取消/工作目录/输出截断）、`PtyProtocolTests` 3。pty 宿主（ConPTY/openpty）与 persistent-pty 属 Phase C 未实现能力，仅覆盖纯协议契约 |
 | **T5** | `Core.Test` + `Server.Test` 管理面与通知域：location / machine / form / command / reference / flag / push / integration / voice / reference | ~70 | Phase B/C/E/G | 多 Location、Push、集成等新增能力测试 |
 | **T6** | `Core.Test` Snapshot / 存储增强域：database / snapshot / storage / state / repository / shared / effect / simulation | ~55 | Phase D | 影子 Git 仓库与持久化增强测试 |
 | **T7** | `Client.Test` 全量 + `Core.Test` 剩余边缘域（util / npm / v1 / plugin 生态 / provider-plugins / 辅助） | ~120 | 全部 | 收官，清零 ⬜/🟡 |
