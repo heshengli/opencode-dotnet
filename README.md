@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.48`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.49`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -305,15 +305,15 @@ opencode-dotnet/
 ├─ schemas/generated/             # 多语言生成结果（events.ts / events.py / C# contract）
 ├─ schemas/fixtures/              # 跨语言 validator 一致性测试夹具
 ├─ docs/SCHEMA_GOVERNANCE.md      # 跨语言 schema 治理规范
-├─ tests/                         # 7 个 OpenCodeNet.*.Test 项目 + OpenCodeNet.Testing 公共辅助，共 383 个 xUnit 测试；全量对齐清单见 docs/TEST_PARITY.md
+├─ tests/                         # 7 个 OpenCodeNet.*.Test 项目 + OpenCodeNet.Testing 公共辅助，共 437 个 xUnit 测试；全量对齐清单见 docs/TEST_PARITY.md
 │   ├─ OpenCodeNet.Testing/       # 公共测试辅助（TempDir）
 │   ├─ OpenCodeNet.Core.Test/     # 219：工具/权限/循环/会话/v2 inbox/Code Mode/配置/Provider/身份/MCP/媒体/Job/Space·Project·VCS + T1 边界补强（Config/搜索补丁/inbox/权限规则/SpaceStore/ProviderPolicy/SessionStore/SessionRunCoordinator/Provider 模型鉴权重试）
 │   ├─ OpenCodeNet.Server.Test/   # 27：ACP/WebSocket/双向权限表单/StructuredRuntimeBackends + T2 真实 Kestrel 端点面/SSE 流
-│   ├─ OpenCodeNet.Cli.Test/      # 62：CLI 管理命令/媒体与 mini/Job/Space·Project·VCS 命令
+│   ├─ OpenCodeNet.Cli.Test/      # 98：CLI 管理命令/媒体与 mini/Job/Space·Project·VCS 命令 + T3 Extended/Management/Enterprise·CodeMode/Generate 全命令边界
 │   ├─ OpenCodeNet.Client.Test/   # 0：SDK 测试骨架（T7 补齐上游 28 文件）
 │   ├─ OpenCodeNet.Persistence.Test/ # 36：SQLite/归档/压缩/schema/压力/兼容性/validator 一致性 + T2 StructuredDatabase 事务/CRUD/序列边界
-│   ├─ OpenCodeNet.Desktop.Test/  # 33：账号/偏好/Markdown/目录/斜杠命令
-│   └─ OpenCodeNet.AwaUI.AntDesign.Test/ # 6：自绘组件库
+│   ├─ OpenCodeNet.Desktop.Test/  # 46：账号/偏好/Markdown/目录/斜杠命令 + T3 主题/供应商/菜单/命中测试/国际化/设置版本边界
+│   └─ OpenCodeNet.AwaUI.AntDesign.Test/ # 11：自绘组件库 + T3 主题辅助/Ant Design X 内容块/CSS 契约
 ├─ scripts/fake-openai-server.py  # 离线演示用假模型服务（支持非流式 + SSE 流式）
 └─ demo-workspace/                # 演示工作区（hello.txt / AGENTS.md / 配置）
 ```

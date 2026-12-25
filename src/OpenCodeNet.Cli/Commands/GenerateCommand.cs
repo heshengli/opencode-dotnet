@@ -61,6 +61,11 @@ public static class GenerateCommand
                 }
                 if (options.TryGetValue("wait", out var waitId))
                 {
+                    if (jobs.Get(waitId) is null)
+                    {
+                        stderr.WriteLine($"未知媒体任务: {waitId}");
+                        return 1;
+                    }
                     var rec = await jobs.WaitAsync(waitId, ct);
                     stdout.WriteLine(JsonSerializer.Serialize(rec, JsonOpts));
                     return rec.State == "completed" ? 0 : 1;
