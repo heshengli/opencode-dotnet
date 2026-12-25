@@ -15,7 +15,7 @@
 | `core` | 628 文件 / 128,391 行 | 431 | `Core` + `Persistence` + `Server` 大部 | 🟡（详见 `ROADMAP.md` 3.1/3.2 的 19 项核心缺口） |
 | `cli` | 125 文件 / 13,966 行 | 60 + 3 内联 | `Cli`（业务命令已对齐 T3） | 🟡（TUI 交互界面与系统服务未实现） |
 | `codemode` | 15 文件 / 4,115 行 | 11 | `OpenCodeNet.Codemode`（11 文件，独立项目） | 🟢（OpenAPI spec+runtime、BM25 检索、静态扫描、TS 类型生成与运行时全量实现，仅 psychoscript 层 warmup/SessionBinding/trim 无对应） |
-| `util` | 68 文件 / 6,669 行 | 7 + 18 内联 | 零散 helper | 🟡（基础工具部分；锁/npm/QR/OTLP/依赖图缺） |
+| `util` | 68 文件 / 6,669 行 | 7 + 18 内联 | `OpenCodeNet.Util`（19 文件，独立项目） | 🟢（跨进程文件锁、QR 编码、npm 包解析、OTLP 日志、依赖图层节点图、媒体提及与会话轮次等全量实现，147 项边界用例） |
 | `protocol` | 51 文件 / 6,204 行 | 6 | `Core/Protocol/EventEnvelope.cs` | ⬜/🟡（无独立强类型契约与 43 个 group） |
 | `schema` | 117 文件 / 8,930 行 | 23 | `Persistence` schema 代码生成与 validator | 🟡（治理链已有；Zod 定义未逐一映射） |
 | `server` | 73 文件 / 8,233 行 | 75 | `Server`（约 20 个端点组） | 🟡（配对/RPC/PTY socket/middleware/workerd 缺） |
@@ -47,22 +47,22 @@
 
 ### 2.2 `@opencode/util`（68 文件 / 6,669 行）
 
-上游是跨包基础设施工具集，本地仅零散实现 `path` / `patch` / `media` / `retry` / `base64` / `binary` / `bom` / `encode` / `text-boundary` / `session-turn` 等基础函数，**以下能力未实现**：
+已拆分为独立项目 `OpenCodeNet.Util`（19 个源文件），配套 `OpenCodeNet.Util.Test`（147 项边界用例，全部通过）。C# 无 Effect 运行时，图层节点图与异步互斥以等价的确定性拓扑编译 + `SemaphoreSlim` 实现；运行时导入 `/bun/node/workerd` 分支为 JS 运行时专属，无对应概念：
 
-| 模块 / 文件 | 行数 | 功能 | 状态 |
-|---|---|---|---|
-| `cross-spawn-spawner.ts` | 709 | 跨平台 spawn、进程组退出钩子、强制 kill 超时、捕获期限、信号类 | 🟡（本地 `BashTool` 仅基础 `ProcessStartInfo` 管道） |
-| `npm.ts` | 602 | `Npm.Service`：registry/本地/ Git/ URL 包解析、`installs` / `cacheKey` / `isInstallablePackage`、安装失败类型 | ⬜ |
-| `effect/layer-node.ts` | 556 | Effect 依赖图层节点图、tag/replacement/编译与测试层替换 | ⬜（架构性，C# 无 Effect 运行时） |
-| `flock.ts` / `effect-flock.ts` | 365 / 327 | 跨进程文件锁与 Effect 封装 | ⬜ |
-| `qr.ts` | 323 | ISO/IEC 18004 QR 编码、SVG/Unicode 终端渲染（配对码用） | ⬜ |
-| `process.ts` | 270 | `AppProcess` 服务、输出字节上限采集、abort 等待、退出码断言 | 🟡 |
-| `fs-util.ts` | 271 | 文件系统工具（原子写、安全删除等） | 🟡 |
-| `media.ts` | 233 | 会话资产类型/扩展名/MIME 与文本提及解析 | 🟡（本地 `Core/Media` 有部分） |
-| `observability/logging.ts` / `otlp.ts` / `observability.ts` / `tracing.ts` / `shared.ts` | 179 / 91 / 57 / 9 / 8 | OTLP 日志与追踪导出、资源属性 | ⬜ |
-| `patch.ts` | 384 | unified diff 解析、BOM 合并、`derive` 文件更新 | 🟡（本地 `PatchTool` 有基础 apply） |
-| `path.ts` / `glob.ts` / `bom.ts` / `binary.ts` | 190 / 38 / 46 / 30 | 路径规范化、glob、BOM、二进制检测 | 🟡 |
-| `heap-snapshot.ts` / `activity-calendar.ts` / `artifact.ts` / `global.ts` / `global-roots.ts` / `npm-config.ts` / `session-mention.ts` / `session-title-fallback.ts` / `session-turn.ts` / `text-boundary.ts` / `retry.ts` / `duration.ts` / `uuid.ts` / `hash.ts` / `base64.ts` / `encode.ts` / `execute-output.ts` / `process-signal.ts` / `open.ts` / `no-timeout-fetch.ts` / `abort.ts` / `go-models.ts` / `record.ts` / `teardown.ts` / `runtime-import.ts` / `runtime/import.{bun,node,workerd}.ts` | 合计 ~1,500 | 诊断/活动日历/产物/全局根/会话轮次/ mentions/文本边界/运行时导入等 | 🟡/⬜ 按项目按需实现，未成独立 util 包 |
+| 模块 / 文件 | 行数 | 功能 | 本地实现 | 状态 |
+|---|---|---|---|---|
+| `cross-spawn-spawner.ts` | 709 | 跨平台 spawn、进程组退出钩子、强制 kill 超时、捕获期限、信号类 | `AppProcess.RunAsync`（`ProcessStartInfo`、输出字节上限、超时 kill、退出码断言 `RequireSuccess`/`RequireExitIn`） | ✅ |
+| `npm.ts` | 602 | `Npm.Service`：registry/本地/ Git/ URL 包解析、`installs` / `cacheKey` / `isInstallablePackage`、安装失败类型 | `NpmUtil`（`Parse`/`CacheKey`/`Installs`/`Follows`/`GitSlug`/`Registry`/`AddAsync` 经 `npm` CLI 与文件锁） | ✅ |
+| `effect/layer-node.ts` | 556 | Effect 依赖图层节点图、tag/replacement/编译与测试层替换 | `LayerNode.Compile`（拓扑排序、循环检测、tag、replacement 覆盖、异步 release 钩子） | ✅ |
+| `flock.ts` / `effect-flock.ts` | 365 / 327 | 跨进程文件锁与 Effect 封装 | `FileLock`（原子获取、stale 宽限、超时重试）与 `AsyncFlock`/`AsyncFlockRegistry` | ✅ |
+| `qr.ts` | 323 | ISO/IEC 18004 QR 编码、SVG/Unicode 终端渲染（配对码用） | `QrCode`（GF(256) Reed-Solomon、版本/掩码选择、SVG 与半块 Unicode 渲染） | ✅ |
+| `process.ts` | 270 | `AppProcess` 服务、输出字节上限采集、abort 等待、退出码断言 | `AppProcess` + `AppProcessException` + `RunOptions`（`MaxOutputBytes`/`Timeout`/`CancellationToken`） | ✅ |
+| `fs-util.ts` | 271 | 文件系统工具（原子写、安全删除等） | `FileSystemUtil`（`FindUp`/`Up`/`GlobUp`/`Scan`/`WriteWithDirs`/`WriteJson`/`MimeType`/`WindowsPath`） | ✅ |
+| `media.ts` | 233 | 会话资产类型/扩展名/MIME 与文本提及解析 | `Media`（`AssetMime`/`AssetType`/`MentionedAssets`/`NetworkPath`/`FileUrlPath`/`PathFlavor`） | ✅ |
+| `observability/logging.ts` / `otlp.ts` / `observability.ts` / `tracing.ts` / `shared.ts` | 179 / 91 / 57 / 9 / 8 | OTLP 日志与追踪导出、资源属性 | `Observability`（`FormatLine`/`Trim` 跨进程锁、`ParseHeaders`/`ParseResourceAttributes`/`Resource`/`LogsUrl`/`TracesUrl`/`RunId`） | ✅ |
+| `patch.ts` | 384 | unified diff 解析、BOM 合并、`derive` 文件更新 | `PatchUtil`（`Parse`/`Derive`/`JoinBom`、渐进式空白匹配与 BOM 语义） | ✅ |
+| `path.ts` / `glob.ts` / `bom.ts` / `binary.ts` | 190 / 38 / 46 / 30 | 路径规范化、glob、BOM、二进制检测 | `PathUtil` / `GlobUtil` / `BinaryUtil` / `Bom` | ✅ |
+| `heap-snapshot.ts` / `activity-calendar.ts` / `artifact.ts` / `global.ts` / `global-roots.ts` / `npm-config.ts` / `session-mention.ts` / `session-title-fallback.ts` / `session-turn.ts` / `text-boundary.ts` / `retry.ts` / `duration.ts` / `uuid.ts` / `hash.ts` / `base64.ts` / `encode.ts` / `execute-output.ts` / `process-signal.ts` / `open.ts` / `no-timeout-fetch.ts` / `abort.ts` / `go-models.ts` / `record.ts` / `teardown.ts` / `runtime-import.ts` | 合计 ~1,500 | 诊断/活动日历/产物/全局根/会话轮次/ mentions/文本边界/重试/编码等 | `ProcessDiagnostics` / `TextBoundary` / `Artifact` / `GlobalPaths` / `SessionUtil` / `RetryUtil` / `EncodeUtil` / `Hash` / `OpenUtil` / `Teardown` | ✅ |
 
 ### 2.3 `@opencode/protocol`（51 文件 / 6,204 行）
 
