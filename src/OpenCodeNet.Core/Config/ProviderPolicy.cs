@@ -31,7 +31,9 @@ public sealed class ProviderPolicy
         try
         {
             using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("experimental", out var exp) ||
+            if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                !doc.RootElement.TryGetProperty("experimental", out var exp) ||
+                exp.ValueKind != JsonValueKind.Object ||
                 !exp.TryGetProperty("policies", out var arr) || arr.ValueKind != JsonValueKind.Array)
                 return new ProviderPolicy([]);
             var validActions = new HashSet<string>(StringComparer.Ordinal)
@@ -51,7 +53,10 @@ public sealed class ProviderPolicy
             }
             return new ProviderPolicy(list);
         }
-        catch (JsonException) { return new ProviderPolicy([]); }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return new ProviderPolicy([]);
+        }
     }
 
     public PolicyDecision Evaluate(string action, string resource)
