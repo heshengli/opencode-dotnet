@@ -16,7 +16,7 @@
 | `cli` | 125 文件 / 13,966 行 | 60 + 3 内联 | `Cli`（业务命令已对齐 T3） | 🟡（TUI 交互界面与系统服务未实现） |
 | `codemode` | 15 文件 / 4,115 行 | 11 | `OpenCodeNet.Codemode`（11 文件，独立项目） | 🟢（OpenAPI spec+runtime、BM25 检索、静态扫描、TS 类型生成与运行时全量实现，仅 psychoscript 层 warmup/SessionBinding/trim 无对应） |
 | `util` | 68 文件 / 6,669 行 | 7 + 18 内联 | `OpenCodeNet.Util`（19 文件，独立项目） | 🟢（跨进程文件锁、QR 编码、npm 包解析、OTLP 日志、依赖图层节点图、媒体提及与会话轮次等全量实现，147 项边界用例） |
-| `protocol` | 51 文件 / 6,204 行 | 6 | `Core/Protocol/EventEnvelope.cs` | ⬜/🟡（无独立强类型契约与 43 个 group） |
+| `protocol` | 51 文件 / 6,204 行 | 6 | `OpenCodeNet.Protocol`（9 文件，独立项目） | 🟢（214 endpoints / 41 组契约目录、47 错误目录、中间件布局、OpenAPI 3.0 生成、Simulation 握手/RPC、OpenApi 稳定化脚本，70 项边界用例） |
 | `schema` | 117 文件 / 8,930 行 | 23 | `Persistence` schema 代码生成与 validator | 🟡（治理链已有；Zod 定义未逐一映射） |
 | `server` | 73 文件 / 8,233 行 | 75 | `Server`（约 20 个端点组） | 🟡（配对/RPC/PTY socket/middleware/workerd 缺） |
 | `simulation` | 13 文件 / 2,241 行 | 9 | 无 | ⬜（完全未实现） |
@@ -66,18 +66,17 @@
 
 ### 2.3 `@opencode/protocol`（51 文件 / 6,204 行）
 
-上游是**类型化 HTTP/RPC 协议契约层**，本地 `Core/Protocol` 仅有 `EventEnvelope.cs`，端点契约散落在 `Server` 中，缺少统一强类型定义与错误目录：
+上游是**类型化 HTTP/RPC 协议契约层**，本地已提炼为独立项目 `OpenCodeNet.Protocol`（9 文件），以静态契约目录 + OpenAPI 生成 + 仿真协议等价覆盖：
 
-| 模块 / 文件 | 行数 | 功能 | 状态 |
+| 模块 / 文件 | 行数 | 功能 | 本地对应 / 状态 |
 |---|---|---|---|
-| `groups/*`（43 个契约组） | ~3,900 | 每个组定义请求/响应 Schema 与端点路径，共 43 组： | 🟡/⬜ |
-| ├─ 已覆盖相关端点 | | `session`(1015)、`config`、`model`、`event`、`agent`、`permission`、`job`、`generate`、`mcp`、`worktree`、`vcs`、`project`、`space`、`usage`、`debug`、`models-dev`、`instructions`、`command`(部分) | 🟡 |
-| ├─ 部分覆盖 | | `provider`、`credential`、`message`、`fs`、`server`、`location`、`machine`、`plugin`、`skill`、`media`、`experimental/browser-tunnel` | 🟡 |
-| └─ 未实现 | | `integration`(230)、`form`、`reference`、`flag`、`push`(94)、`voice`(96)、`websearch`、`pty`(154)、`persistent-pty`(153)、`shell`(87)、`blob`(132)、`artifact`(103)、`automation`(101)、`migration`、`rpc`、`pairing`（见 server） | ⬜ |
-| `errors.ts` | 398 | ~22 个带标签领域错误（`LocationNotFoundError`、`SessionBusyError`、`ProviderNotFoundError`、`IntegrationAttemptNotFoundError`、`PluginNotFoundError` 等） | ⬜ |
-| `api.ts` / `client.ts` | 267 / 127 | `makeApi` / `makeDefaultApi` 类型化 API 与中间件放置 | ⬜（本地 `Client` 为简易 HTTP 调用） |
-| `simulation.ts` + `simulation/{image,terminal}.ts` | 669 / 51 / 71 | `JsonRpc` / `Handshake` / `Frontend` / `Backend` / `UiRpcs` / `BackendRpcs` 前后端仿真协议 | ⬜ |
-| `middleware/{authorization,schema-error}.ts` | 6 / 7 | 协议组级中间件 | ⬜ |
+| `groups/*`（43 个契约组） | ~3,900 | 全部 214 个 `HttpApiEndpoint`（method / path / operationId / group / summary / 声明错误） | `EndpointCatalog` + `EndpointCatalog.Data`（41 组、214 端点、路由匹配、`:param`/`*` 捕获、`experimental.` operationId） | ✅ |
+| `errors.ts` + 组本地错误 | 398 | 43 个带标签领域错误 + `VcsInitNotSupportedError` / `WorktreeError` / `InstructionEntryValueTooLargeError` + `SimulationRequestError` | `ProtocolError` / `ProtocolErrorCatalog`（47 条，HTTP 状态与字段、`ToJson`/`FromJson`/`Create`） | ✅ |
+| `api.ts` / `client.ts` | 267 / 127 | `makeApi` / `makeDefaultApi`、组名映射、`clientNamespace`、`deprecatedClientPaths`、omit 集、中间件放置与 OpenAPI 3.0 | `ProtocolApi` / `ProtocolGroup` / `GroupNames` / `ToOpenApiJson` | ✅ |
+| `simulation.ts` + `simulation/{image,terminal}.ts` | 669 / 51 / 71 | `JsonRpc` / `Handshake` / `Frontend` / `Backend` / `UiRpcs` / `BackendRpcs` 前后端仿真协议 | `Simulation`（JSON-RPC 2.0 编解码、握手三阶段校验、能力集、工具注册/语义快照校验） | ✅ |
+| `groups/event.ts` | — | `V2Event` / `EventSubscribeQuery` / `isOpenCodeEvent` / SSE | `EventProtocol` | ✅ |
+| `middleware/{authorization,schema-error}.ts` | 6 / 7 | 协议组级中间件 | `ProtocolMiddleware`（服务键与允许错误） | ✅ |
+| `script/openapi-parameters.ts` / `openapi-stabilize.ts` | 62 / 167 | 参数描述提升、匿名组件内容寻址稳定化 | `OpenApiScripts`（`LiftParameterDescriptions` / `StabilizeOpenApi`） | ✅ |
 
 ### 2.4 `@opencode/plugin`（67 文件 / 4,213 行）
 
