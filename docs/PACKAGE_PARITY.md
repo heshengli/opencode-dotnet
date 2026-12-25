@@ -20,11 +20,11 @@
 | `schema` | 117 文件 / 8,930 行 | 23 | `Persistence` schema 代码生成与 validator | 🟡（治理链已有；Zod 定义未逐一映射） |
 | `server` | 73 文件 / 8,233 行 | 75 | `Server`（约 20 个端点组） | 🟡（配对/RPC/PTY socket/middleware/workerd 缺） |
 | `simulation` | 13 文件 / 2,241 行 | 9 | 无 | ⬜（完全未实现） |
-| `plugin` | 67 文件 / 4,213 行 | 1 | 无 | ⬜（完全未实现） |
-| `plugin-browser` | 19 文件 / 6,508 行 | 11 | 无 | ⬜（完全未实现） |
+| `plugin` | 67 文件 / 4,213 行 | 1 | `OpenCodeNet.Plugin`（7 文件，独立项目） | 🟡（宿主/运行时/源指纹缓存/作用域/22 能力切面/消息投影/Promise 适配全量实现，66 项边界用例；Effect-TS 运行时与 TUI Solid 渲染层无对应） |
+| `plugin-browser` | 19 文件 / 6,508 行 | 11 | `OpenCodeNet.PluginBrowser`（13 文件，独立项目） | 🟡（44 RPC 操作、权限/出站/预览路径/工作区安全、线协议、隧道/代理状态机、工具输入规范化与 browser skill 全量实现，101 项边界用例；WS/异步 I/O 宿主层未落地） |
 | `client` | — | 28 | `Client` | 本清单按要求排除 |
 
-> 汇总：上游 10 个非客户端包共 **1,176 个源码文件 / 189,470 行**；完全未实现 3 个包（`plugin`、`plugin-browser`、`simulation`），其余 7 个为不同程度的部分实现。
+> 汇总：上游 10 个非客户端包共 **1,176 个源码文件 / 189,470 行**；`codemode` / `util` / `protocol` 3 个包已 🟢 全量实现，`plugin` / `plugin-browser` 已按独立项目落地核心契约与安全/状态机（🟡），仅 `simulation` 完全未实现，其余 4 个为不同程度的部分实现。
 
 ---
 
@@ -80,32 +80,32 @@
 
 ### 2.4 `@opencode/plugin`（67 文件 / 4,213 行）
 
-**完全未实现**（本地无任何插件宿主、加载器或插件 API）：
+**核心契约与运行时已按独立项目 `OpenCodeNet.Plugin` 落地**（7 个源文件、66 项边界用例）；Effect-TS 运行时与 TUI Solid 渲染属 .NET 宿主边界，以强类型抽象替代：
 
 | 模块 / 文件 | 行数 | 功能 | 状态 |
 |---|---|---|---|
-| `effect/*`（21 文件） | ~900 | Effect 风格 `Plugin.define` 与 22 个能力切面钩子：agent / artifact / command / event / integration / mcp / model / permission / plugin / provider / push / reference / registration / rpc / session / shell / skill / storage / tool / vcs / websearch / worktree | ⬜ |
-| `promise/*`（25 文件） | ~1,800 | Promise 风格同套插件 API（面向第三方插件作者） | ⬜ |
-| `promise/adapter.ts` | 822 | Promise ↔ Effect 插件 API 双向适配 | ⬜ |
-| `host.ts` | 203 | 插件入口解析（GUI/TUI/effect/promise entrypoints）、`packageID`、`package.json` 与 `plugin.toml` 清单读取、错误隔离 | ⬜ |
-| `runtime.ts` / `runtime-modules.ts` / `source.ts` / `source.{bun,node,package}.ts` | 52 / 116 / 66 / 71 / 52 / 13 | 插件运行时提供与加载、外部包过滤、bun/node/package 源解析 | ⬜ |
-| `tui/context.ts` / `tui/{plugin,solid,index}.ts` | 573 / 14 / 19 / 2 | TUI 插件上下文与 Solid 渲染接入 | ⬜ |
-| `app.ts` / `message.ts` / `permission.ts` / `storage.ts` / `worktree.ts` / `options.ts` / `rpc.ts` | ~100 | 顶层插件类型与选项 | ⬜ |
+| `effect/*`（21 文件） | ~900 | Effect 风格 `Plugin.define` 与 22 个能力切面钩子：agent / artifact / command / event / integration / mcp / model / permission / plugin / provider / push / reference / registration / rpc / session / shell / skill / storage / tool / vcs / websearch / worktree | 🟡（`PluginModel` 暴露 22 个切面 `HookBinder` / `TransformBinder` 与 Storage/Permission/Worktree 领域；Effect-TS 组合子无对应） |
+| `promise/*`（25 文件） | ~1,800 | Promise 风格同套插件 API（面向第三方插件作者） | 🟡（`PluginDefinition.Define` / `PluginAdapter.PromisePlugin` 提供 sync/async setup + cleanup 契约） |
+| `promise/adapter.ts` | 822 | Promise ↔ Effect 插件 API 双向适配 | 🟡（`PluginAdapter`：async setup 桥接、cleanup 追踪、RPC 错误映射、`Session.NotFoundError` 判别、`StreamSubscriptions` 与 `AdaptStream`） |
+| `host.ts` | 203 | 插件入口解析（GUI/TUI/effect/promise entrypoints）、`packageID`、`package.json` 与 `plugin.toml` 清单读取、错误隔离 | ✅（`PluginHost`：Node 风格同步 ESM 解析、exports/main/扩展推断/自引用包、Psychoscript/legacy-cjs GUI、contract 2.x 排除、损坏 manifest 回退） |
+| `runtime.ts` / `runtime-modules.ts` / `source.ts` / `source.{bun,node,package}.ts` | 52 / 116 / 66 / 71 / 52 / 13 | 插件运行时提供与加载、外部包过滤、bun/node/package 源解析 | 🟢（`PluginRuntime` 宿主模块提供与 foreign package 拒绝、`PluginSources` 源码指纹缓存与 watch） |
+| `tui/context.ts` / `tui/{plugin,solid,index}.ts` | 573 / 14 / 19 / 2 | TUI 插件上下文与 Solid 渲染接入 | ⬜（Solid 渲染层无对应） |
+| `app.ts` / `message.ts` / `permission.ts` / `storage.ts` / `worktree.ts` / `options.ts` / `rpc.ts` | ~100 | 顶层插件类型与选项 | ✅（`PluginApp` / `PluginOptions` / `PluginMessage` providerMetadata 投影 / `PermissionDomain` / `InMemoryStorageDomain` / `WorktreeDomain`） |
 
 ### 2.5 `@opencode/plugin-browser`（19 文件 / 6,508 行）
 
-**完全未实现**（浏览器自动化插件与远端浏览器隧道，本地无对应能力）：
+**核心契约、安全策略与状态机已按独立项目 `OpenCodeNet.PluginBrowser` 落地**（13 个源文件、101 项边界用例）；浏览器 WS/异步 I/O 宿主层未落地：
 
 | 模块 / 文件 | 行数 | 功能 | 状态 |
 |---|---|---|---|
-| `tools.ts` | 561 | `BrowserTools.register`：浏览器工具注册、Playwright 风格输入规范化、wait 计划、脚本执行体包装 | ⬜ |
-| `rpc.ts` | 781 | Browser RPC 契约：`FailureCode`、`TabID`、扩展来源/loopback/URL glob 判定、文件与等待上限 | ⬜ |
-| `machine.ts` | 731 | 机器侧浏览器会话与标签管理 | ⬜ |
-| `egress-policy.ts` | 701 | 出站访问策略、扩展页拒绝、URL 通配符匹配 | ⬜ |
+| `tools.ts` | 561 | `BrowserTools.register`：浏览器工具注册、Playwright 风格输入规范化、wait 计划、脚本执行体包装 | 🟡（`BrowserTools`：`NormalizeAction` 别名/导航/扩展页拒绝、`WaitPlan`、`AsyncBody` + Acornima classic script `Compiles`、`Unmet`；Effect 工具注册未落地） |
+| `rpc.ts` | 781 | Browser RPC 契约：`FailureCode`、`TabID`、扩展来源/loopback/URL glob 判定、文件与等待上限 | ✅（`BrowserRpc`：44 个 browser operations、Typed ID 正则、ExtensionOrigin/LoopbackAddress/MatchesURL、上限常量） |
+| `machine.ts` | 731 | 机器侧浏览器会话与标签管理 | 🟡（`BrowserMachine`：Access / `ReconcileBrowserPermissions` / `IsGrant` / `SelectBrowserRule` / 超时常量；完整连接状态机未落地） |
+| `egress-policy.ts` | 701 | 出站访问策略、扩展页拒绝、URL 通配符匹配 | ✅（`EgressPolicy`：SSRF/元数据/DNS rebinding、管理端口封禁、sticky DNS pin、hosts loopback 别名、`Wildcard`） |
 | `connection.ts` | 635 | `BrowserConnection` 连接与生命周期 | ⬜ |
-| `proxy.ts` / `proxy-machine.ts` | 533 / 55 | 浏览器代理与机器侧转发 | ⬜ |
-| `stream-mux.ts` / `stream-wire.ts` | 1,275 / 328 | 浏览器流多路复用与线协议 | ⬜ |
-| `files.ts` / `skill.ts` / `tunnel.ts` / `tunnel-host.ts` / `tunnel-machine.ts` / `preview-path.ts` / `wildcard.ts` / `workspace.ts` / `index.ts` | 209 / 97 / 197 / 121 / 194 / 31 / 23 / 19 / 13 | 文件上传、browser skill、隧道主机/机器端、预览路径、工作区映射、`Plugin.define` 入口 | ⬜ |
+| `proxy.ts` / `proxy-machine.ts` | 533 / 55 | 浏览器代理与机器侧转发 | 🟡（`ProxyMachine` 读侧状态机已实现；HTTP 连接池转发 `proxy.ts` 未落地） |
+| `stream-mux.ts` / `stream-wire.ts` | 1,275 / 328 | 浏览器流多路复用与线协议 | 🟡（`StreamWire` 10 字节帧头 + 9 帧类型 + 7 重置码全量实现；WS 多路复用运行时 `stream-mux.ts` 未落地） |
+| `files.ts` / `skill.ts` / `tunnel.ts` / `tunnel-host.ts` / `tunnel-machine.ts` / `preview-path.ts` / `wildcard.ts` / `workspace.ts` / `index.ts` | 209 / 97 / 197 / 121 / 194 / 31 / 23 / 19 / 13 | 文件上传、browser skill、隧道主机/机器端、预览路径、工作区映射、`Plugin.define` 入口 | 🟡（`BrowserFiles` / `BrowserSkill` / `BrowserTunnelHost.GlobalLimits` / `TunnelMachine` / `PreviewPath` / `Wildcard` / `Workspace` 已实现；`tunnel.ts` TCP 连接运行时与 `index.ts` 入口未落地） |
 
 ---
 
