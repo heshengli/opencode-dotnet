@@ -4,7 +4,7 @@
 > 一个 while 循环 + 六个工具 + 权限系统 + 两种 Agent 模式 + 会话持久化 + 上下文压缩 + 可观测事件。
 > 全部核心代码零第三方依赖（仅 .NET 10 BCL），每一层都能在 1~3 个文件里读完。
 >
-> **版本**：`v0.4.58`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
+> **版本**：`v0.4.59`（三段式 `vMAJOR.MINOR.PATCH`，单一来源见根目录 `VERSION`；默认提交只递增最后一位 PATCH，前两位由作者控制）。
 
 ---
 
@@ -137,7 +137,7 @@ OpenCode Free 免费模型预设：
 
 ---
 
-## 2. 它现在能做什么（v0.4.58）
+## 2. 它现在能做什么（v0.4.59）
 
 | 能力 | 说明 | 对应文件 |
 |---|---|---|
@@ -320,7 +320,8 @@ opencode-dotnet/
 
 ## 相关规范
 
-- [设计总览与第一版 Road Map](docs/ROADMAP.md)（第一版完整迁移 `origin/dev` 全部能力的分批计划与依赖拓扑）
+- [设计总览与第一版 Road Map](docs/ROADMAP.md)（第一版完整迁移 `origin/dev` 全部能力的分批计划与依赖拓扑，含 Phase H 插件体系 .NET 原生重设计）
+- [插件体系 .NET 原生重设计](docs/PLUGIN_DOTNET_DESIGN.md)（Phase H 详稿：强类型 SDK / AssemblyLoadContext 隔离 / 显式权限 / 22 能力域 / 迁移策略）
 - [OpenCode `origin/dev` 全量对比表](docs/origin-dev-parity.md)
 - [包级未实现功能清单（除 `client` 外）](docs/PACKAGE_PARITY.md)（逐 `packages/*` 核对 `codemode` / `util` / `protocol` / `plugin` / `plugin-browser` / `simulation` 等未实现与部分实现模块）
 - [跨语言 Schema 治理规范](docs/SCHEMA_GOVERNANCE.md)

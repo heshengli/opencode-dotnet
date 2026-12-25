@@ -2,7 +2,7 @@
 
 > 参考基线：`opencode-src` 分支 `dev`（`8d3fd1b49f`，package.json `2.6.7`）。
 > 口径：逐 `packages/*` 核对上游源码模块与本地 `src/OpenCodeNet.*` 的实现现状，列出**未实现 / 部分实现**功能。
-> 编制日期：2026-12-25。本地基线：`v0.4.50`（514 项 xUnit 测试通过，`docs/TEST_PARITY.md` T0–T4 完成）。
+> 编制日期：2026-12-25。最近更新：2026-12-25。本地基线：`v0.4.59`（997 项 xUnit 测试通过，`docs/TEST_PARITY.md` T0–T4 完成；包级实现见 §2）。
 >
 > 状态图例：✅ 已实现（语义等价）｜🟡 部分实现（有骨架/子集，缺完整能力）｜⬜ 未实现（本地无对应）。
 
@@ -20,7 +20,7 @@
 | `schema` | 117 文件 / 8,930 行 | 23 | `Persistence` schema 代码生成与 validator | 🟡（治理链已有；Zod 定义未逐一映射） |
 | `server` | 73 文件 / 8,233 行 | 75 | `Server`（约 20 个端点组） | 🟡（配对/RPC/PTY socket/middleware/workerd 缺） |
 | `simulation` | 13 文件 / 2,241 行 | 9 | 无 | ⬜（完全未实现） |
-| `plugin` | 67 文件 / 4,213 行 | 1 | `OpenCodeNet.Plugin`（7 文件，独立项目） | 🟡（宿主/运行时/源指纹缓存/作用域/22 能力切面/消息投影/Promise 适配全量实现，66 项边界用例；Effect-TS 运行时与 TUI Solid 渲染层无对应） |
+| `plugin` | 67 文件 / 4,213 行 | 1 | `OpenCodeNet.Plugin`（7 文件，独立项目） | 🟡 **待 .NET 原生重设计**（现为 Node ESM/Effect-TS 语义移植，66 项边界用例；与「零 Node 运行时依赖」冲突，已列入 `ROADMAP.md` Phase H + `docs/PLUGIN_DOTNET_DESIGN.md`：新建强类型 Sdk + `AssemblyLoadContext` 隔离 + 显式权限 + 22 域原生化，替换 TS 语义模拟层） |
 | `plugin-browser` | 19 文件 / 6,508 行 | 11 | `OpenCodeNet.PluginBrowser`（22 文件，独立项目） | 🟡（44 RPC 操作、权限/出站/预览路径/工作区安全、线协议、隧道/代理/连接状态机、流多路复用纯算法与 server/client mux 运行时、HTTP 目标解析、真实 TCP 隧道池与 browser skill 全量实现，188 项边界用例；WebSocket 宿主适配与 `connection.ts` 连接驱动未落地） |
 | `client` | — | 28 | `Client` | 本清单按要求排除 |
 
@@ -80,7 +80,7 @@
 
 ### 2.4 `@opencode/plugin`（67 文件 / 4,213 行）
 
-**核心契约与运行时已按独立项目 `OpenCodeNet.Plugin` 落地**（7 个源文件、66 项边界用例）；Effect-TS 运行时与 TUI Solid 渲染属 .NET 宿主边界，以强类型抽象替代：
+> **⚠️ 重设计决策（Phase H）**：下表描述的 `OpenCodeNet.Plugin`（7 个源文件、66 项边界用例）是对 `host.ts` 的 Node ESM 语义移植，无法脱离 Node/Bun 加载执行真实插件，与「零 Node 运行时依赖」冲突。已决定**基于 .NET 10 原生重新设计**：新增 `OpenCodeNet.Plugin.Sdk` 强类型契约 + `AssemblyLoadContext` 隔离加载 + 显式权限门 + 22 能力域原生化，分 H1–H5 逐步替换下表旧层。详见 `docs/PLUGIN_DOTNET_DESIGN.md` 与 `docs/ROADMAP.md` Phase H。下表保留作旧层现状与迁移对照：
 
 | 模块 / 文件 | 行数 | 功能 | 状态 |
 |---|---|---|---|
@@ -162,7 +162,7 @@
 
 1. **`util` 底座**：文件锁 `flock`、进程组 `cross-spawn-spawner`、`npm` 包解析 → 被 `plugin` / `core` 复用。
 2. **`schema` + `protocol`**：先补齐强类型契约与 `errors.ts` 目录，作为 Server/Client 的共同语言。
-3. **`plugin`**：宿主 `host.ts` + `effect`/`promise` 双 API + `adapter` → 是 `plugin-browser` 与其他插件的前提。
+3. **`plugin`（按 Phase H 重设计，不沿用 Node 语义移植）**：`OpenCodeNet.Plugin.Sdk` 强类型契约 + `AssemblyLoadContext` 宿主 + 权限门 + 22 域适配器 → 是 `plugin-browser` 与其他插件的前提；H1/H2 应优先于 Phase A 启动以尽早切断 Node 运行时依赖。
 4. **`plugin-browser`**：依赖 plugin 宿主 + protocol 的 `browser-tunnel` 组 + util 的出站/流控能力。
 5. **`codemode` 增量**：OpenAPI→工具、`tool-schema` 的 `jsonSchemaToTypeScript`、`scanTools`、`BM25` 检索。
 6. **`simulation`**：独立测试/仿真工具链，优先级最低，可按产品需要裁剪。

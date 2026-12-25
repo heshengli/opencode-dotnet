@@ -2,7 +2,7 @@
 
 > 参考基线：`opencode-src` 分支 `dev`（`8d3fd1b49f`，package.json `2.6.7`）。
 > 本文件口径：**第一版（V1）= 完整迁移 OpenCode `origin/dev` 的全部能力**，客户端页面 UI 跳过（沿用自绘 AwAUI 桌面端）。
-> 编制日期：2026-12-24。当前基线：`v0.4.43`。
+> 编制日期：2026-12-24。最近更新：2026-12-25。当前基线：`v0.4.58`（997 项 xUnit 测试通过）。
 
 ---
 
@@ -24,16 +24,18 @@
 - 只做本地 Git 提交，不推送；
 - 本 Road Map 的每个批次对应一个 PATCH 递增，第一版全部落定后是否升 `1.0.0` 由作者决定。
 
-### 1.3 现状快照（v0.4.43）
+### 1.3 现状快照（v0.4.58）
 
-| 维度 | 已覆盖 | 部分覆盖 | 未覆盖 |
-|---|---|---|---|
-| 协议组（43） | 6 | 25 | 12 |
-| specs/v2（9，含索引） | 1（元文档） | 6 | 2 |
-| 核心工具（30） | 30 | — | — |
-| xUnit 测试 | 266 项全通过 | — | — |
+> **重要口径校正**：本 Road Map 的 Phase A–G 编制于 `v0.4.43`。此后 `v0.4.44 ~ v0.4.58` 实际推进的是另一条主线——**单元测试全量对齐 T0–T4**（`docs/TEST_PARITY.md`，266→514）+ **包级拆分与实现**（`docs/PACKAGE_PARITY.md`，`codemode`/`util`/`protocol`/`plugin`/`plugin-browser` 独立项目，514→997）。因此 **Phase A–G 除其中零散纯算法被顺带实现外，尚未正式启动**；下表与第 3 节仍按"第一版终态缺口"描述，作为 Phase A–G 的待办边界。
 
-> 结论：核心「工具 + Agent 循环 + 会话 v2 + Code Mode + 身份 + 管理面骨架」已成体系；缺口集中在**完整端点面、多 Location 架构、终端/PTY、通知/Push、外部集成与几项 v2 契约**。
+| 维度 | 状态（v0.4.58） |
+|---|---|
+| 包级实现 | `codemode` / `util` / `protocol` 🟢 全量；`plugin` / `plugin-browser` / `core` / `cli` / `schema` / `server` 🟡；`simulation` ⬜ |
+| xUnit 测试 | **997 项全通过**（Core 296 / PluginBrowser 188 / Util 147 / Cli 98 / Plugin 66 / Protocol 70 / Desktop 46 / Persistence 36 / Server 27 / AwaUI 11 / Codemode 12 / Client 0），0 警告 0 错误 |
+| 协议组 / specs/v2 | `OpenCodeNet.Protocol` 已落地 41 组 / 214 端点的**契约目录与 OpenAPI**，运行期 Server 端点仍约 20 组；Phase A–G 的 19 项核心缺口见 §3.1 |
+| 插件体系 | 现有 `OpenCodeNet.Plugin` 为 Node ESM/Effect-TS 语义移植，**需基于 .NET 原生重设计**（见 Phase H + `docs/PLUGIN_DOTNET_DESIGN.md`） |
+
+> 结论：核心「工具 + Agent 循环 + 会话 v2 + Code Mode + 身份 + 管理面骨架 + 5 个独立包」已成体系；缺口集中在**Phase A–G 的端点面/多 Location/终端 PTY/Push/外部集成**、**`simulation` 包**，以及**插件体系的 .NET 原生重构（Phase H）**。
 
 ---
 
@@ -119,6 +121,11 @@
         └─► Phase F Instance / 服务发现（service.json + /api/info capabilities + 端口 + handoff 驱动）
                  │
                  └─► Phase G 外部集成与新兴能力（Integration / Voice / Pair / RPC / Catalog transform / 辅助）
+
+[独立主线] Phase H 插件体系 .NET 原生重设计（见 docs/PLUGIN_DOTNET_DESIGN.md）
+        H1 Sdk 契约 → H2 ALC 宿主与权限门 → H3 22 域适配器 + Server/CLI
+                     → H4 迁移测试 → H5 清理 Node 语义旧层
+        （H1/H2 可立即启动；H3 与 Phase A–G 逐域并行收敛）
 ```
 
 **关键依赖判定**：
@@ -126,7 +133,8 @@
 - `Push` 的端点挂在 `server.experimental` 组，依赖 `Session`/`Job`/`Form`/`Permission` 事件与 `Location` 服务映射；
 - `persistent-pty` 的 handoff 依赖 `CodeModeSuspension`（已就绪）；
 - `PTY`（本地交互终端）是 `Shell` 服务与 `persistent-pty` 的底座；
-- 拓扑无环；`Instance ↔ persistent-pty` 的分层双向（client/cli 调 HTTP 端点，core 不 import 部署层）按 Phase F 对接 Phase C 闭环。
+- 拓扑无环；`Instance ↔ persistent-pty` 的分层双向（client/cli 调 HTTP 端点，core 不 import 部署层）按 Phase F 对接 Phase C 闭环；
+- **Phase H 与 Phase A–G 正交**：H1/H2 仅依赖已就绪底座，H5 完成后彻底切断对 Node/Bun 插件运行时的语义依赖；22 能力域的宿主适配器随 Phase B/E/G 对应服务就绪即接入（未就绪先 stub）。
 
 ---
 
@@ -193,6 +201,20 @@
 
 **第一版收官判据**：43 个协议组全部达到「已覆盖」或经作者确认「有意裁剪」；9 个 specs/v2 语义对齐；parity 表无 🟡/⬜；全量 xUnit 测试通过；`docs/origin-dev-parity.md` 与 `README.md` 同步为 V1 完成态。
 
+### Phase H — 插件体系 .NET 原生重设计（独立主线，见 `docs/PLUGIN_DOTNET_DESIGN.md`）
+
+> **决策背景**：现有 `OpenCodeNet.Plugin` 忠实移植 `host.ts` 的 Node ESM 入口解析与 Effect-TS/Promise 编程模型，无法脱离 Node/Bun 加载执行真正的插件，与 §2.1「零 Node 运行时依赖」冲突。故**重新基于 .NET 10 原生设计**，以 `AssemblyLoadContext` + 强类型 SDK + 显式权限替代 TS 语义模拟。
+
+| 批次 | 范围 | 关键交付 |
+|---|---|---|
+| H1 | Sdk 契约程序集 | 新增 `OpenCodeNet.Plugin.Sdk`：插件接口 `IOpenCodeNetPlugin`、`[Plugin]` 特性、22 能力域强类型接口、`PluginPermission`、清单模型与 API 版本门禁；无宿主实现、尽量零项目依赖 |
+| H2 | ALC 宿主与权限门 | 重写 `PluginHost`/`PluginRuntime`/`PluginScope`：`PluginLoadContext`（collectible + 依赖白名单）、`PluginDiscovery`（清单校验 + 指纹缓存）、`PluginPermissionGate`（上下文裁剪 fail-closed）、异常隔离与热重载；旧 Node 语义类型标 `[Obsolete]` |
+| H3 | 22 域适配器与接入 | `HostAdapterRegistry` 打通 ToolRegistry / ServerEventBus / CommandService / PermissionService / SessionInbox / StructuredDatabase / EgressPolicy；`/api/plugin`（list/reload/inspect/diagnostics）与 `opencode plugin list\|reload\|doctor`；`opencode-net.json` 增 `plugin` 段 |
+| H4 | 迁移测试 | `OpenCodeNet.Plugin.Test` 改为真实 fixture 插件程序集测试（加载/卸载/热重载/权限拒绝/异常隔离/API 版本门禁/22 域注入对账）；旧 `host.ts` 语义用例归档后移除 |
+| H5 | 清理旧 Node 层 | 移除 `[Obsolete]` 旧类型与 `PluginSources` Node 分支、`PromisePlugin`/`PsychoscriptGuiEntrypoint` 等 Node 专属概念；`PACKAGE_PARITY.md` §2.4 更新为 .NET 原生口径；`OpenCodeNet.PluginBrowser` 成果保持不变 |
+
+**验收**：宿主运行期无任何 Node/Bun 进程依赖；真实 .NET 插件可加载/热重载/卸载；默认最小权限且越权 fail-closed；22 能力域注入对账全通过；`/api/plugin` 与 `opencode plugin` 可用；全量 xUnit 测试通过。
+
 ---
 
 ## 6. 关键技术决策与风险
@@ -205,12 +227,15 @@
 | Snapshot 仓库 | 影子 Git 仓库、无 commit/refs | 不可用 LibGit2Sharp 的 commit 流程；`-z` NUL 输出按字节解析；`restore` 为破坏性操作（checkout 先、删除后） |
 | 多 Location 侵入 | 以 `location[directory]` 逐步替换单根 `ServerWorkspace` | 影响面最广，需保证现有单目录端点向后兼容 |
 | Event 流 | 每连接独立 dropping queue 替代单全局 Channel | 对齐 `event-stream-architecture.md`，需保持 `/api/event` 现有 `types` 过滤兼容 |
+| 插件宿主 | `AssemblyLoadContext`（collectible）+ 强类型 `OpenCodeNet.Plugin.Sdk` + 显式权限门（Phase H） | ALC 是依赖隔离与可卸载机制、**不是安全沙箱**；越权防护靠权限裁剪上下文 + 受限文件/网络适配器 + 用户授权；契约类型必须由宿主与插件共享同一份 Sdk 程序集，避免 ALC 类型冲突 |
 | 版本节奏 | 每批一个 PATCH，本地提交不推送 | `MAJOR.MINOR` 与 V1 是否升 `1.0.0` 由作者决定 |
 
 ---
 
 ## 7. 关联文档
 
+- `docs/PLUGIN_DOTNET_DESIGN.md`：Phase H 插件体系 .NET 原生重设计详稿（SDK/ALC/权限/22 域/迁移）；
+- `docs/PACKAGE_PARITY.md`：包级未实现清单（11 个包逐模块状态）；
 - `docs/origin-dev-parity.md`：逐项对照表（本文件是设计/排期，parity 是状态快照）；
 - `README.md`：能力总览与测试数；
 - `.workbuddy/memory/MEMORY.md`：版本与界面约定；
