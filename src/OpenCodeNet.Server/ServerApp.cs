@@ -436,11 +436,11 @@ public static class ServerApp
         {
             var body = await ReadBodyAsync(ctx, ctx.RequestAborted);
             var stream = Str(body, "stream") ?? "";
-            var list = new List<(string Space, string Cursor)>();
+            var list = new List<(string Space, string? Cursor)>();
             if (body.TryGetProperty("spaces", out var arr) && arr.ValueKind == JsonValueKind.Array)
             {
                 foreach (var item in arr.EnumerateArray())
-                    list.Add((Str(item, "space") ?? "", Str(item, "cursor") ?? ""));
+                    list.Add((Str(item, "space") ?? "", Str(item, "cursor")));
             }
             try
             {

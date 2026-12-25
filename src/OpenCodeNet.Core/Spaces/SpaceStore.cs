@@ -248,9 +248,9 @@ public sealed partial class SpaceStore
         return new SpaceReadResult(head, continued, selection.Take(limit).ToList());
     }
 
-    public static (long Since, long? Until)? ParseCursor(string epoch, string cursor)
+    public static (long Since, long? Until)? ParseCursor(string epoch, string? cursor)
     {
-        if (!cursor.StartsWith(epoch + ".", StringComparison.Ordinal)) return null;
+        if (cursor is null || !cursor.StartsWith(epoch + ".", StringComparison.Ordinal)) return null;
         var parts = cursor[(epoch.Length + 1)..].Split('.');
         if (parts.Length is < 1 or > 2 || !parts.All(p => Regex.IsMatch(p, @"^\d+$") && long.TryParse(p, out _))) return null;
         return (long.Parse(parts[0]), parts.Length == 2 ? long.Parse(parts[1]) : null);
@@ -352,7 +352,7 @@ public sealed partial class SpaceStore
         lock (_gate) _streams.Remove(stream);
     }
 
-    public bool Subscribe(string stream, IReadOnlyList<(string Space, string Cursor)> spaces)
+    public bool Subscribe(string stream, IReadOnlyList<(string Space, string? Cursor)> spaces)
     {
         if (spaces.Count == 0 || spaces.Count > MaxSpaces)
             throw new ArgumentException($"Spaces must be between 1 and {MaxSpaces}");
