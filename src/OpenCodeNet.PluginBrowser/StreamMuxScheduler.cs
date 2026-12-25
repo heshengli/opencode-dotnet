@@ -110,6 +110,7 @@ public sealed class StreamFrameScheduler
     private readonly IBinarySocket _socket;
     private readonly long _maxWsBufferedBytes;
     private readonly Action<Exception> _onWriteError;
+    private readonly object _gate;
     private readonly Queue<byte[]> _controlQueue = new();
     private readonly LinkedList<IWritableMuxStream> _roundRobin = new();
     private int _inFlightSends;
@@ -117,49 +118,74 @@ public sealed class StreamFrameScheduler
     private bool _closed;
 
     public StreamFrameScheduler(IBinarySocket socket, long maxWsBufferedBytes, Action<Exception> onWriteError)
+        : this(socket, maxWsBufferedBytes, onWriteError, new object()) { }
+
+    /// <summary>Shares a gate with the owning mux so scheduler and stream state never deadlock.</summary>
+    public StreamFrameScheduler(IBinarySocket socket, long maxWsBufferedBytes, Action<Exception> onWriteError, object gate)
     {
         _socket = socket;
         _maxWsBufferedBytes = Math.Max(1, maxWsBufferedBytes);
         _onWriteError = onWriteError;
+        _gate = gate;
     }
 
-    public bool Closed => _closed;
-    public int InFlightSends => _inFlightSends;
-    public int QueuedControlFrames => _controlQueue.Count;
-    public int WritableStreams => _roundRobin.Count;
+    public bool Closed { get { lock (_gate) return _closed; } }
+    public int InFlightSends { get { lock (_gate) return _inFlightSends; } }
+    public int QueuedControlFrames { get { lock (_gate) return _controlQueue.Count; } }
+    public int WritableStreams { get { lock (_gate) return _roundRobin.Count; } }
 
     public void EnqueueControl(StreamWire.Frame frame)
     {
-        if (_closed) return;
-        _controlQueue.Enqueue(StreamWire.EncodeFrame(frame));
-        Pump();
+        lock (_gate)
+        {
+            if (_closed) return;
+            _controlQueue.Enqueue(StreamWire.EncodeFrame(frame));
+            PumpLocked();
+        }
     }
 
     public void EnqueueControlBytes(byte[] encodedFrame)
     {
-        if (_closed) return;
-        _controlQueue.Enqueue(encodedFrame);
-        Pump();
+        lock (_gate)
+        {
+            if (_closed) return;
+            _controlQueue.Enqueue(encodedFrame);
+            PumpLocked();
+        }
     }
 
     public void MarkWritable(IWritableMuxStream stream)
     {
-        if (_closed || stream.InRoundRobin || !stream.HasWritableOutput()) return;
-        stream.InRoundRobin = true;
-        _roundRobin.AddLast(stream);
-        Pump();
+        lock (_gate)
+        {
+            if (_closed || stream.InRoundRobin || !stream.HasWritableOutput()) return;
+            stream.InRoundRobin = true;
+            _roundRobin.AddLast(stream);
+            PumpLocked();
+        }
     }
 
-    public void Kick() => Pump();
+    public void Kick()
+    {
+        lock (_gate) PumpLocked();
+    }
 
     public void Close()
     {
-        _closed = true;
-        _controlQueue.Clear();
-        _roundRobin.Clear();
+        lock (_gate)
+        {
+            _closed = true;
+            _controlQueue.Clear();
+            _roundRobin.Clear();
+        }
     }
 
     private void Pump()
+    {
+        lock (_gate) PumpLocked();
+    }
+
+    private void PumpLocked()
     {
         if (_closed || _pumping || _socket.ReadyState != WsOpen) return;
         _pumping = true;
@@ -172,7 +198,7 @@ public sealed class StreamFrameScheduler
                 // deadlock waiting for credits while DATA is paused.
                 if (_controlQueue.Count > 0 && (_inFlightSends == 0 || buffered < _maxWsBufferedBytes * 2))
                 {
-                    SendOne(_controlQueue.Dequeue());
+                    SendOneLocked(_controlQueue.Dequeue());
                     continue;
                 }
                 if (buffered >= _maxWsBufferedBytes) return;
@@ -187,7 +213,7 @@ public sealed class StreamFrameScheduler
                     stream.InRoundRobin = true;
                     _roundRobin.AddLast(stream);
                 }
-                if (frame is not null) SendOne(frame);
+                if (frame is not null) SendOneLocked(frame);
             }
         }
         finally
@@ -196,20 +222,23 @@ public sealed class StreamFrameScheduler
         }
     }
 
-    private void SendOne(byte[] frame)
+    private void SendOneLocked(byte[] frame)
     {
         _inFlightSends++;
         try
         {
             _socket.Send(frame, error =>
             {
-                _inFlightSends = Math.Max(0, _inFlightSends - 1);
-                if (error is not null && !_closed)
+                lock (_gate)
                 {
-                    _onWriteError(error);
-                    return;
+                    _inFlightSends = Math.Max(0, _inFlightSends - 1);
+                    if (error is not null && !_closed)
+                    {
+                        _onWriteError(error);
+                        return;
+                    }
+                    PumpLocked();
                 }
-                Pump();
             });
         }
         catch (Exception ex)
