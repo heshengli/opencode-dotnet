@@ -10,7 +10,7 @@ using Jint.Runtime;
 namespace OpenCodeNet.Core.Codemode;
 
 /// <summary>宿主调用拒绝/失败的内部异常类型，用于映射到 CodeMode 诊断。</summary>
-internal sealed class CodeModeHostException(CodeModeDiagnosticKind kind, string message, string? tool = null, bool limit = false)
+public sealed class CodeModeHostException(CodeModeDiagnosticKind kind, string message, string? tool = null, bool limit = false)
     : Exception(message)
 {
     public CodeModeDiagnosticKind Kind { get; } = kind;
@@ -41,6 +41,7 @@ public sealed class CodeModeRuntime
     private readonly string _buildFingerprint;
     private readonly IReadOnlyList<string> _extensions;
     private readonly ICodeModeAgentsImplementation? _agents;
+    private readonly CodeModeToolIndex _toolIndex;
 
     public CodeModeRuntime(
         IEnumerable<CodeModeToolSpec> tools,
@@ -80,6 +81,8 @@ public sealed class CodeModeRuntime
         if (agents is not null && !extList.Contains("agents", StringComparer.Ordinal))
             extList.Add("agents");
         _extensions = extList.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        _toolIndex = CodeModeToolRuntime.CreateIndex(
+            _tools.Values.Where(t => !t.Path.StartsWith("__", StringComparison.Ordinal)));
     }
 
     public IReadOnlyDictionary<string, CodeModeToolSpec> Tools => _tools;
@@ -90,11 +93,29 @@ public sealed class CodeModeRuntime
     public CodeModeCatalog Catalog() => CodeModeCatalogBuilder.Build(
         _tools.Values.Where(t => !t.Path.StartsWith("__", StringComparison.Ordinal)));
 
+    /// <summary>
+    /// 静态准入检查（对齐上游 core/src/automation/code.ts 的 CodeMode.scanProgram 用法）：
+    /// 扫描脚本中的静态 tools.&lt;path&gt;(...) 调用，拒绝动态下标/别名/import，并校验路径在本运行时已注册。
+    /// </summary>
+    public CodeModeScanResult Admit(string code)
+    {
+        var scanned = CodeModeScan.ScanTools(code);
+        if (scanned is not CodeModeScanResult.Ok ok) return scanned;
+        foreach (var path in ok.Tools)
+        {
+            var normalized = path.StartsWith("tools.", StringComparison.Ordinal) ? path["tools.".Length..] : path;
+            if (!_tools.ContainsKey(normalized))
+                return new CodeModeScanResult.Fail(new CodeModeDiagnostic(
+                    CodeModeDiagnosticKind.InvalidToolInput, $"Unknown tool '{path}'."));
+        }
+        return ok;
+    }
+
     public string RenderInstructions()
     {
         var text = CodeModeCatalogBuilder.RenderInstructions(Catalog(), _fullMode);
         if (_agents is null) return text;
-        return text + "\n\n" + (_agents is LocalCodeModeAgentsHost { LlmOnly: true }
+        return text + "\n\n" + (_agents.LlmOnly
             ? CodeModeAgents.LlmOnlyGuide
             : CodeModeAgents.Guide);
     }
@@ -512,30 +533,39 @@ public sealed class CodeModeRuntime
                 if (map.TryGetValue("offset", out var o) && o is not null && int.TryParse(o.ToString(), out var ov)) offset = ov;
                 if (map.TryGetValue("limit", out var l) && l is not null && int.TryParse(l.ToString(), out var lv)) limit = lv;
             }
-            var res = CodeModeCatalogBuilder.Search(Catalog(), query, ns, offset, limit);
+            // 字段加权 BM25 检索（对齐上游 tool-runtime.ts makeSearchTool），同时保留 total/results 兼容字段。
+            var bm = CodeModeToolRuntime.Search(_toolIndex, query, ns, offset, limit);
+            var results = bm.Items.Select(r => new Dictionary<string, object?>
+            {
+                ["path"] = r.Path.StartsWith("tools.", StringComparison.Ordinal) ? r.Path["tools.".Length..] : r.Path,
+                ["type"] = "tool",
+                ["text"] = r.Description,
+                ["signature"] = r.Signature,
+            }).ToArray();
+            var items = bm.Items.Select(r => new Dictionary<string, object?>
+            {
+                ["path"] = r.Path,
+                ["description"] = r.Description,
+                ["signature"] = r.Signature,
+            }).ToArray();
+            var total = bm.Items.Count + bm.Remaining;
             SetCall(new CodeModeToolCall(key, "search", new Dictionary<string, object?>
             {
                 ["query"] = query, ["namespace"] = ns, ["offset"] = offset, ["limit"] = limit,
             }, "completed", new Dictionary<string, object?>
             {
-                ["total"] = res.Total,
-                ["results"] = res.Results.Select(r => new Dictionary<string, object?>
-                {
-                    ["path"] = string.Join('.', r.Path), ["type"] = r.Type, ["signature"] = r.Signature ?? r.Text,
-                }).ToArray(),
+                ["total"] = total,
+                ["results"] = results,
             }));
             return new Dictionary<string, object?>
             {
-                ["total"] = res.Total,
-                ["offset"] = res.Offset,
-                ["limit"] = res.Limit,
-                ["results"] = res.Results.Select(r => new Dictionary<string, object?>
-                {
-                    ["path"] = string.Join('.', r.Path),
-                    ["type"] = r.Type,
-                    ["text"] = r.Text,
-                    ["signature"] = r.Signature ?? r.Text,
-                }).ToArray(),
+                ["total"] = total,
+                ["offset"] = offset,
+                ["limit"] = limit,
+                ["results"] = results,
+                ["items"] = items,
+                ["remaining"] = bm.Remaining,
+                ["next"] = bm.NextOffset is { } no ? new Dictionary<string, object?> { ["offset"] = (object)no } : null,
             };
         }
 

@@ -21,4 +21,10 @@
     <EmbeddedResource Include="Persistence\Migrations\migration.ids.txt" LogicalName="OpenCodeNet.Persistence.Migrations.migration.ids.txt" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\OpenCodeNet.Util\OpenCodeNet.Util.csproj" />
+    <ProjectReference Include="..\OpenCodeNet.Protocol\OpenCodeNet.Protocol.csproj" />
+    <ProjectReference Include="..\OpenCodeNet.Codemode\OpenCodeNet.Codemode.csproj" />
+  </ItemGroup>
+
 </Project>

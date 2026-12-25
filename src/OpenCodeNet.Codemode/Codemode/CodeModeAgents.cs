@@ -432,4 +432,7 @@ public interface ICodeModeAgentsImplementation
 
     /// <summary>当前会话是否允许再启动子代理（深度与角色校验）。</summary>
     string? ValidateSpawn(string sessionId, string? agent);
+
+    /// <summary>仅暴露 llm() 而不暴露 agent()/agent.start() 的受限宿主。</summary>
+    bool LlmOnly => false;
 }

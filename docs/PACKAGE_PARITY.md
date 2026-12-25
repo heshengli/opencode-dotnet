@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | `core` | 628 文件 / 128,391 行 | 431 | `Core` + `Persistence` + `Server` 大部 | 🟡（详见 `ROADMAP.md` 3.1/3.2 的 19 项核心缺口） |
 | `cli` | 125 文件 / 13,966 行 | 60 + 3 内联 | `Cli`（业务命令已对齐 T3） | 🟡（TUI 交互界面与系统服务未实现） |
-| `codemode` | 15 文件 / 4,115 行 | 11 | `Core/Codemode`（9 文件） | 🟡（运行时已有；OpenAPI/工具检索/静态扫描缺） |
+| `codemode` | 15 文件 / 4,115 行 | 11 | `OpenCodeNet.Codemode`（11 文件，独立项目） | 🟢（OpenAPI spec+runtime、BM25 检索、静态扫描、TS 类型生成与运行时全量实现，仅 psychoscript 层 warmup/SessionBinding/trim 无对应） |
 | `util` | 68 文件 / 6,669 行 | 7 + 18 内联 | 零散 helper | 🟡（基础工具部分；锁/npm/QR/OTLP/依赖图缺） |
 | `protocol` | 51 文件 / 6,204 行 | 6 | `Core/Protocol/EventEnvelope.cs` | ⬜/🟡（无独立强类型契约与 43 个 group） |
 | `schema` | 117 文件 / 8,930 行 | 23 | `Persistence` schema 代码生成与 validator | 🟡（治理链已有；Zod 定义未逐一映射） |
@@ -32,18 +32,18 @@
 
 ### 2.1 `@opencode/codemode`（15 文件 / 4,115 行）
 
-本地 `Core/Codemode` 已用 **Jint + Acornima** 实现受控 JS 沙箱、命名空间目录、`search()`、hooks、快照/挂起恢复、durable 工具与 `agent()`/`llm()` 扩展。以下模块尚未实现或仅有简版：
+已拆分为独立项目 `OpenCodeNet.Codemode`，用 **Jint + Acornima** 实现受控 JS 沙箱、命名空间目录、BM25 `search()`、hooks、快照/挂起恢复、durable 工具、`agent()`/`llm()` 扩展、OpenAPI 工具生成与执行、静态扫描准入与 TS 类型生成；配套 `OpenCodeNet.Codemode.Test` 边界用例。仅 psychoscript 引擎层的 `warmup` / `SessionBinding` / `trim` 在 Jint 下无对应概念：
 
-| 上游模块 | 行数 | 功能 | 本地现状 | 状态 |
+| 上游模块 | 行数 | 功能 | 本地实现 | 状态 |
 |---|---|---|---|---|
-| `codemode/openapi/spec.ts` | 725 | OpenAPI 3.x 规范解析与可表示性裁剪 | 无 | ⬜ |
-| `codemode/openapi/runtime.ts` | 331 | OpenAPI 操作经 `HttpClient` 执行 | 无 | ⬜ |
-| `codemode/openapi/index.ts` / `types.ts` | 132 / 106 | `fromSpec()` 将 OpenAPI 操作转为 CodeMode 工具 | 无 | ⬜ |
-| `codemode/tool-runtime.ts` | 1,088 | 工具目录 **BM25 加权检索**（`searchSignature`、字段名加权、短名偏好、词索引缓存）、`toolExpression` 命名空间路径解析、`Hooks`、`Unlisted` | 本地 `CodeModeCatalog` 有简版目录与 `search()`，无 BM25 评分与共享词索引 | 🟡 |
-| `codemode/scan.ts` | 386 | `scanTools` / `scanProgram` 静态提取 `tools.<path>` 引用，拒绝动态下标、别名传递与语法错误 | 无独立静态扫描器 | ⬜ |
-| `codemode/tool-schema.ts` | 333 | `jsonSchemaToTypeScript` / `toTypeScript`、`inputProperties`、`decodeInput/Output`、Effect Schema 编码边界处理 | 无 TS 类型生成，权限前缀用手工 JSON Schema 字符串 | ⬜ |
-| `codemode/codemode.ts` | 654 | `compile` / `warmup`（进程级预热 ~35ms）、`SessionStore` / `SessionBinding` / `TrimOptions`、执行限制与快照字节序列化 | 本地有 `CodeModeRuntime`/`SnapshotStore`/`Suspension`/`Limits`，缺 warmup、SessionBinding 生命周期与 trim | 🟡 |
-| `codemode/tool.ts` / `extension.ts` / `namespace.ts` / `diagnostic.ts` / `tool-error.ts` / `tools.ts` | 192 / 59 / 24 / 32 / 11 / 6 | 工具/扩展/命名空间/诊断契约 | 本地 `CodeModeModels` / `CodeModeToolBridge` 覆盖主要契约 | 🟡 |
+| `codemode/openapi/spec.ts` | 725 | OpenAPI 3.x 规范解析与可表示性裁剪 | `CodeModeOpenApi.FromSpec`（方向性投影、请求体扁平化、字段冲突消解、认证/传输拒绝与跳过原因） | ✅ |
+| `codemode/openapi/runtime.ts` | 331 | OpenAPI 操作经 `HttpClient` 执行 | `CodeModeOpenApi.InvokeAsync`（path/query/header/body 绑定、认证解析、50 MiB 上限、1024 字符错误体截断） | ✅ |
+| `codemode/openapi/index.ts` / `types.ts` | 132 / 106 | `fromSpec()` 将 OpenAPI 操作转为 CodeMode 工具 | `CodeModeOpenApi.GeneratedTool` / `FromSpecResult` / `AuthContext` / `Credential` | ✅ |
+| `codemode/tool-runtime.ts` | 1,088 | 工具目录 **BM25 加权检索**（`searchSignature`、字段名加权、短名偏好、词索引缓存）、`toolExpression` 命名空间路径解析、`Hooks`、`Unlisted` | `CodeModeToolRuntime`（字段加权 BM25、前缀匹配、词干化、只读索引 `CodeModeToolIndex`），已接入 `CodeModeRuntime.Search` 内置函数；`CodeModeCatalogBuilder` 提供签名/路径表达式 | ✅ |
+| `codemode/scan.ts` | 386 | `scanTools` / `scanProgram` 静态提取 `tools.<path>` 引用，拒绝动态下标、别名传递与语法错误 | `CodeModeScan.ScanTools` / `ScanProgram`，并经 `CodeModeRuntime.Admit` 接入执行准入 | ✅ |
+| `codemode/tool-schema.ts` | 333 | `jsonSchemaToTypeScript` / `toTypeScript`、`inputProperties`、`decodeInput/Output`、Effect Schema 编码边界处理 | `CodeModeToolSchema`（`JsonSchemaToTypeScript`、`InputProperties`、`InputTypeScript`/`OutputTypeScript`、`SearchWords`） | ✅ |
+| `codemode/codemode.ts` | 654 | `compile` / `warmup`（进程级预热 ~35ms）、`SessionStore` / `SessionBinding` / `TrimOptions`、执行限制与快照字节序列化 | `CodeModeRuntime`/`CodeModeSnapshotStore`/`CodeModeSuspension`/`CodeModeLimits` 已覆盖沙箱、快照/挂起恢复与限制；`warmup`/`SessionBinding`/`trim` 属 psychoscript 引擎层，在 Jint 下无对应 | 🟡 |
+| `codemode/tool.ts` / `extension.ts` / `namespace.ts` / `diagnostic.ts` / `tool-error.ts` / `tools.ts` | 192 / 59 / 24 / 32 / 11 / 6 | 工具/扩展/命名空间/诊断契约 | `CodeModeModels` / `CodeModeToolBridge` / `CodeModeAgents` 覆盖主要契约 | ✅ |
 
 ### 2.2 `@opencode/util`（68 文件 / 6,669 行）
 

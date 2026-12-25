@@ -3,19 +3,25 @@
     <Project Path="src/OpenCodeNet.AwaUI.AntDesign/OpenCodeNet.AwaUI.AntDesign.csproj" />
     <Project Path="src/OpenCodeNet.Cli/OpenCodeNet.Cli.csproj" />
     <Project Path="src/OpenCodeNet.Client/OpenCodeNet.Client.csproj" />
+    <Project Path="src/OpenCodeNet.Codemode/OpenCodeNet.Codemode.csproj" />
     <Project Path="src/OpenCodeNet.Core/OpenCodeNet.Core.csproj" />
     <Project Path="src/OpenCodeNet.Desktop/OpenCodeNet.Desktop.csproj" />
     <Project Path="src/OpenCodeNet.Persistence/OpenCodeNet.Persistence.csproj" />
+    <Project Path="src/OpenCodeNet.Protocol/OpenCodeNet.Protocol.csproj" />
     <Project Path="src/OpenCodeNet.Server/OpenCodeNet.Server.csproj" />
+    <Project Path="src/OpenCodeNet.Util/OpenCodeNet.Util.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OpenCodeNet.Testing/OpenCodeNet.Testing.csproj" />
     <Project Path="tests/OpenCodeNet.AwaUI.AntDesign.Test/OpenCodeNet.AwaUI.AntDesign.Test.csproj" />
     <Project Path="tests/OpenCodeNet.Cli.Test/OpenCodeNet.Cli.Test.csproj" />
     <Project Path="tests/OpenCodeNet.Client.Test/OpenCodeNet.Client.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Codemode.Test/OpenCodeNet.Codemode.Test.csproj" />
     <Project Path="tests/OpenCodeNet.Core.Test/OpenCodeNet.Core.Test.csproj" />
     <Project Path="tests/OpenCodeNet.Desktop.Test/OpenCodeNet.Desktop.Test.csproj" />
     <Project Path="tests/OpenCodeNet.Persistence.Test/OpenCodeNet.Persistence.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Protocol.Test/OpenCodeNet.Protocol.Test.csproj" />
     <Project Path="tests/OpenCodeNet.Server.Test/OpenCodeNet.Server.Test.csproj" />
+    <Project Path="tests/OpenCodeNet.Util.Test/OpenCodeNet.Util.Test.csproj" />
   </Folder>
 </Solution>

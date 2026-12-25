@@ -4,7 +4,7 @@ using System.Threading.Channels;
 namespace OpenCodeNet.Core.Codemode;
 
 /// <summary>worker 的 stop 中断信号（不参与重试）。</summary>
-internal sealed class CodeModeWorkerStoppedException : Exception;
+public sealed class CodeModeWorkerStoppedException : Exception;
 
 /// <summary>
 /// 对齐 origin/dev packages/core/src/tool/plugin/codemode-worker.ts：
