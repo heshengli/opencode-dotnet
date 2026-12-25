@@ -1,0 +1,171 @@
+# OpenCodeNet ↔ OpenCode `origin/dev` 包级功能对齐清单（除 `client` 外）
+
+> 参考基线：`opencode-src` 分支 `dev`（`8d3fd1b49f`，package.json `2.6.7`）。
+> 口径：逐 `packages/*` 核对上游源码模块与本地 `src/OpenCodeNet.*` 的实现现状，列出**未实现 / 部分实现**功能。
+> 编制日期：2026-12-25。本地基线：`v0.4.50`（514 项 xUnit 测试通过，`docs/TEST_PARITY.md` T0–T4 完成）。
+>
+> 状态图例：✅ 已实现（语义等价）｜🟡 部分实现（有骨架/子集，缺完整能力）｜⬜ 未实现（本地无对应）。
+
+---
+
+## 1. 总览：11 个包规模与实现度
+
+| 包 | 上游源码 | 上游测试文件 | 本地对应 | 实现度 |
+|---|---|---|---|---|
+| `core` | 628 文件 / 128,391 行 | 431 | `Core` + `Persistence` + `Server` 大部 | 🟡（详见 `ROADMAP.md` 3.1/3.2 的 19 项核心缺口） |
+| `cli` | 125 文件 / 13,966 行 | 60 + 3 内联 | `Cli`（业务命令已对齐 T3） | 🟡（TUI 交互界面与系统服务未实现） |
+| `codemode` | 15 文件 / 4,115 行 | 11 | `Core/Codemode`（9 文件） | 🟡（运行时已有；OpenAPI/工具检索/静态扫描缺） |
+| `util` | 68 文件 / 6,669 行 | 7 + 18 内联 | 零散 helper | 🟡（基础工具部分；锁/npm/QR/OTLP/依赖图缺） |
+| `protocol` | 51 文件 / 6,204 行 | 6 | `Core/Protocol/EventEnvelope.cs` | ⬜/🟡（无独立强类型契约与 43 个 group） |
+| `schema` | 117 文件 / 8,930 行 | 23 | `Persistence` schema 代码生成与 validator | 🟡（治理链已有；Zod 定义未逐一映射） |
+| `server` | 73 文件 / 8,233 行 | 75 | `Server`（约 20 个端点组） | 🟡（配对/RPC/PTY socket/middleware/workerd 缺） |
+| `simulation` | 13 文件 / 2,241 行 | 9 | 无 | ⬜（完全未实现） |
+| `plugin` | 67 文件 / 4,213 行 | 1 | 无 | ⬜（完全未实现） |
+| `plugin-browser` | 19 文件 / 6,508 行 | 11 | 无 | ⬜（完全未实现） |
+| `client` | — | 28 | `Client` | 本清单按要求排除 |
+
+> 汇总：上游 10 个非客户端包共 **1,176 个源码文件 / 189,470 行**；完全未实现 3 个包（`plugin`、`plugin-browser`、`simulation`），其余 7 个为不同程度的部分实现。
+
+---
+
+## 2. 重点包逐一清单（用户点名）
+
+### 2.1 `@opencode/codemode`（15 文件 / 4,115 行）
+
+本地 `Core/Codemode` 已用 **Jint + Acornima** 实现受控 JS 沙箱、命名空间目录、`search()`、hooks、快照/挂起恢复、durable 工具与 `agent()`/`llm()` 扩展。以下模块尚未实现或仅有简版：
+
+| 上游模块 | 行数 | 功能 | 本地现状 | 状态 |
+|---|---|---|---|---|
+| `codemode/openapi/spec.ts` | 725 | OpenAPI 3.x 规范解析与可表示性裁剪 | 无 | ⬜ |
+| `codemode/openapi/runtime.ts` | 331 | OpenAPI 操作经 `HttpClient` 执行 | 无 | ⬜ |
+| `codemode/openapi/index.ts` / `types.ts` | 132 / 106 | `fromSpec()` 将 OpenAPI 操作转为 CodeMode 工具 | 无 | ⬜ |
+| `codemode/tool-runtime.ts` | 1,088 | 工具目录 **BM25 加权检索**（`searchSignature`、字段名加权、短名偏好、词索引缓存）、`toolExpression` 命名空间路径解析、`Hooks`、`Unlisted` | 本地 `CodeModeCatalog` 有简版目录与 `search()`，无 BM25 评分与共享词索引 | 🟡 |
+| `codemode/scan.ts` | 386 | `scanTools` / `scanProgram` 静态提取 `tools.<path>` 引用，拒绝动态下标、别名传递与语法错误 | 无独立静态扫描器 | ⬜ |
+| `codemode/tool-schema.ts` | 333 | `jsonSchemaToTypeScript` / `toTypeScript`、`inputProperties`、`decodeInput/Output`、Effect Schema 编码边界处理 | 无 TS 类型生成，权限前缀用手工 JSON Schema 字符串 | ⬜ |
+| `codemode/codemode.ts` | 654 | `compile` / `warmup`（进程级预热 ~35ms）、`SessionStore` / `SessionBinding` / `TrimOptions`、执行限制与快照字节序列化 | 本地有 `CodeModeRuntime`/`SnapshotStore`/`Suspension`/`Limits`，缺 warmup、SessionBinding 生命周期与 trim | 🟡 |
+| `codemode/tool.ts` / `extension.ts` / `namespace.ts` / `diagnostic.ts` / `tool-error.ts` / `tools.ts` | 192 / 59 / 24 / 32 / 11 / 6 | 工具/扩展/命名空间/诊断契约 | 本地 `CodeModeModels` / `CodeModeToolBridge` 覆盖主要契约 | 🟡 |
+
+### 2.2 `@opencode/util`（68 文件 / 6,669 行）
+
+上游是跨包基础设施工具集，本地仅零散实现 `path` / `patch` / `media` / `retry` / `base64` / `binary` / `bom` / `encode` / `text-boundary` / `session-turn` 等基础函数，**以下能力未实现**：
+
+| 模块 / 文件 | 行数 | 功能 | 状态 |
+|---|---|---|---|
+| `cross-spawn-spawner.ts` | 709 | 跨平台 spawn、进程组退出钩子、强制 kill 超时、捕获期限、信号类 | 🟡（本地 `BashTool` 仅基础 `ProcessStartInfo` 管道） |
+| `npm.ts` | 602 | `Npm.Service`：registry/本地/ Git/ URL 包解析、`installs` / `cacheKey` / `isInstallablePackage`、安装失败类型 | ⬜ |
+| `effect/layer-node.ts` | 556 | Effect 依赖图层节点图、tag/replacement/编译与测试层替换 | ⬜（架构性，C# 无 Effect 运行时） |
+| `flock.ts` / `effect-flock.ts` | 365 / 327 | 跨进程文件锁与 Effect 封装 | ⬜ |
+| `qr.ts` | 323 | ISO/IEC 18004 QR 编码、SVG/Unicode 终端渲染（配对码用） | ⬜ |
+| `process.ts` | 270 | `AppProcess` 服务、输出字节上限采集、abort 等待、退出码断言 | 🟡 |
+| `fs-util.ts` | 271 | 文件系统工具（原子写、安全删除等） | 🟡 |
+| `media.ts` | 233 | 会话资产类型/扩展名/MIME 与文本提及解析 | 🟡（本地 `Core/Media` 有部分） |
+| `observability/logging.ts` / `otlp.ts` / `observability.ts` / `tracing.ts` / `shared.ts` | 179 / 91 / 57 / 9 / 8 | OTLP 日志与追踪导出、资源属性 | ⬜ |
+| `patch.ts` | 384 | unified diff 解析、BOM 合并、`derive` 文件更新 | 🟡（本地 `PatchTool` 有基础 apply） |
+| `path.ts` / `glob.ts` / `bom.ts` / `binary.ts` | 190 / 38 / 46 / 30 | 路径规范化、glob、BOM、二进制检测 | 🟡 |
+| `heap-snapshot.ts` / `activity-calendar.ts` / `artifact.ts` / `global.ts` / `global-roots.ts` / `npm-config.ts` / `session-mention.ts` / `session-title-fallback.ts` / `session-turn.ts` / `text-boundary.ts` / `retry.ts` / `duration.ts` / `uuid.ts` / `hash.ts` / `base64.ts` / `encode.ts` / `execute-output.ts` / `process-signal.ts` / `open.ts` / `no-timeout-fetch.ts` / `abort.ts` / `go-models.ts` / `record.ts` / `teardown.ts` / `runtime-import.ts` / `runtime/import.{bun,node,workerd}.ts` | 合计 ~1,500 | 诊断/活动日历/产物/全局根/会话轮次/ mentions/文本边界/运行时导入等 | 🟡/⬜ 按项目按需实现，未成独立 util 包 |
+
+### 2.3 `@opencode/protocol`（51 文件 / 6,204 行）
+
+上游是**类型化 HTTP/RPC 协议契约层**，本地 `Core/Protocol` 仅有 `EventEnvelope.cs`，端点契约散落在 `Server` 中，缺少统一强类型定义与错误目录：
+
+| 模块 / 文件 | 行数 | 功能 | 状态 |
+|---|---|---|---|
+| `groups/*`（43 个契约组） | ~3,900 | 每个组定义请求/响应 Schema 与端点路径，共 43 组： | 🟡/⬜ |
+| ├─ 已覆盖相关端点 | | `session`(1015)、`config`、`model`、`event`、`agent`、`permission`、`job`、`generate`、`mcp`、`worktree`、`vcs`、`project`、`space`、`usage`、`debug`、`models-dev`、`instructions`、`command`(部分) | 🟡 |
+| ├─ 部分覆盖 | | `provider`、`credential`、`message`、`fs`、`server`、`location`、`machine`、`plugin`、`skill`、`media`、`experimental/browser-tunnel` | 🟡 |
+| └─ 未实现 | | `integration`(230)、`form`、`reference`、`flag`、`push`(94)、`voice`(96)、`websearch`、`pty`(154)、`persistent-pty`(153)、`shell`(87)、`blob`(132)、`artifact`(103)、`automation`(101)、`migration`、`rpc`、`pairing`（见 server） | ⬜ |
+| `errors.ts` | 398 | ~22 个带标签领域错误（`LocationNotFoundError`、`SessionBusyError`、`ProviderNotFoundError`、`IntegrationAttemptNotFoundError`、`PluginNotFoundError` 等） | ⬜ |
+| `api.ts` / `client.ts` | 267 / 127 | `makeApi` / `makeDefaultApi` 类型化 API 与中间件放置 | ⬜（本地 `Client` 为简易 HTTP 调用） |
+| `simulation.ts` + `simulation/{image,terminal}.ts` | 669 / 51 / 71 | `JsonRpc` / `Handshake` / `Frontend` / `Backend` / `UiRpcs` / `BackendRpcs` 前后端仿真协议 | ⬜ |
+| `middleware/{authorization,schema-error}.ts` | 6 / 7 | 协议组级中间件 | ⬜ |
+
+### 2.4 `@opencode/plugin`（67 文件 / 4,213 行）
+
+**完全未实现**（本地无任何插件宿主、加载器或插件 API）：
+
+| 模块 / 文件 | 行数 | 功能 | 状态 |
+|---|---|---|---|
+| `effect/*`（21 文件） | ~900 | Effect 风格 `Plugin.define` 与 22 个能力切面钩子：agent / artifact / command / event / integration / mcp / model / permission / plugin / provider / push / reference / registration / rpc / session / shell / skill / storage / tool / vcs / websearch / worktree | ⬜ |
+| `promise/*`（25 文件） | ~1,800 | Promise 风格同套插件 API（面向第三方插件作者） | ⬜ |
+| `promise/adapter.ts` | 822 | Promise ↔ Effect 插件 API 双向适配 | ⬜ |
+| `host.ts` | 203 | 插件入口解析（GUI/TUI/effect/promise entrypoints）、`packageID`、`package.json` 与 `plugin.toml` 清单读取、错误隔离 | ⬜ |
+| `runtime.ts` / `runtime-modules.ts` / `source.ts` / `source.{bun,node,package}.ts` | 52 / 116 / 66 / 71 / 52 / 13 | 插件运行时提供与加载、外部包过滤、bun/node/package 源解析 | ⬜ |
+| `tui/context.ts` / `tui/{plugin,solid,index}.ts` | 573 / 14 / 19 / 2 | TUI 插件上下文与 Solid 渲染接入 | ⬜ |
+| `app.ts` / `message.ts` / `permission.ts` / `storage.ts` / `worktree.ts` / `options.ts` / `rpc.ts` | ~100 | 顶层插件类型与选项 | ⬜ |
+
+### 2.5 `@opencode/plugin-browser`（19 文件 / 6,508 行）
+
+**完全未实现**（浏览器自动化插件与远端浏览器隧道，本地无对应能力）：
+
+| 模块 / 文件 | 行数 | 功能 | 状态 |
+|---|---|---|---|
+| `tools.ts` | 561 | `BrowserTools.register`：浏览器工具注册、Playwright 风格输入规范化、wait 计划、脚本执行体包装 | ⬜ |
+| `rpc.ts` | 781 | Browser RPC 契约：`FailureCode`、`TabID`、扩展来源/loopback/URL glob 判定、文件与等待上限 | ⬜ |
+| `machine.ts` | 731 | 机器侧浏览器会话与标签管理 | ⬜ |
+| `egress-policy.ts` | 701 | 出站访问策略、扩展页拒绝、URL 通配符匹配 | ⬜ |
+| `connection.ts` | 635 | `BrowserConnection` 连接与生命周期 | ⬜ |
+| `proxy.ts` / `proxy-machine.ts` | 533 / 55 | 浏览器代理与机器侧转发 | ⬜ |
+| `stream-mux.ts` / `stream-wire.ts` | 1,275 / 328 | 浏览器流多路复用与线协议 | ⬜ |
+| `files.ts` / `skill.ts` / `tunnel.ts` / `tunnel-host.ts` / `tunnel-machine.ts` / `preview-path.ts` / `wildcard.ts` / `workspace.ts` / `index.ts` | 209 / 97 / 197 / 121 / 194 / 31 / 23 / 19 / 13 | 文件上传、browser skill、隧道主机/机器端、预览路径、工作区映射、`Plugin.define` 入口 | ⬜ |
+
+---
+
+## 3. 其余 5 个非客户端包概要
+
+### 3.1 `@opencode/core`（628 文件 / 128,391 行）
+
+已实现底座之外的未实现域（与 `docs/ROADMAP.md` 3.1 一致）：
+
+| 域 | 上游依据 | 状态 |
+|---|---|---|
+| 多 Location / 多目录架构与管理面 | `location*`、`/api/location*` | ⬜ |
+| 集成系统（OAuth/key/external/command/env + attempt 状态机） | `integration.ts`、`/api/integration/*` | ⬜ |
+| Form 表服务端、Command 命令系统、Reference 引用、Flag 开关、Voice 语音代理 | `form.ts` / `command.ts` / `reference.ts` / `flag.ts` / `voice.ts` | ⬜ |
+| 本地 PTY / Persistent PTY + handoff | `pty/*`、`persistent-pty/*` | 🟡（仅 Pure `PtyProtocol`） |
+| Push 通知系统（加密盒/消息格式/回复） | `push/*` | ⬜ |
+| Shell 进程服务与权限扫描完整覆盖 | `shell/*` | 🟡（已有 `ShellScan`/`ShellParse`） |
+| 完整 Session 端点面与 durable 恢复 | `session/*`（74 文件）、`specs/v2/session.md` | 🟡 |
+| Gateway 模型发现、Provider Policy Console、`tool.use`/`mcp.use`/`skill.use` 钩子、Event 流架构、工具三值契约、Catalog.transform | `model/*`、`managed-policy.ts`、`specs/v2/*` | 🟡/⬜ |
+| `machine`(17)、`database`(107)、`plugin`(120)、`config/plugin`、`oauth`(5)、`models-dev`(2)、`modal`、`wellknown`、`formatter`、`env-secret`、`kv`、`account`、`credential`、`artifact`、`blob-store`、`v1` 迁移器 | 同名 `core/src/*` | 🟡/⬜ |
+
+### 3.2 `@opencode/cli`（125 文件 / 13,966 行）
+
+业务命令已按 T3 对齐；未实现的是**交互式 TUI 与系统服务层**：
+
+| 模块 | 功能 | 状态 |
+|---|---|---|
+| `run/{run,ui,noninteractive}.ts`、`ui/prompt.ts`、`ui/integration-picker.ts` | Solid/Ink 交互式终端 UI、提示输入与集成选择器 | ⬜（本地为桌面 GUI + 非交互 CLI） |
+| `acp/*`（20 文件） | ACP 客户端/服务、能力协商、内容翻译、权限/ elicitation/ replay | 🟡（`Core/Acp` 有部分） |
+| `services/*`（service、updater、port-owner、remote-tunnel、server-connection、web-ui、standalone、plugin-startup、retained-image 等） | 后台服务注册、自动更新、端口归属、远端隧道、Web UI | ⬜ |
+| `commands/handlers/*`（acp、auth、debug、machine、mcp、plugin、service、session、pair、upgrade、uninstall、stats、reload 等） | 细粒度命令处理器 | 🟡（部分命令已迁移） |
+| `photon-worker.ts`、`claude-folder-worker.ts`、`app-archive.ts`、`app-assets.ts`、`cpu-profile.ts`、`heap.ts`、`mini-host.ts`、`server-process.ts` | 图像 worker、Claude 目录导入、应用打包、性能诊断、mini 宿主 | ⬜/🟡 |
+
+### 3.3 `@opencode/schema`（117 文件 / 8,930 行）
+
+本地 `Persistence` 已有事件 schema 代码生成、跨语言契约与 validator 一致性测试，但**上游 117 个领域 Zod Schema 未逐一映射**为强类型契约：`config/*`（24 个子配置：agent/command/compaction/experimental/flag/formatter/identity/lsp/mcp/media/model/plugin/policy/provider/reference/shell/tool-output/warming/watcher/websearch/worktree）、`v1/*`（legacy 契约）、以及 `event-manifest` / `durable-event-manifest` / `server-event` / `session-*` / `location-event` / `mcp-event` / `lsp-event` / `vcs-event` / `worktree-event` / `workspace-event` / `installation-event` 等事件目录。状态：🟡。
+
+### 3.4 `@opencode/server`（73 文件 / 8,233 行）
+
+| 未实现模块 | 功能 | 状态 |
+|---|---|---|
+| `pairing.ts`、`auth.ts`、`remote-access.ts`、`cors.ts`、`content-headers.ts`、`request-site.ts`、`request-tracing.ts` | 设备配对（`/api/pair`、`/auth/connect/:code`）、鉴权、远端访问、安全头与请求追踪 | ⬜/🟡 |
+| `handlers/{pty-socket,persistent-pty,persistent-pty-handoff,experimental/browser-tunnel,form,command,reference,flag,push,voice,integration,blob,artifact,plugin,skill,migration,rpc,machine,location}.ts` | 对应未实现协议组的 HTTP/WebSocket 处理器 | ⬜ |
+| `middleware/{etag,authorization,defect-response,form-location,session-location,schema-error}.ts`、`range.ts`、`event-feed.ts` | 中间件、HTTP Range、事件流 | 🟡/⬜ |
+| `workerd.ts`、`workerd-machine-link.ts`、`process.ts`、`service-status.ts` | Cloudflare workerd 承载与机器链路 | ⬜ |
+
+### 3.5 `@opencode/simulation`（13 文件 / 2,241 行）
+
+**完全未实现**：前端渲染器与语义（`frontend/{renderer,semantics,actions,simulation,server}.ts`）、后端（`backend/{openai,network,simulated-provider}.ts`）、录制回放（`recording.ts`）、控制服务（`control-server.ts`）、清单与协议（`manifest.ts`、`protocol/index.ts`）。状态：⬜。
+
+---
+
+## 4. 依赖顺序建议（若后续按包推进）
+
+1. **`util` 底座**：文件锁 `flock`、进程组 `cross-spawn-spawner`、`npm` 包解析 → 被 `plugin` / `core` 复用。
+2. **`schema` + `protocol`**：先补齐强类型契约与 `errors.ts` 目录，作为 Server/Client 的共同语言。
+3. **`plugin`**：宿主 `host.ts` + `effect`/`promise` 双 API + `adapter` → 是 `plugin-browser` 与其他插件的前提。
+4. **`plugin-browser`**：依赖 plugin 宿主 + protocol 的 `browser-tunnel` 组 + util 的出站/流控能力。
+5. **`codemode` 增量**：OpenAPI→工具、`tool-schema` 的 `jsonSchemaToTypeScript`、`scanTools`、`BM25` 检索。
+6. **`simulation`**：独立测试/仿真工具链，优先级最低，可按产品需要裁剪。
+
+> 说明：`core` / `cli` / `server` 的未实现域已在 `docs/ROADMAP.md`（Phase A–G）与 `docs/TEST_PARITY.md` 中给出分批落地计划，本清单侧重**包级模块视角**，尤其补全此前覆盖较少的 `codemode` / `util` / `protocol` / `plugin` / `plugin-browser` / `simulation`。
